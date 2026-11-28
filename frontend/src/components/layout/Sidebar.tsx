@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
-import { DEMO_TECHNICIAN } from '@/data/demo';
+import { useAuth } from '@/auth/AuthContext';
+import { ROLE_META } from '@/auth/roles';
 import { initials } from '@/lib/format';
 import { LinkButton } from '../ui';
 import { Logo } from './Logo';
@@ -34,6 +35,9 @@ export function NavItems({ items, pending, onNavigate }: { items: NavItem[]; pen
 
 export function Sidebar() {
   const pending = usePendingDetections();
+  const { user } = useAuth();
+  const name = user?.name ?? '';
+  const role = user ? ROLE_META[user.role].title : '';
   return (
     <aside className="sidebar" aria-label="Navegación principal">
       <Logo />
@@ -47,10 +51,10 @@ export function Sidebar() {
         </LinkButton>
       </div>
       <div className="sidebar-footer">
-        <span className="avatar">{initials(DEMO_TECHNICIAN)}</span>
+        <span className="avatar">{initials(name)}</span>
         <div className="who">
-          <strong className="truncate">{DEMO_TECHNICIAN}</strong>
-          <span>Técnica · Taller Lleida</span>
+          <strong className="truncate">{name}</strong>
+          <span>{user?.isDemo ? `${role} · modo demo` : role}</span>
         </div>
       </div>
     </aside>

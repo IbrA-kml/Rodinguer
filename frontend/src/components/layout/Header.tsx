@@ -1,7 +1,8 @@
 import { Bell, ChevronDown, FlaskConical, HelpCircle, LogOut, Settings, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { DEMO_TECHNICIAN } from '@/data/demo';
+import { useAuth } from '@/auth/AuthContext';
+import { ROLE_META } from '@/auth/roles';
 import { formatRelative, initials } from '@/lib/format';
 import { repository } from '@/services/repository';
 import { useAsync } from '@/services/useAsync';
@@ -11,6 +12,9 @@ import { Logo } from './Logo';
 export function Header() {
   const navigate = useNavigate();
   const toast = useToast();
+  const { user, logout } = useAuth();
+  const userName = user?.name ?? '';
+  const userRole = user ? ROLE_META[user.role].title : '';
   const [query, setQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const { data: notifications = [] } = useAsync(() => repository.listNotifications(), []);
@@ -126,9 +130,9 @@ export function Header() {
         <Dropdown
           header={
             <div>
-              <strong style={{ display: 'block' }}>{DEMO_TECHNICIAN}</strong>
+              <strong style={{ display: 'block' }}>{userName}</strong>
               <span className="muted" style={{ fontSize: 12 }}>
-                Técnica · usuario de demostración
+                {user?.isDemo ? `${userRole} · modo demo` : user?.email || userRole}
               </span>
             </div>
           }
@@ -141,16 +145,15 @@ export function Header() {
               label: 'Cerrar sesión',
               icon: <LogOut />,
               danger: true,
-              onSelect: () =>
-                toast.show({
-                  title: 'Sesión de demostración',
-                  description: 'El inicio de sesión con Auth0 se conectará más adelante.',
-                }),
+              onSelect: () => {
+                logout();
+                navigate('/login', { replace: true });
+              },
             },
           ]}
           trigger={({ toggle }) => (
             <button className="user-btn" onClick={toggle} aria-label="Menú de usuario">
-              <span className="avatar">{initials(DEMO_TECHNICIAN)}</span>
+              <span className="avatar">{initials(userName)}</span>
               <ChevronDown />
             </button>
           )}

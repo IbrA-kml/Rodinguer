@@ -8,6 +8,7 @@ import './styles/components.css';
 import './styles/layout.css';
 import './styles/pages.css';
 import './styles/timamfaya.css';
+import './styles/login.css';
 import './styles/print.css';
 
 createRoot(document.getElementById('root')!).render(
