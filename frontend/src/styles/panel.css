@@ -669,14 +669,12 @@
   margin: 12px 0 0;
 }
 .tire-facts dt,
-.facts dt,
-.work-facts dt {
+.facts dt {
   font-size: var(--fs-xs);
   color: var(--muted);
 }
 .tire-facts dd,
-.facts dd,
-.work-facts dd {
+.facts dd {
   margin: 2px 0 0;
   font-size: var(--fs-sm);
   font-weight: 600;
@@ -691,8 +689,7 @@
 }
 
 /* ---------- Daños 360° ---------- */
-.dmg-card,
-.work-card {
+.dmg-card {
   padding: 24px;
   border: 1px solid var(--carbon);
   border-radius: 10px;
@@ -890,59 +887,74 @@
   color: var(--muted);
 }
 
-/* ---------- Bolsa de trabajo ---------- */
-.work-card h2 {
-  font-size: 22px;
-  margin-bottom: 16px;
-}
-.work-body {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  flex-wrap: wrap;
-}
-.work-facts {
-  display: flex;
-  align-items: center;
-  gap: 28px;
-  margin: 0;
-}
-.work-mech {
+/* ---------- Bolsa de trabajo (cabecera, junto al historial) ---------- */
+.work {
   display: flex;
   align-items: center;
   gap: 10px;
+  height: 48px;
+  padding: 0 4px 0 8px;
+  border: 1px solid var(--carbon-line);
+  border-radius: 6px;
+  min-width: 0;
 }
-.work-bay {
-  font-family: var(--font-cond);
-  font-size: 24px !important;
-  line-height: 1;
+.work-empty {
+  padding: 0 14px;
+  font-size: var(--fs-sm);
+  color: #a9abb0;
+}
+.work-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: var(--fs-xs);
+  /* Gris: el amarillo es el usuario conectado, este es el mecánico del coche. */
+  background: var(--carbon-3);
+  color: var(--white);
+}
+.work-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  white-space: nowrap;
+  min-width: 0;
+}
+.work-text strong {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.work-text span {
+  font-size: var(--fs-xs);
+  color: #a9abb0;
 }
 .work-status {
   display: inline-flex;
-  border: 1px solid var(--carbon);
-  border-radius: 6px;
-  overflow: hidden;
+  margin-left: 6px;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 4px;
+  background: var(--carbon-2);
 }
 .work-status-opt {
-  min-height: 44px;
-  padding: 0 16px;
+  min-height: 34px;
+  padding: 0 12px;
   border: 0;
-  border-left: 1px solid var(--carbon);
-  background: var(--white);
+  border-radius: 3px;
+  background: transparent;
+  color: #c9cbcf;
   font-size: var(--fs-sm);
   font-weight: 600;
-  transition: background 0.15s var(--ease);
-}
-.work-status-opt:first-child {
-  border-left: 0;
+  white-space: nowrap;
+  transition: background 0.15s var(--ease), color 0.15s var(--ease);
 }
 .work-status-opt:hover {
-  background: #f2f2f0;
+  background: var(--carbon-3);
+  color: var(--white);
 }
 .work-status-opt[aria-checked='true'] {
-  background: var(--carbon);
-  color: var(--white);
+  background: var(--white);
+  color: var(--carbon);
 }
 .work-status-opt.is-listo[aria-checked='true'] {
   background: var(--yellow);
@@ -1164,6 +1176,23 @@
   display: none;
 }
 
+/* ---------- Escritorio estrecho: la bolsa de trabajo baja a su propia fila ---------- */
+@media (max-width: 1240px) {
+  .app-header-top {
+    flex-wrap: wrap;
+    row-gap: 12px;
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+  .work {
+    order: 5;
+    flex: 1 1 100%;
+  }
+  .work-status {
+    margin-left: auto;
+  }
+}
+
 /* ---------- Tableta ---------- */
 @media (max-width: 1080px) {
   .page {
@@ -1208,6 +1237,22 @@
     flex: 1 1 100%;
     width: 100%;
     min-width: 0;
+  }
+  .work {
+    order: 4;
+    flex: 1 1 100%;
+  }
+  .work {
+    height: auto;
+    min-height: 56px;
+    gap: 8px;
+  }
+  .work-in {
+    display: none;
+  }
+  .work-status-opt {
+    min-height: 44px;
+    padding: 0 10px;
   }
   .history-trigger-text {
     position: absolute;
@@ -1283,8 +1328,7 @@
   .tire-facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .dmg-card,
-  .work-card {
+  .dmg-card {
     padding: 18px;
   }
   .dmg-card-head {
@@ -1293,16 +1337,6 @@
   }
   .dmg-detail {
     grid-template-columns: 1fr;
-  }
-  .work-facts {
-    gap: 20px;
-    flex-wrap: wrap;
-  }
-  .work-status {
-    width: 100%;
-  }
-  .work-status-opt {
-    flex: 1;
   }
   .viewer {
     height: 520px;

@@ -8,18 +8,21 @@ import { initials } from '@/lib/format';
 import { HistoryMenu } from './HistoryMenu';
 import { PlateSearch } from './PlateSearch';
 
-/** Cabecera negro carbón: logo, matrícula, historial y usuario; debajo, el vehículo y sus 3 acciones. */
+/** Cabecera negro carbón: logo, matrícula, historial, bolsa de trabajo y usuario; debajo, el vehículo y sus 3 acciones. */
 export function AppHeader({
   plates,
   current,
   onSelect,
   history,
+  workshop,
   children,
 }: {
   plates: { plate: string; label: string }[];
   current: string;
   onSelect: (plate: string) => void;
   history: Intervention[];
+  /** Bolsa de trabajo del vehículo, a la derecha del historial. */
+  workshop?: ReactNode;
   children?: ReactNode;
 }) {
   const { user, logout } = useAuth();
@@ -32,6 +35,7 @@ export function AppHeader({
         <img className="app-logo" src="/rodi-assets/rodilogo.png" alt="Rodi Motor Services" width={653} height={470} />
         <PlateSearch plates={plates} current={current} onSelect={onSelect} />
         <HistoryMenu items={history} plate={current} />
+        {workshop}
         <div className="app-user">
           <span className="avatar" aria-hidden>
             {initials(name)}

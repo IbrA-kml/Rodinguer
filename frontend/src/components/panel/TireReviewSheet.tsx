@@ -12,6 +12,8 @@ export interface TireReviewResult {
   tire: TirePosition;
   sidewall?: TireAnalysis;
   coin?: CoinResult;
+  /** Parte del envío ha fallado; lo que sí ha llegado ya está guardado. */
+  error?: string;
 }
 
 /** "+ Revisar neumático": foto del flanco (OCR) y foto de la moneda (profundidad). */
@@ -51,9 +53,11 @@ export function TireReviewSheet({
     setBusy(true);
     setError(null);
     try {
-      setDone(await onSubmit(tire, sidewall, coin ? { zone, file: coin } : null));
-      setSidewall(null);
-      setCoin(null);
+      const result = await onSubmit(tire, sidewall, coin ? { zone, file: coin } : null);
+      setDone(result);
+      if (result.sidewall) setSidewall(null);
+      if (result.coin) setCoin(null);
+      if (result.error) setError(result.error);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se ha podido enviar.');
     } finally {

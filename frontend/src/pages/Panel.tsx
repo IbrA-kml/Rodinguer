@@ -10,7 +10,7 @@ import { VehicleDiagram } from '@/components/panel/VehicleDiagram';
 import { ViewerFrame } from '@/components/panel/ViewerFrame';
 import { WorkshopCard } from '@/components/panel/WorkshopCard';
 import { MOCK_VEHICLES } from '@/data/mock';
-import type { JobStatus, TirePosition, VehicleRecord } from '@/data/types';
+import type { JobStatus, TireAnalysis, TirePosition, VehicleRecord } from '@/data/types';
 import { formatKm } from '@/lib/format';
 import { POSITIONS, isUneven, minDepth, tireHealth, LEGAL_MIN_MM } from '@/lib/tires';
 import * as api from '@/services/rodiApi';
@@ -19,7 +19,11 @@ import * as api from '@/services/rodiApi';
 const store = new Map(MOCK_VEHICLES.map((r) => [r.vehicle.plate, structuredClone(r)]));
 const PLATES = MOCK_VEHICLES.map((r) => ({ plate: r.vehicle.plate, label: `${r.vehicle.make} ${r.vehicle.model}` }));
 
-type Job =
+/** Estado de la subida y el análisis del vídeo 360° de un vehículo. */
+/** Fallos seguidos al consultar el análisis antes de darlo por perdido. */
+const MAX_POLL_FAILURES = 5;
+
+type VideoJob =
   | { phase: 'uploading'; progress: number }
   | { phase: 'analyzing' }
   | { phase: 'done'; count: number }
@@ -73,17 +77,22 @@ export default function Panel() {
   const [selectedTire, setSelectedTire] = useState<TirePosition | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [zoneFilter, setZoneFilter] = useState<string | null>(null);
-  const [job, setJob] = useState<Job | null>(null);
+  /** Un análisis por matrícula: si se cambia de coche, el del anterior sigue y guarda su resultado. */
+  const [videoJobs, setVideoJobs] = useState<Record<string, VideoJob>>({});
+  const videoJob = videoJobs[plate] ?? null;
+  const setVideoJob = (p: string, j: VideoJob) => setVideoJobs((all) => ({ ...all, [p]: j }));
   const [tireSheet, setTireSheet] = useState(false);
   const videoInput = useRef<HTMLInputElement>(null);
   const alive = useRef(true);
+  /** Matrícula en pantalla, para que las respuestas tardías no pinten el coche equivocado. */
+  const shownPlate = useRef(plate);
 
   useEffect(() => {
+    shownPlate.current = plate;
     setRecord(store.get(plate)!);
     setSelectedTire(null);
     setOpenKey(null);
     setZoneFilter(null);
-    setJob(null);
   }, [plate]);
   useEffect(() => {
     alive.current = true;
@@ -92,80 +101,96 @@ export default function Panel() {
     };
   }, []);
 
-  const update = (fn: (r: VehicleRecord) => VehicleRecord) => {
-    const next = fn(store.get(plate)!);
-    store.set(plate, next);
-    setRecord(next);
+  /** Guarda el cambio en el registro de `p` y solo lo pinta si ese coche sigue en pantalla. */
+  const update = (p: string, fn: (r: VehicleRecord) => VehicleRecord) => {
+    const next = fn(store.get(p)!);
+    store.set(p, next);
+    if (alive.current && shownPlate.current === p) setRecord(next);
   };
 
-  const ensureSession = async (): Promise<string> => {
-    const current = store.get(plate)!.session;
+  const ensureSession = async (p: string): Promise<string> => {
+    const current = store.get(p)!.session;
     if (current) return current;
-    const { session } = await api.createSession(plate);
-    update((r) => ({ ...r, session }));
+    const { session } = await api.createSession(p);
+    update(p, (r) => ({ ...r, session }));
     return session;
   };
 
   /* ---------- + Grabar vídeo 360° ---------- */
   const onVideo = async (file: File | undefined) => {
     if (!file) return;
+    const p = plate;
+    const setJob = (j: VideoJob) => alive.current && setVideoJob(p, j);
     if (!file.type.startsWith('video/')) return setJob({ phase: 'error', message: 'El archivo tiene que ser un vídeo.' });
     try {
       setJob({ phase: 'uploading', progress: 0 });
-      const session = await ensureSession();
-      const up = await api.uploadVideo(session, file, (p) => setJob({ phase: 'uploading', progress: p }));
+      const session = await ensureSession(p);
+      const up = await api.uploadVideo(session, file, (ratio) => setJob({ phase: 'uploading', progress: ratio }));
       if (up.damage.status === 'error' || up.damage.status === 'unavailable') {
         throw new Error(up.damage.status === 'unavailable' ? 'La IA de daños 360° no está instalada en el servidor.' : 'El servidor no ha podido leer el vídeo.');
       }
       setJob({ phase: 'analyzing' });
       const started = Date.now();
+      let failures = 0;
       while (alive.current && Date.now() - started < 15 * 60_000) {
         await new Promise((r) => setTimeout(r, 3000));
-        const st = await api.videoStatus(session, up.id);
+        let st: api.VideoStatus;
+        try {
+          st = await api.videoStatus(session, up.id);
+          failures = 0;
+        } catch (e) {
+          // Un corte de red puntual no cancela el análisis: la IA sigue en el servidor.
+          if (++failures >= MAX_POLL_FAILURES) throw e;
+          continue;
+        }
         if (st.damage.status === 'error') throw new Error('La IA de daños 360° ha fallado con este vídeo.');
         if (st.damage.status === 'done' && st.ficha) {
           const ficha = st.ficha;
-          update((r) => ({ ...r, ficha, evidenceBase: api.evidenceBaseFor(session, up.id), sample: false }));
+          update(p, (r) => ({ ...r, ficha, evidenceBase: api.evidenceBaseFor(session, up.id), sample: false }));
           setJob({ phase: 'done', count: ficha.danos.length });
           return;
         }
       }
       if (alive.current) throw new Error('El análisis está tardando demasiado. Vuelve a consultarlo más tarde.');
     } catch (e) {
-      if (alive.current) setJob({ phase: 'error', message: e instanceof Error ? e.message : 'No se ha podido subir el vídeo.' });
+      setJob({ phase: 'error', message: e instanceof Error ? e.message : 'No se ha podido subir el vídeo.' });
     } finally {
       if (videoInput.current) videoInput.current.value = '';
     }
   };
 
   /* ---------- + Revisar neumático ---------- */
+  /**
+   * Flanco y moneda se guardan por separado: si la moneda falla, la lectura del
+   * flanco ya está guardada y el resultado parcial vuelve con `error`.
+   */
   const onTireSubmit = async (tire: TirePosition, sidewall: File | null, coin: { zone: 'inner' | 'center' | 'outer'; file: File } | null) => {
-    const session = await ensureSession();
+    const p = plate;
+    const session = await ensureSession(p);
     const result: TireReviewResult = { tire };
-    if (sidewall) result.sidewall = await api.readSidewall(session, tire, sidewall);
-    if (coin) result.coin = await api.measureCoin(session, tire, coin.zone, coin.file);
-    update((r) => {
-      const prev = r.tires[tire];
-      const tread = { ...prev.tread_depth };
-      if (result.coin) {
-        tread[`${result.coin.zone}_mm` as const] = result.coin.depth_mm;
-        tread.method = 'coin_reference';
+    const setTire = (fn: (prev: TireAnalysis) => TireAnalysis) =>
+      update(p, (r) => ({ ...r, sample: false, tires: { ...r.tires, [tire]: fn(r.tires[tire]) } }));
+
+    if (sidewall) {
+      const read = await api.readSidewall(session, tire, sidewall);
+      result.sidewall = read;
+      // La medida del dibujo no viene en la lectura del flanco: se conserva la que había.
+      setTire((prev) => ({ ...read, tire_id: tire, sidewall: read.sidewall ?? prev.sidewall, tread_depth: prev.tread_depth }));
+    }
+    if (coin) {
+      try {
+        const c = await api.measureCoin(session, tire, coin.zone, coin.file);
+        result.coin = c;
+        setTire((prev) => ({
+          ...prev,
+          tread_depth: { ...prev.tread_depth, [`${c.zone}_mm`]: c.depth_mm, method: 'coin_reference' },
+        }));
+      } catch (e) {
+        if (!result.sidewall) throw e;
+        result.error = `Flanco guardado, pero la moneda no se ha podido medir. ${e instanceof Error ? e.message : ''}`.trim();
       }
-      return {
-        ...r,
-        sample: false,
-        tires: {
-          ...r.tires,
-          [tire]: {
-            ...(result.sidewall ?? prev),
-            tire_id: tire,
-            sidewall: result.sidewall?.sidewall ?? prev.sidewall,
-            tread_depth: tread,
-          },
-        },
-      };
-    });
-    setSelectedTire(tire);
+    }
+    if (alive.current && shownPlate.current === p) setSelectedTire(tire);
     return result;
   };
 
@@ -183,9 +208,9 @@ export default function Panel() {
     requestAnimationFrame(() => document.getElementById(`item-d-${id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   };
 
-  const busy = job?.phase === 'uploading' || job?.phase === 'analyzing';
+  const busy = videoJob?.phase === 'uploading' || videoJob?.phase === 'analyzing';
   const toggleTire = (p: TirePosition) => setSelectedTire((cur) => (cur === p ? null : p));
-  const setJobStatus = (status: JobStatus) => update((r) => (r.job ? { ...r, job: { ...r.job, status } } : r));
+  const setWorkStatus = (status: JobStatus) => update(plate, (r) => (r.job ? { ...r, job: { ...r.job, status } } : r));
 
   const videoBtn = (block?: boolean) => (
     <Button size="lg" block={block} icon={<Video />} onClick={() => videoInput.current?.click()} loading={busy}>
@@ -215,7 +240,13 @@ export default function Panel() {
 
   return (
     <div className="app">
-      <AppHeader plates={PLATES} current={plate} onSelect={(p) => setParams({ m: p })} history={record.history}>
+      <AppHeader
+        plates={PLATES}
+        current={plate}
+        onSelect={(p) => setParams({ m: p })}
+        history={record.history}
+        workshop={<WorkshopCard job={record.job} onStatus={setWorkStatus} />}
+      >
         <div className="vehicle-bar">
           <div className="vehicle-id">
             <h1>
@@ -232,25 +263,25 @@ export default function Panel() {
             {pdfBtn}
           </div>
         </div>
-        {job && (
-          <div className={`job is-${job.phase}`} role="status">
-            {job.phase === 'uploading' && (
+        {videoJob && (
+          <div className={`job is-${videoJob.phase}`} role="status">
+            {videoJob.phase === 'uploading' && (
               <>
                 <span className="job-text">
-                  <Loader2 className="spin" aria-hidden /> Subiendo vídeo 360°… <span className="num">{Math.round(job.progress * 100)} %</span>
+                  <Loader2 className="spin" aria-hidden /> Subiendo vídeo 360°… <span className="num">{Math.round(videoJob.progress * 100)} %</span>
                 </span>
                 <span className="job-bar">
-                  <span style={{ width: `${job.progress * 100}%` }} />
+                  <span style={{ width: `${videoJob.progress * 100}%` }} />
                 </span>
               </>
             )}
-            {job.phase === 'analyzing' && (
+            {videoJob.phase === 'analyzing' && (
               <span className="job-text">
                 <Loader2 className="spin" aria-hidden /> La IA está buscando daños en el vídeo…
               </span>
             )}
-            {job.phase === 'done' && <span className="job-text">Análisis terminado: {job.count} daños detectados.</span>}
-            {job.phase === 'error' && <span className="job-text">{job.message}</span>}
+            {videoJob.phase === 'done' && <span className="job-text">Análisis terminado: {videoJob.count} daños detectados.</span>}
+            {videoJob.phase === 'error' && <span className="job-text">{videoJob.message}</span>}
           </div>
         )}
       </AppHeader>
@@ -281,8 +312,6 @@ export default function Panel() {
               />
             )}
           </section>
-
-          <WorkshopCard job={record.job} onStatus={setJobStatus} />
         </div>
 
         <div className="col-right">

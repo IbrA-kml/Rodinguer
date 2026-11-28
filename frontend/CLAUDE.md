@@ -5,7 +5,7 @@ Reglas obligatorias de diseño y desarrollo para este proyecto. Se aplican a cua
 ## 1. Stack y skills
 
 - El proyecto se mantiene estrictamente en **React estándar + TypeScript + Tailwind/CSS** (Vite).
-- **No añadir** Three.js ni otras librerías pesadas innecesarias. El visor 3D existente de Timamfaya (`@react-three/fiber`, `drei`, `three`) ya está en el proyecto; no se amplía ese uso ni se lleva 3D a otras páginas sin petición explícita.
+- **No añadir** Three.js ni otras librerías pesadas innecesarias. El 3D del vehículo vive fuera de esta app (escena de Marc, cargada en un iframe con `VITE_MARC_3D_URL`); no se mete 3D en el bundle sin petición explícita.
 - Usar siempre la skill `taste-skill:design-taste-frontend` para decisiones de layout, tipografía, paleta, micro-interacciones en CSS/React y revisión visual.
 - Usar las skills de Higgsfield (`.agents/skills/higgsfield-*`, comando `higgsfield`) **solo** cuando se pida expresamente generar un recurso gráfico o vídeo puntual que no exista en los activos reales.
 
