@@ -16,18 +16,20 @@ const clamp01 = (t: number) => (Number.isFinite(t) ? Math.min(1, Math.max(0, t))
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const lerp3 = (p: Vec3, q: Vec3, t: number): Vec3 => [lerp(p[0], q[0], t), lerp(p[1], q[1], t), lerp(p[2], q[2], t)];
 
-/** Host box cropped along the car length by `spec.zCrop` (0 = rear end, 1 = front end). */
-function croppedBox(spec: ZoneSpec, box: BoxLike): BoxLike {
-  if (!spec.zCrop) return box;
+/**
+ * `spec.zCrop` is NOT applied here: cropping an axis-aligned box cannot isolate the rear
+ * window from the shared glass mesh. The viewer must build the host box from the host's
+ * VERTICES whose z lies inside the crop slice (`zCropSlice`) and pass that box in.
+ */
+export function zCropSlice(spec: ZoneSpec, fullBox: BoxLike): [number, number] | null {
+  if (!spec.zCrop) return null;
   const [a, b] = spec.zCrop;
-  const z0 = lerp(box.min[2], box.max[2], a);
-  const z1 = lerp(box.min[2], box.max[2], b);
-  return { min: [box.min[0], box.min[1], z0], max: [box.max[0], box.max[1], z1] };
+  return [lerp(fullBox.min[2], fullBox.max[2], a), lerp(fullBox.min[2], fullBox.max[2], b)];
 }
 
 /** Maps zone-local (u, v) ∈ [0,1]² to the host box face, honouring uRange / vRange. */
 function facePoint(spec: ZoneSpec, box: BoxLike, u: number, v: number): Vec3 {
-  const { min, max } = croppedBox(spec, box);
+  const { min, max } = box;
   const [u0, u1] = spec.uRange ?? [0, 1];
   const [v0, v1] = spec.vRange ?? [0, 1];
   const U = lerp(u0, u1, u);

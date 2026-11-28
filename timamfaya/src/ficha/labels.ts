@@ -1,4 +1,23 @@
-/** STUB — data module. Catalan label of an AI damage type (`TIPOS` in ia360/rodi_damage/zonas.py). */
-export function tipoLabel(_tipo: string): string { throw new Error('TODO data module'); }
+/** Catalan labels of the AI damage types (`TIPOS` in ia360/rodi_damage/zonas.py). */
+export const TIPO_LABEL: Record<string, string> = {
+  rayada: 'Ratllada',
+  abolladura: 'Bony',
+  grieta: 'Esquerda',
+  picotazo: 'Cop de pedra',
+  pintura_deteriorada: 'Pintura deteriorada',
+  pieza_faltante: 'Peça que falta',
+  optica_deteriorada: 'Òptica deteriorada',
+  cristal_roto: 'Vidre trencat',
+  llanta_rascada: 'Llanta rascada',
+};
+
+/** Catalan label of an AI damage type; unknown types are humanised ("foo_bar" → "Foo bar"). */
+export function tipoLabel(tipo: string): string {
+  const key = (tipo ?? '').trim().toLowerCase();
+  if (TIPO_LABEL[key]) return TIPO_LABEL[key];
+  const human = key.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return human ? human.charAt(0).toUpperCase() + human.slice(1) : 'Dany';
+}
+
 export const SEVERIDAD_LABEL = { alta: 'Alta', media: 'Mitjana', baja: 'Baixa' } as const;
 export const ESTADO_LABEL = { confirmado: 'Confirmat', pendiente_verificar: 'Pendent de verificar' } as const;
