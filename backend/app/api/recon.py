@@ -187,8 +187,13 @@ def _status(out: Path) -> dict:
 
 @router.get("/{session}/{video_id}")
 def recon_status(session: str, video_id: str) -> dict:
-    _video, _meta, out = _video_paths(session, video_id)
-    return _status(out)
+    """Status; a video never reconstructed (e.g. uploaded before this feature) is queued
+    on first view, so example videos get their precomputed model without any click."""
+    video, meta, out = _video_paths(session, video_id)
+    st = _status(out)
+    if st.get("status") == "none" and video.exists():
+        return enqueue(video, meta, out)
+    return st
 
 
 @router.post("/{session}/{video_id}")
