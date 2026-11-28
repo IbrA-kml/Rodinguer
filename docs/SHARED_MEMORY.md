@@ -163,6 +163,13 @@ Atenció:
 
 ## 7. Registre de Sessions / Handoff Log (afegir noves entrades a dalt)
 
+- **2026-11-28 20:10 CET — IA 360° de danys mesurada contra els PDFs i millorada (branca `ia360-millores`, Claude Code):**
+  - `[IMPLEMENTAT/PROVAT]` El paquet `ia360/` (de `ia-360`) ara viu a la línia `demo` i la demo el troba a `<repo>/ia360`. `pipeline.py` separat en `detectar()` (cara, cacheable) + `postprocesar(Ajustes)`; `evaluar.py` amb regla fixa (zona acceptada + solapament de temps ±2 s, aparellament 1 a 1 màxim); `experimentos.py` (escombrat de 116.640 configuracions + deixar-un-vídeo-fora); `gt/*.json` amb `clase`, `tipos` i trams `t` (zones sense canvis; costats de bea i sergi comprovats contra el vídeo).
+  - Línia de base = demo provada per l'usuari (512, 0,5 s): **P 0,21 · R 0,30 · F1 0,25** (8/30/19), abolladures 3/5, 6 FP/vídeo. Final desplegat a `backend/app/api/demo.py` (`DAMAGE_SETTINGS`: imgsz 768, fotograma cada 0,25 s, zona coherent amb la vista, òptica/cristall ≥ 0,9): **P 0,30 · R 0,48 · F1 0,37** (13/30/14), abolladures 4/5, 6 FP/vídeo. Deixant un vídeo fora la família "només inferència" tria la mateixa config als 5 plecs (F1 0,371). Vídeos nets per al detector (bea+elisenda): F1 0,20 → 0,30. bea empitjora 1 encert.
+  - Pujar llindars, exigir ≥ 2 fotogrames, filtre de reflexos i juntes ampliades **empitjoren o no fan res** (els danys reals surten amb confiança baixa).
+  - `[PROVAT, NO ADOPTAT]` Afinament del detector (`reentrenar.py`, plecs nets bea/elisenda, públics CC BY/MIT + negatius de la demo en directe): empitjora els dos plecs (elisenda F1 0,29 → 0,09). La demo segueix amb `danos.pt`.
+  - Detall i taules: `ia360/comparativa/millores/RESULTATS.md`. Caché de deteccions i pesos v2 al Mac: `~/rodi/ia360eval/` (fora de git). Temps per vídeo: 11-31 s a MPS.
+
 - **2026-11-28 19:00 CET — On mirar les proves de la demo al Mac (per al Jordi):** afegida la Secció 8 (accés SSH, carpetes de captures, resultats de cada IA, logs, reinici) i `backend/scripts/demo_captures.py` per resumir les sessions.
 
 - **2026-11-28 17:40 CET — Integració sessions Antigravity + paquet per al Jordi:**
