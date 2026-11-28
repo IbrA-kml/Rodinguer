@@ -1,0 +1,16 @@
+# Datos de Rodi y datasets descargados: no se suben (los de Rodi no se pueden publicar fuera de la HackEPS)
+videos/
+datasets/
+datasets_ul/
+ext/
+runs/
+out/
+logs/
+comparativa/*/modelos/
+comparativa/*/out/
+pesos_base/
+*.mp4
+*.mov
+__pycache__/
+yolo*.pt
+cola*.sh

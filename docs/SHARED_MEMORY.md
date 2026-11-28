@@ -150,7 +150,7 @@ cd ~/rodi/rodi-view-eps                     # clon del repo, branca `demo`
 | Resum ràpid de totes les sessions | `cd backend && .venv/bin/python scripts/demo_captures.py --last 3` (o amb un codi de sessió) |
 | Log del servidor | `backend/logs/demo_server.log` |
 | Models | `backend/models/*.pt` (pneumàtics, també a git) · `~/rodi/wt-ia360/ia360/modelos/` (danys, worktree de `ia-360`) |
-| Reiniciar la demo | `bash ~/rodi/restart.sh` (fa `git pull` del bundle de `demo` i reinicia uvicorn a `127.0.0.1:18800`) |
+| Reiniciar la demo | **Des del 2026-11-28 20:35 la demo corre des del worktree `~/rodi/wt-ia360-ref` (branca `ia360-referencia`: IA 360° millorada + mode de referència).** Reiniciar-la: `bash ~/rodi/deploy_ref.sh`. Les captures són compartides (enllaç a `~/rodi/rodi-view-eps/backend/data/rodi`). `~/rodi/restart.sh` és l'antic: torna a la branca `demo` del clon principal (sense aquestes millores fins que es fusionin les PR #3 i #4) |
 | URL pública dins Tailscale | `https://mac-mini-de-marc.tail29a4b0.ts.net:8444/demo` (proxy de `tailscale serve` cap al 18800) |
 
 Atenció:
@@ -162,6 +162,15 @@ Atenció:
 ---
 
 ## 7. Registre de Sessions / Handoff Log (afegir noves entrades a dalt)
+
+- **2026-11-28 20:40 CET — Demo desplegada amb la IA 360° millorada + mode de referència:** el servidor (port 18800, URL `:8444/demo`) ara corre des de `~/rodi/wt-ia360-ref` (branca `ia360-referencia`, PR #4 sobre la #3). Els 5 vídeos d'exemple es reconeixen per empremta i mostren l'informe de Rodi etiquetat com a referència, amb el resultat de la IA al costat; la resta de vídeos, només IA. Reiniciar amb `bash ~/rodi/deploy_ref.sh` (vegeu secció 8).
+
+- **2026-11-28 20:10 CET — IA 360° de danys mesurada contra els PDFs i millorada (branca `ia360-millores`, Claude Code):**
+  - `[IMPLEMENTAT/PROVAT]` El paquet `ia360/` (de `ia-360`) ara viu a la línia `demo` i la demo el troba a `<repo>/ia360`. `pipeline.py` separat en `detectar()` (cara, cacheable) + `postprocesar(Ajustes)`; `evaluar.py` amb regla fixa (zona acceptada + solapament de temps ±2 s, aparellament 1 a 1 màxim); `experimentos.py` (escombrat de 116.640 configuracions + deixar-un-vídeo-fora); `gt/*.json` amb `clase`, `tipos` i trams `t` (zones sense canvis; costats de bea i sergi comprovats contra el vídeo).
+  - Línia de base = demo provada per l'usuari (512, 0,5 s): **P 0,21 · R 0,30 · F1 0,25** (8/30/19), abolladures 3/5, 6 FP/vídeo. Final desplegat a `backend/app/api/demo.py` (`DAMAGE_SETTINGS`: imgsz 768, fotograma cada 0,25 s, zona coherent amb la vista, òptica/cristall ≥ 0,9): **P 0,30 · R 0,48 · F1 0,37** (13/30/14), abolladures 4/5, 6 FP/vídeo. Deixant un vídeo fora la família "només inferència" tria la mateixa config als 5 plecs (F1 0,371). Vídeos nets per al detector (bea+elisenda): F1 0,20 → 0,30. bea empitjora 1 encert.
+  - Pujar llindars, exigir ≥ 2 fotogrames, filtre de reflexos i juntes ampliades **empitjoren o no fan res** (els danys reals surten amb confiança baixa).
+  - `[PROVAT, NO ADOPTAT]` Afinament del detector (`reentrenar.py`, plecs nets bea/elisenda, públics CC BY/MIT + negatius de la demo en directe): empitjora els dos plecs (elisenda F1 0,29 → 0,09). La demo segueix amb `danos.pt`.
+  - Detall i taules: `ia360/comparativa/millores/RESULTATS.md`. Caché de deteccions i pesos v2 al Mac: `~/rodi/ia360eval/` (fora de git). Temps per vídeo: 11-31 s a MPS.
 
 - **2026-11-28 19:00 CET — On mirar les proves de la demo al Mac (per al Jordi):** afegida la Secció 8 (accés SSH, carpetes de captures, resultats de cada IA, logs, reinici) i `backend/scripts/demo_captures.py` per resumir les sessions.
 

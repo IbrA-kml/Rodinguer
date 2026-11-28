@@ -1,0 +1,99 @@
+{
+ "matricula": "6494 MGP",
+ "fuente": "PDF Rodi",
+ "danos": [
+  {
+   "zonas": [
+    "paragolpes_trasero_dch"
+   ],
+   "estado": "confirmado",
+   "nota": "Paragolpes tras. esquina dcha",
+   "clase": "abolladura",
+   "tipos": [
+    "abolladura",
+    "grieta"
+   ],
+   "t": [
+    [
+     22,
+     26
+    ]
+   ]
+  },
+  {
+   "zonas": [
+    "paragolpes_trasero_dch",
+    "paragolpes_trasero_centro"
+   ],
+   "estado": "confirmado",
+   "nota": "Paragolpes tras. borde inferior dcho",
+   "clase": "grieta",
+   "tipos": [
+    "grieta",
+    "abolladura",
+    "pieza_faltante"
+   ],
+   "t": [
+    [
+     23,
+     25
+    ]
+   ]
+  },
+  {
+   "zonas": [
+    "aleta_trasera_dch"
+   ],
+   "estado": "confirmado",
+   "nota": "Aleta tras. dcha",
+   "clase": "abolladura",
+   "tipos": [
+    "abolladura",
+    "grieta"
+   ],
+   "t": [
+    [
+     25,
+     27
+    ]
+   ]
+  },
+  {
+   "zonas": [
+    "porton"
+   ],
+   "estado": "pendiente",
+   "nota": "Portón, izq del logo",
+   "clase": "rayada",
+   "tipos": [
+    "rayada",
+    "picotazo",
+    "pintura_deteriorada"
+   ],
+   "t": [
+    [
+     21,
+     22
+    ]
+   ]
+  },
+  {
+   "zonas": [
+    "llanta_delantera_dch"
+   ],
+   "estado": "pendiente",
+   "nota": "Llanta del. dcha",
+   "clase": "llanta_rascada",
+   "tipos": [
+    "llanta_rascada",
+    "rayada"
+   ],
+   "t": [
+    [
+     44,
+     52
+    ]
+   ]
+  }
+ ]
+}
