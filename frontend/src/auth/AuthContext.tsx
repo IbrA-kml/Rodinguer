@@ -38,7 +38,7 @@ export interface AuthContextValue {
   canUseAuth0: boolean;
   /** Mensaje de error devuelto por Auth0 al volver del login. */
   error: string | null;
-  loginWithAuth0: (opts: { role: UserRole; returnTo?: string; signup?: boolean }) => Promise<void>;
+  loginWithAuth0: (opts: { role: UserRole; returnTo?: string; signup?: boolean; loginHint?: string }) => Promise<void>;
   loginDemo: (role: UserRole) => void;
   logout: () => void;
   getAuthHeaders: () => Promise<Record<string, string>>;
@@ -153,12 +153,13 @@ function Auth0Bridge({ children }: { children: ReactNode }) {
       isLoading: auth0.isLoading,
       canUseAuth0: true,
       error: auth0.error?.message ?? null,
-      loginWithAuth0: async ({ role, returnTo, signup }) => {
+      loginWithAuth0: async ({ role, returnTo, signup, loginHint }) => {
         await loginWithRedirect({
           appState: { returnTo: returnTo ?? '/' },
           authorizationParams: {
             audience: AUTH0_AUDIENCE,
             screen_hint: signup ? 'signup' : undefined,
+            login_hint: loginHint || undefined,
             role_hint: role,
           },
         });

@@ -1,141 +1,157 @@
-/* ---------- Acceso (/login) ---------- */
+/* ---------- Acceso (/login) ----------
+   Colores tomados del logo real (public/rodi-assets/rodilogo.png):
+   grafito #444649, amarillo #F8CF07, blanco roto #F9F9FA. */
 .login {
+  --rodi-graphite: #444649;
+  --rodi-yellow: #f8cf07;
+  --rodi-yellow-hover: #e9c200;
+  --rodi-paper: #f9f9fa;
+  --rodi-ink: #1f2023;
+  --rodi-muted: #5f6266;
+  --rodi-line: #dcdde0;
   --login-pad: 24px;
+
   min-height: 100dvh;
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: var(--login-pad);
   padding: var(--login-pad);
-  background: var(--gray-50);
+  background: #eeeff1;
+  color: var(--rodi-ink);
 }
 
-/* Sin captura disponible: solo el panel, centrado */
-.login.no-visual {
-  grid-template-columns: minmax(0, 560px);
-  justify-content: center;
-}
-
-/* Captura real de la app, sobre negro de marca, sangrando por la derecha y abajo */
-.login-visual {
-  position: relative;
-  overflow: hidden;
-  border-radius: 28px;
-  background: var(--black);
-  min-height: calc(100dvh - 2 * var(--login-pad));
-}
-.login-visual img {
-  position: absolute;
-  left: 9%;
-  top: 11%;
-  height: 100%;
-  width: auto;
-  max-width: none;
-  border-radius: 14px;
-  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.6);
-  transition: transform 0.6s var(--ease);
-}
-.login-visual:hover img {
-  transform: scale(1.02);
-  transform-origin: 0 0;
-}
-
+/* Formulario */
 .login-panel {
   display: flex;
-  flex-direction: column;
-  border-radius: 28px;
-  background: var(--white);
-  padding: 32px 56px 48px;
-}
-.login-head {
-  display: flex;
   align-items: center;
+  justify-content: center;
+  border-radius: 28px;
+  background: var(--rodi-paper);
+  padding: 48px 56px;
 }
 .login-body {
   width: 100%;
-  max-width: 420px;
-  margin: auto 0;
-  padding-top: 32px;
+  max-width: 400px;
   display: flex;
   flex-direction: column;
   gap: 28px;
-  min-width: 0;
   animation: login-enter 0.5s var(--ease) both;
 }
-.login-body h1 {
-  font-size: 40px;
-  font-weight: 560;
-  letter-spacing: -0.035em;
-  line-height: 1.08;
+.login-logo {
+  display: block;
+  width: 112px;
+  height: auto;
+  border-radius: 10px;
 }
-.login-lead {
-  margin-top: -14px;
+.login-intro h1 {
+  font-size: 32px;
+  font-weight: 620;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.login-intro p {
+  margin-top: 8px;
   font-size: var(--fs-lg);
-  color: var(--gray-600);
-  line-height: 1.55;
+  line-height: 1.5;
+  color: var(--rodi-muted);
 }
 
-/* Rol */
-.login-roles {
-  border: 0;
-  margin: 0;
-  padding: 0;
-  min-width: 0;
-}
-.login-roles legend {
-  padding: 0;
-  margin-bottom: 10px;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--gray-600);
-}
-.role-pills {
-  display: flex;
-  gap: 8px;
-}
-.role-pill {
-  flex: 1;
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--border-strong);
-  background: var(--white);
-  color: var(--black);
-  font-weight: 560;
-  font-size: var(--fs-md);
-  transition: background 0.15s var(--ease), border-color 0.15s var(--ease), color 0.15s var(--ease),
-    transform 0.1s var(--ease);
-}
-.role-pill:hover {
-  border-color: var(--gray-500);
-}
-.role-pill:active {
-  transform: translateY(1px);
-}
-.role-pill[aria-pressed='true'] {
-  background: var(--black);
-  border-color: var(--black);
-  color: var(--white);
-}
-.role-pill:focus-visible {
-  outline: none;
-  box-shadow: var(--focus);
-}
-.role-summary {
-  margin-top: 12px;
-  min-height: 3em;
-  font-size: var(--fs-md);
-  color: var(--gray-600);
-}
-
-/* Acciones */
-.login-actions {
+.login-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
+.login-field label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--rodi-ink);
+}
+.pill-input {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  padding: 0 8px 0 22px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--rodi-line);
+  background: var(--white);
+  transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+}
+.pill-input:hover {
+  border-color: #b9bbbf;
+}
+.pill-input:focus-within {
+  border-color: var(--rodi-graphite);
+  box-shadow: 0 0 0 3px rgba(248, 207, 7, 0.55);
+}
+.pill-input.has-error {
+  border-color: var(--danger);
+}
+.pill-input input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-lg);
+  color: var(--rodi-ink);
+}
+.pill-input input::placeholder {
+  color: #727579;
+}
+.pill-icon {
+  width: 18px;
+  height: 18px;
+  margin-right: 12px;
+  color: #727579;
+  flex-shrink: 0;
+}
+.pill-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--rodi-muted);
+  transition: background 0.15s var(--ease), color 0.15s var(--ease);
+}
+.pill-toggle:hover {
+  background: #eeeff1;
+  color: var(--rodi-ink);
+}
+.pill-toggle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(248, 207, 7, 0.55);
+}
+.pill-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+.field-error {
+  margin-top: 6px;
+  padding-left: 22px;
+  font-size: var(--fs-sm);
+  color: var(--danger);
+}
+.form-error {
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #fff7d6;
+  border: 1px solid #f1dc7a;
+  font-size: var(--fs-sm);
+  color: #4d3f00;
+}
+
+/* Botones: píldora, suben al pasar y se hunden al pulsar */
 .login .btn-lg {
   --btn-h: 52px;
   border-radius: var(--radius-full);
+  font-size: var(--fs-lg);
 }
 .login .btn:hover:not(:disabled) {
   transform: translateY(-1px);
@@ -143,42 +159,82 @@
 .login .btn:active:not(:disabled) {
   transform: translateY(1px);
 }
-.login-note {
-  font-size: var(--fs-sm);
-  color: var(--gray-500);
+.login .btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(248, 207, 7, 0.55);
 }
-.login-error {
-  margin: 0;
+.login .login-submit {
+  margin-top: 8px;
+  background: var(--rodi-yellow);
+  color: var(--rodi-ink);
 }
-.login-link {
-  align-self: flex-start;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--black);
-  font-weight: 560;
-  text-decoration: underline;
-  text-decoration-color: var(--gray-300);
-  text-underline-offset: 4px;
-  transition: text-decoration-color 0.15s var(--ease);
+.login .login-submit:hover:not(:disabled) {
+  background: var(--rodi-yellow-hover);
 }
-.login-link:hover:not(:disabled) {
-  text-decoration-color: var(--yellow);
+.login .login-submit:focus-visible {
+  box-shadow: 0 0 0 3px var(--rodi-graphite);
+}
+.login .btn-secondary {
+  background: var(--white);
+  border-color: var(--rodi-line);
+  color: var(--rodi-ink);
+}
+.login .btn-secondary:hover:not(:disabled) {
+  background: var(--white);
+  border-color: var(--rodi-graphite);
+}
+
+.login-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 .login-divider {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   font-size: var(--fs-sm);
-  color: var(--gray-400);
+  color: #727579;
 }
 .login-divider::before,
 .login-divider::after {
   content: '';
   flex: 1;
   height: 1px;
-  background: var(--border);
+  background: var(--rodi-line);
+}
+
+/* Panel lateral: grafito de marca, una frase y un trazo amarillo */
+.login-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 28px;
+  border-radius: 28px;
+  background: var(--rodi-graphite);
+  color: var(--white);
+  padding: 64px;
+  overflow: hidden;
+}
+.login-side-mark {
+  width: 56px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--rodi-yellow);
+}
+.login-side-statement {
+  max-width: 14ch;
+  font-size: clamp(40px, 4vw, 58px);
+  font-weight: 640;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+}
+.login-side-foot {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #c9cacd;
 }
 
 /* Comprobando sesión */
@@ -207,31 +263,39 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .login-panel {
-    padding: 32px 40px 40px;
+    padding: 40px;
+  }
+  .login-side {
+    padding: 48px;
   }
 }
 
+/* Móvil y tableta vertical: solo el formulario, centrado */
 @media (max-width: 860px) {
   .login {
     --login-pad: 0px;
     grid-template-columns: 1fr;
-    background: var(--white);
+    background: var(--rodi-paper);
   }
-  .login-visual {
+  .login-side {
     display: none;
   }
   .login-panel {
-    border-radius: 0;
-    padding: 20px 24px 32px;
     min-height: 100dvh;
+    border-radius: 0;
+    padding: 24px;
   }
   .login-body {
-    margin: 0;
-    padding-top: 48px;
-    max-width: none;
+    gap: 24px;
   }
-  .login-body h1 {
-    font-size: 32px;
+  .login-logo {
+    width: 96px;
+  }
+  .login-intro h1 {
+    font-size: 28px;
+  }
+  .login-intro p {
+    font-size: var(--fs-md);
   }
 }
 
@@ -239,11 +303,11 @@
   .login-body {
     animation: none;
   }
-  .login-visual img,
-  .login .btn {
+  .login .btn,
+  .pill-input {
     transition: none;
   }
-  .login-visual:hover img {
+  .login .btn:hover:not(:disabled) {
     transform: none;
   }
 }
