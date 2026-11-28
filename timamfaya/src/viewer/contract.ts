@@ -16,6 +16,8 @@ export interface DamageMarker {
   possible: boolean;
   group: string | null;
   label: string;
+  /** Evidence crop URL (shown floating next to the selected marker). */
+  thumbUrl?: string | null;
 }
 
 export type BodyType = 'sedan' | 'familiar' | 'compacte' | 'suv';
