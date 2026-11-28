@@ -355,13 +355,21 @@ document.querySelector('[data-shot="sidewall"]').onclick = () => guided("sidewal
      ["Confiança", sw.confidence != null ? Math.round(sw.confidence * 100) + " %" : null],
      ["Temps", r.processing_ms != null ? (r.processing_ms / 1000).toFixed(1) + " s" : null]]
       .forEach(([k, v]) => kv.append(el("dt", { textContent: k }), el("dd", { textContent: nn(v) })));
-    const nodes = [photo, el("div", { className: "big", textContent: sw.size_text || "Mida no llegida" }), kv];
+    const nodes = [photo, el("div", { className: "big", textContent: sizeLabel(sw) }), kv];
     if (r.requires_review && r.review_reasons?.length) nodes.push(el("p", { className: "review", textContent: "Cal revisar: " + r.review_reasons.join(" · ") }));
     out.replaceChildren(...nodes);
     if (!$("#truth-size").value && sw.size_text) $("#truth-size").value = sw.size_text;
     summary.tires[tire].size_ai = sw.size_text;
   } catch (e) { out.replaceChildren(el("p", { className: "err", textContent: "Error: " + e.message })); }
 });
+
+// a partial read (width cut off) is shown as such, never as a full size
+function sizeLabel(sw){
+  if (sw.width_mm != null && sw.size_text) return sw.size_text;
+  if (sw.aspect_ratio != null && sw.rim_inches != null)
+    return `…/${sw.aspect_ratio} R${sw.rim_inches}` + (sw.load_index ? ` ${sw.load_index}${sw.speed_rating || ""}` : "") + " · falta l'amplada";
+  return "Mida no llegida";
+}
 
 const REGION_NAMES = { Size: "Mida", DOT: "DOT", Brand: "Marca", Model: "Model" };
 async function regionsPhoto(url, regions){
