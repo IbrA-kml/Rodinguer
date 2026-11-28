@@ -1,5 +1,5 @@
 import { CircleDot, FileDown, Loader2, Video } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/Button';
 import { AppHeader } from '@/components/panel/AppHeader';
@@ -12,6 +12,7 @@ import { WorkshopCard } from '@/components/panel/WorkshopCard';
 import { MOCK_VEHICLES } from '@/data/mock';
 import type { JobStatus, TireAnalysis, TirePosition, VehicleRecord } from '@/data/types';
 import { formatKm } from '@/lib/format';
+import { playEntrance } from '@/lib/motion';
 import { POSITIONS, isUneven, minDepth, tireHealth, LEGAL_MIN_MM } from '@/lib/tires';
 import * as api from '@/services/rodiApi';
 
@@ -74,6 +75,8 @@ export default function Panel() {
   const [params, setParams] = useSearchParams();
   const plate = params.get('m') && store.has(params.get('m')!) ? params.get('m')! : PLATES[0]!.plate;
   const [record, setRecord] = useState<VehicleRecord>(() => store.get(plate)!);
+  /** Elemento "caliente" (hover o foco) compartido por la lista y el esquema: `d-<id>` o `t-<rueda>`. */
+  const [hot, setHot] = useState<string | null>(null);
   const [selectedTire, setSelectedTire] = useState<TirePosition | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [zoneFilter, setZoneFilter] = useState<string | null>(null);
@@ -87,12 +90,28 @@ export default function Panel() {
   /** Matrícula en pantalla, para que las respuestas tardías no pinten el coche equivocado. */
   const shownPlate = useRef(plate);
 
-  useEffect(() => {
-    shownPlate.current = plate;
+  // Al cambiar de matrícula se cambia el registro en el mismo render (sin pintar
+  // un fotograma del coche anterior con la matrícula nueva).
+  const [shownFor, setShownFor] = useState(plate);
+  if (shownFor !== plate) {
+    setShownFor(plate);
     setRecord(store.get(plate)!);
     setSelectedTire(null);
     setOpenKey(null);
     setZoneFilter(null);
+    setHot(null);
+  }
+  useEffect(() => {
+    shownPlate.current = plate;
+  }, [plate]);
+
+  // Entrada: tras el login baja también la cabecera; al cambiar de coche, solo el contenido.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const firstEntrance = useRef(true);
+  useLayoutEffect(() => {
+    if (!rootRef.current) return;
+    playEntrance(rootRef.current, firstEntrance.current);
+    firstEntrance.current = false;
   }, [plate]);
   useEffect(() => {
     alive.current = true;
@@ -239,7 +258,7 @@ export default function Panel() {
   );
 
   return (
-    <div className="app">
+    <div className="app" ref={rootRef}>
       <AppHeader
         plates={PLATES}
         current={plate}
@@ -309,6 +328,8 @@ export default function Panel() {
                 onToggle={(k) => setOpenKey(openKey === k ? null : k)}
                 zoneFilter={zoneFilter}
                 onClearZone={() => setZoneFilter(null)}
+                hot={hot}
+                onHot={setHot}
               />
             )}
           </section>
@@ -337,6 +358,8 @@ export default function Panel() {
               selectedTire={selectedTire}
               selectedDano={selectedDano}
               zoneFilter={zoneFilter}
+              hot={hot}
+              onHot={setHot}
               onSelectTire={toggleTire}
               onSelectDano={openDano}
               onSelectZone={(z) => {

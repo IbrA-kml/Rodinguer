@@ -81,7 +81,9 @@ a.btn {
   transform: translateY(-1px);
 }
 .btn:active:not(:disabled) {
-  transform: translateY(1px);
+  /* Pulsación táctil: el botón cede un poco bajo el dedo. */
+  transform: scale(0.98);
+  transition-duration: 0.06s;
 }
 .btn:disabled {
   opacity: 0.45;

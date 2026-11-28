@@ -129,6 +129,8 @@ export function VehicleDiagram({
   selectedTire,
   selectedDano,
   zoneFilter,
+  hot,
+  onHot,
   onSelectTire,
   onSelectDano,
   onSelectZone,
@@ -138,11 +140,20 @@ export function VehicleDiagram({
   selectedTire: TirePosition | null;
   selectedDano: number | null;
   zoneFilter: string | null;
+  /** `d-<id>` o `t-<rueda>` resaltado desde la lista (o desde aquí hacia la lista). */
+  hot: string | null;
+  onHot: (key: string | null) => void;
   onSelectTire: (t: TirePosition) => void;
   onSelectDano: (id: number) => void;
   onSelectZone: (z: string | null) => void;
 }) {
   const damaged = new Set(danos.map((d) => ZONE_ALIAS[d.zona] ?? d.zona));
+  const hover = (key: string) => ({
+    onMouseEnter: () => onHot(key),
+    onMouseLeave: () => onHot(null),
+    onFocus: () => onHot(key),
+    onBlur: () => onHot(null),
+  });
 
   return (
     <svg className="diagram" viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Esquema del vehículo visto desde arriba">
@@ -150,10 +161,26 @@ export function VehicleDiagram({
         <clipPath id="body-clip">
           <path d={BODY_PATH} />
         </clipPath>
+        {/* Halo fluorescente: el trazo desenfocado debajo del trazo nítido. */}
+        <filter id="neon-edge" x="-15%" y="-15%" width="130%" height="130%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <filter id="neon-pin" x="-100%" y="-100%" width="300%" height="300%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="2.2" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
       </defs>
 
       {/* Carrocería y zonas clicables */}
       <path d={BODY_PATH} className="body" />
+      <path d={BODY_PATH} className="body-glow" filter="url(#neon-edge)" />
       <g clipPath="url(#body-clip)">
         {Object.entries(ZONE_BOX)
           .filter(([z]) => !z.startsWith('retrovisor'))
@@ -211,13 +238,14 @@ export function VehicleDiagram({
         return (
           <g
             key={p}
-            className={cx('tire', `is-${health}`, selectedTire === p && 'is-selected')}
+            className={cx('tire', `is-${health}`, selectedTire === p && 'is-selected', hot === `t-${p}` && 'is-hot')}
             role="button"
             tabIndex={0}
             aria-pressed={selectedTire === p}
             aria-label={`${POSITION_LABEL[p]}: ${life == null ? 'sin medir' : `${Math.round(life * 100)} % de vida útil`}`}
             onClick={() => onSelectTire(p)}
             onKeyDown={onActivate(() => onSelectTire(p))}
+            {...hover(`t-${p}`)}
           >
             {/* Zona de toque: la rueda y su etiqueta de % */}
             <rect x={left ? b.x - 58 : b.x - 6} y={b.y - 6} width={b.w + 64} height={b.h + 12} rx={10} className="tire-hit" />
@@ -236,21 +264,32 @@ export function VehicleDiagram({
       })}
 
       {/* Daños 360° */}
-      {danos.map((d) => {
+      {danos.map((d, i) => {
         const pt = damagePoint(d);
         if (!pt) return null;
         return (
           <g
             key={d.id}
-            className={cx('marker', `is-${d.severidad}`, d.estado === 'pendiente_verificar' && 'is-pending', selectedDano === d.id && 'is-selected')}
+            className={cx(
+              'marker',
+              `is-${d.severidad}`,
+              d.estado === 'pendiente_verificar' && 'is-pending',
+              selectedDano === d.id && 'is-selected',
+              hot === `d-${d.id}` && 'is-hot',
+            )}
             role="button"
             tabIndex={0}
             aria-label={`Daño ${d.id}: ${d.descripcion} en ${zoneName(d.zona)}`}
             onClick={() => onSelectDano(d.id)}
             onKeyDown={onActivate(() => onSelectDano(d.id))}
+            {...hover(`d-${d.id}`)}
           >
             <circle cx={pt.x} cy={pt.y} r={14} className="marker-hit" />
-            <circle cx={pt.x} cy={pt.y} r={8} className="marker-dot" />
+            {/* Pulso de radar continuo, desfasado entre pines para que no laten a la vez. */}
+            <circle cx={pt.x} cy={pt.y} r={8} className="marker-pulse" style={{ animationDelay: `${(i % 4) * 0.45}s` }} />
+            {/* Destello al resaltarlo desde la lista o al seleccionarlo. */}
+            <circle cx={pt.x} cy={pt.y} r={8} className="marker-flash" />
+            <circle cx={pt.x} cy={pt.y} r={8} className="marker-dot" filter="url(#neon-pin)" />
           </g>
         );
       })}

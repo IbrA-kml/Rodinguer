@@ -18,7 +18,8 @@ export function ViewerFrame({ plate, footer, children }: { plate: string; footer
     <section className="viewer" aria-labelledby="viewer-title">
       <div className="viewer-head">
         <h2 id="viewer-title">Vehículo</h2>
-        <div className="viewer-toggle" role="radiogroup" aria-label="Vista del vehículo">
+        <div className={cx('viewer-toggle', mode === '2d' && 'is-2d')} role="radiogroup" aria-label="Vista del vehículo">
+          <span className="viewer-toggle-thumb" aria-hidden />
           {(
             [
               ['3d', 'Modelo 3D'],

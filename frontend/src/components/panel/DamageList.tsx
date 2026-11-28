@@ -20,18 +20,25 @@ export interface ListItem {
 
 const SEV: Record<Severidad, string> = { alta: 'Alta', media: 'Media', baja: 'Baja' };
 
+/** Clave compartida con el esquema: el pin del daño o la rueda. */
+export const hotKeyOf = (i: ListItem) => (i.kind === 'dano' ? `d-${i.danoId}` : `t-${i.zona}`);
+
 export function DamageList({
   items,
   openKey,
   onToggle,
   zoneFilter,
   onClearZone,
+  hot,
+  onHot,
 }: {
   items: ListItem[];
   openKey: string | null;
   onToggle: (key: string) => void;
   zoneFilter: string | null;
   onClearZone: () => void;
+  hot: string | null;
+  onHot: (key: string | null) => void;
 }) {
   const shown = zoneFilter ? items.filter((i) => i.zona === zoneFilter) : items;
   return (
@@ -48,9 +55,20 @@ export function DamageList({
         <ul>
           {shown.map((i) => {
             const open = openKey === i.key;
+            const hk = hotKeyOf(i);
+            const leave = () => hot === hk && onHot(null);
             return (
-              <li key={i.key} className={cx('dmg', open && 'is-open')} id={`item-${i.key}`}>
-                <button type="button" className="dmg-row" aria-expanded={open} onClick={() => onToggle(i.key)}>
+              <li key={i.key} className={cx('dmg', open && 'is-open', hot === hk && 'is-hot')} id={`item-${i.key}`}>
+                <button
+                  type="button"
+                  className="dmg-row"
+                  aria-expanded={open}
+                  onClick={() => onToggle(i.key)}
+                  onMouseEnter={() => onHot(hk)}
+                  onMouseLeave={leave}
+                  onFocus={() => onHot(hk)}
+                  onBlur={leave}
+                >
                   <span className={cx('sev-dot', `is-${i.severidad}`)} aria-hidden />
                   <span className="dmg-text">
                     <span className="dmg-title">{i.title}</span>

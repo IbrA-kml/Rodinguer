@@ -465,6 +465,7 @@
     width: 136px;
     height: auto;
     filter: drop-shadow(0 18px 18px rgba(17, 18, 20, 0.35));
+    transition: transform 0.35s cubic-bezier(0.34, 1.4, 0.64, 1), filter 0.35s var(--ease);
   }
   .tire-card-head {
     padding-right: 140px;
@@ -530,7 +531,7 @@
   transform: translateY(-2px);
 }
 .tire-tile:active {
-  transform: translateY(0);
+  transform: scale(0.98);
 }
 .tire-tile.is-open {
   border-color: var(--white);
@@ -614,6 +615,7 @@
   overflow: hidden;
 }
 .tele-track span {
+  transform-origin: bottom;
   position: absolute;
   left: 0;
   right: 0;
@@ -757,8 +759,13 @@
   text-align: left;
   transition: background 0.15s var(--ease);
 }
-.dmg-row:hover {
+.dmg-row:hover,
+.dmg.is-hot .dmg-row {
   background: #f6f6f4;
+}
+/* Resaltado desde el pin del esquema. */
+.dmg.is-hot:not(.is-open) .dmg-row {
+  background: var(--yellow-soft);
 }
 .dmg.is-open .dmg-row {
   background: var(--carbon);
@@ -980,13 +987,17 @@
   padding: 20px 20px 0 24px;
 }
 .viewer-toggle {
-  display: inline-flex;
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
   padding: 3px;
   border: 1px solid var(--carbon-line);
   border-radius: 6px;
   background: var(--carbon-2);
 }
 .viewer-toggle button {
+  position: relative;
+  z-index: 1;
   min-height: 38px;
   padding: 0 14px;
   border: 0;
@@ -1001,8 +1012,22 @@
   color: var(--white);
 }
 .viewer-toggle button.is-on {
-  background: var(--yellow);
   color: var(--carbon);
+}
+/* Pastilla amarilla que se desliza bajo la opción activa. */
+.viewer-toggle-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 4px;
+  background: var(--yellow);
+  box-shadow: 0 0 14px rgba(255, 209, 0, 0.35);
+  transition: transform 0.24s cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+.viewer-toggle.is-2d .viewer-toggle-thumb {
+  transform: translateX(100%);
 }
 .viewer-stage {
   flex: 1;
@@ -1066,8 +1091,17 @@
 }
 .diagram .body-outline {
   fill: none;
-  stroke: #6b6e74;
+  stroke: #e6f1ff; /* blanco hielo */
+  stroke-opacity: 0.85;
   stroke-width: 1.5;
+  pointer-events: none;
+}
+/* Halo fluorescente bajo el contorno (filtro SVG #neon-edge). */
+.diagram .body-glow {
+  fill: none;
+  stroke: var(--yellow);
+  stroke-opacity: 0.45;
+  stroke-width: 2.5;
   pointer-events: none;
 }
 .diagram .zone {
@@ -1125,6 +1159,9 @@
 .diagram .tire:focus-visible .tire-ring {
   stroke: var(--white);
 }
+.diagram .tire.is-hot .tire-ring {
+  stroke: var(--yellow);
+}
 .diagram .tire-body {
   fill: var(--st-none);
 }
@@ -1162,13 +1199,91 @@
   fill: var(--st-warn);
 }
 .diagram .marker.is-baja .marker-dot {
-  fill: #d9dadd;
+  fill: var(--yellow);
 }
 .diagram .marker:hover .marker-dot,
+.diagram .marker.is-hot .marker-dot,
 .diagram .marker.is-selected .marker-dot,
 .diagram .marker:focus-visible .marker-dot {
   r: 10;
   stroke: var(--white);
+}
+
+/* Pulso de radar y destello de los pines (color por gravedad). */
+.diagram .marker {
+  --pin: var(--yellow);
+}
+.diagram .marker.is-alta {
+  --pin: var(--st-crit);
+}
+.diagram .marker.is-media {
+  --pin: var(--st-warn);
+}
+.diagram .marker-pulse,
+.diagram .marker-flash {
+  fill: none;
+  stroke: var(--pin);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;
+  transform-origin: center;
+  pointer-events: none;
+}
+.diagram .marker-pulse {
+  animation: pin-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+.diagram .marker-flash {
+  opacity: 0;
+  fill: var(--pin);
+}
+.diagram .marker.is-hot .marker-flash,
+.diagram .marker.is-selected .marker-flash {
+  animation: pin-flash 0.55s ease-out;
+}
+@keyframes pin-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  80%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+@keyframes pin-flash {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+
+/* Neumático: sube y gira un poco al pasar el ratón (solo con ratón y escritorio). */
+@media (hover: hover) and (min-width: 768px) {
+  .tire-breakout {
+    pointer-events: auto;
+  }
+  .tire-breakout:hover {
+    transform: translateY(-6px) rotate(-8deg);
+    filter: drop-shadow(0 26px 22px rgba(17, 18, 20, 0.4));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diagram .marker-pulse,
+  .diagram .marker-flash {
+    display: none;
+  }
+  .tire-breakout:hover {
+    transform: none;
+  }
+  .viewer-toggle-thumb {
+    transition: none;
+  }
 }
 
 /* Botones fijos en móvil */
