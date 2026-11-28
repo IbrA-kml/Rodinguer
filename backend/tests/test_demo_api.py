@@ -118,21 +118,28 @@ def test_panel_gap_filter():
 
 
 class _FakePipeline:
-    """Returns a scripted sidewall reading per call (frame)."""
+    """Scripted reading per frame: what PaddleOCR reads on the whole frame (+ CRNN region)."""
 
-    def __init__(self, readings):
-        self.readings = list(readings)
+    def __init__(self, frames):
+        self.frames = list(frames)
+        self.current = {}
+        outer = self
+
+        class _Reader:
+            def read(self, img):
+                from types import SimpleNamespace
+                t = outer.current.get("full")
+                return [SimpleNamespace(text=t, score=0.9)] if t else []
+        self.reader = _Reader()
 
     def analyze(self, img, tire_id=None):
-        from app.schemas.tire import DotInfo, SidewallResult, TireAnalysis
-        r = self.readings.pop(0) if self.readings else {}
-        sw = SidewallResult(
-            size_text=r.get("size"), width_mm=205 if r.get("size") else None,
-            aspect_ratio=55 if r.get("size") else None, rim_inches=16 if r.get("size") else None,
-            load_index=91 if r.get("size") else None, speed_rating="V" if r.get("size") else None,
-            brand=r.get("brand"),
-            dot=DotInfo(raw="DOT 2719", week=27, year=2019) if r.get("dot") else None)
-        return TireAnalysis(tire_id=tire_id, sidewall=sw)
+        from app.schemas.tire import BBox, DetectedRegion, SidewallResult, TireAnalysis
+        self.current = self.frames.pop(0) if self.frames else {}
+        regions = []
+        if self.current.get("crnn"):
+            regions.append(DetectedRegion(label="Size", confidence=0.5, bbox=BBox(x1=0, y1=0, x2=10, y2=10),
+                                          text=self.current["crnn"], variant="unwrap+crnn"))
+        return TireAnalysis(tire_id=tire_id, sidewall=SidewallResult(regions=regions))
 
 
 def _jpg():
@@ -140,13 +147,47 @@ def _jpg():
     return cv2.imencode(".jpg", np.full((40, 40, 3), 90, np.uint8))[1].tobytes()
 
 
+def _scan(c, sid, tire, n):
+    return [c.post("/demo/scan/frame", data={"session": sid, "tire": tire},
+                   files={"image": ("f.jpg", _jpg(), "image/jpeg")}).json() for _ in range(n)]
+
+
+def test_size_parts_from_noisy_ocr():
+    from app.api.demo import size_parts
+    assert size_parts("205/55R16") == {"width": "205", "aspect": "55", "rim": "16"}
+    assert size_parts("205155R16 94W") == {"width": "205", "aspect": "55", "rim": "16", "service": "94W"}
+    assert size_parts("5155R16") == {"aspect": "55", "rim": "16"}       # width cut off
+    assert size_parts("HE 155R16") == {"aspect": "55", "rim": "16"}     # no "155R16" full size
+    assert size_parts("203/55R16") == {"aspect": "55", "rim": "16"}     # 203 does not exist
+    assert size_parts("GOODYEAR") == {}
+
+
+def test_scan_real_field_test_reads_205_55_r16(client, monkeypatch):
+    """PaddleOCR texts of the 2026-11-28 stand test; CRNN reads are not voted."""
+    import app.api.tires as tires_api
+    full = ["3155R16", "3155R16", "5155R16", "205/55R16", "205155R16", "5155R16", "HE 155R16", "203/55R16"]
+    crnn = ["", "175/55 R17", "", "275/55 R15 V", "175/75 R17", "175/45 R17", "", "5R16"]
+    fake = _FakePipeline([{"full": f, "crnn": c} for f, c in zip(full, crnn)])
+    monkeypatch.setattr(tires_api, "get_pipeline", lambda: fake)
+    c, _ = client
+    sid = c.post("/demo/session").json()["session"]
+    c.post("/demo/scan/start", data={"session": sid, "tire": "front_left"})
+    last = _scan(c, sid, "front_left", 8)[-1]
+    size = last["fields"]["size"]
+    assert size["value"] == "205/55 R16" and size["done"]
+    assert not last["complete"]                                         # brand and DOT missing
+    fin = c.post("/demo/scan/finish", data={"session": sid, "tire": "front_left"}).json()
+    assert fin["sidewall"]["size_text"].replace(" ", "") == "205/55R16"
+    assert fin["requires_review"] and "brand not confirmed in 2 frames" in fin["review_reasons"]
+
+
 def test_scan_votes_stops_and_copies_to_all_tires(client, monkeypatch):
     import app.api.tires as tires_api
     fake = _FakePipeline([
-        {},                                             # blurred frame: nothing read
-        {"size": "205/55 R16 91V", "brand": "GOODYEAR"},
-        {"size": "205/55 R16 91V", "dot": True},
-        {"brand": "GOODYEAR", "dot": True},
+        {},                                              # blurred frame: nothing read
+        {"full": "GOODYEAR 205/55R16 94W"},
+        {"full": "205/55 R16 94W DOT XK3R 2719"},
+        {"full": "GOODYEAR DOT XK3R 2719"},
     ])
     monkeypatch.setattr(tires_api, "get_pipeline", lambda: fake)
     c, root = client
@@ -155,21 +196,19 @@ def test_scan_votes_stops_and_copies_to_all_tires(client, monkeypatch):
     (root / sid / "rear_left").mkdir()
     (root / sid / "rear_left" / "analysis.json").write_text('{"sidewall": {"size_text": "OWN"}}')
     assert c.post("/demo/scan/start", data={"session": sid, "tire": "front_left"}).json()["complete"] is False
-    states = []
-    for _ in range(4):
-        states.append(c.post("/demo/scan/frame", data={"session": sid, "tire": "front_left"},
-                             files={"image": ("f.jpg", _jpg(), "image/jpeg")}).json())
+    states = _scan(c, sid, "front_left", 4)
     assert states[0]["frame"] is None and states[0]["read"] == {}
-    assert states[1]["fields"]["size"]["votes"] == 1 and not states[1]["complete"]
+    assert not states[1]["fields"]["size"]["done"] and not states[1]["complete"]
     assert states[2]["fields"]["size"]["done"] and not states[2]["complete"]
-    assert states[3]["complete"]
-    assert states[3]["fields"]["dot"]["value"] == "27/2019"
+    assert states[3]["complete"] and states[3]["fields"]["dot"]["value"] == "27/2019"
     fin = c.post("/demo/scan/finish", data={"session": sid, "tire": "front_left"}).json()
-    assert fin["saved"] and fin["sidewall"]["size_text"] == "205/55 R16 91V"
-    assert fin["sidewall"]["brand"] == "GOODYEAR" and fin["sidewall"]["dot"]["week"] == 27
+    sw = fin["sidewall"]
+    assert fin["saved"] and sw["size_text"].replace(" ", "") == "205/55R1694W"
+    assert sw["brand"] == "Goodyear" and sw["dot"]["week"] == 27 and sw["load_index"] == 94
+    assert fin["processing_ms"] is not None
     assert sorted(fin["copied_to"]) == ["front_right", "rear_right"]
     s = c.get(f"/demo/session/{sid}").json()["tires"]
-    assert s["front_right"]["size_ai"] == "205/55 R16 91V" and s["front_right"]["copied_from"] == "front_left"
+    assert s["front_right"]["size_ai"] == sw["size_text"] and s["front_right"]["copied_from"] == "front_left"
     assert s["rear_left"]["size_ai"] == "OWN" and s["rear_left"]["copied_from"] is None
     assert s["front_right"]["coin"] == {"inner": None, "center": None, "outer": None}  # depth never copied
     assert c.get(f"/demo/report.pdf?session={sid}").status_code == 200
@@ -181,6 +220,25 @@ def test_scan_finish_without_readings_saves_nothing(client, monkeypatch):
     c, root = client
     sid = c.post("/demo/session").json()["session"]
     c.post("/demo/scan/start", data={"session": sid, "tire": "front_left"})
-    c.post("/demo/scan/frame", data={"session": sid, "tire": "front_left"}, files={"image": ("f.jpg", _jpg(), "image/jpeg")})
+    _scan(c, sid, "front_left", 1)
     fin = c.post("/demo/scan/finish", data={"session": sid, "tire": "front_left"}).json()
     assert fin["saved"] is False and not (root / sid / "front_right" / "analysis.json").exists()
+
+
+def test_view_angle_follows_the_phone_around_the_wheel(client):
+    """Phone moved around a wheel without rotating: the wheel centre shifts the other way."""
+    import numpy as np
+    from app.api.demo import view_angle
+
+    def frame(dx, dy):           # wheel centre offset from the frame centre (portrait 540x960)
+        img = np.full((960, 540, 3), 200, np.uint8)
+        cv2.circle(img, (270 + dx, 480 + dy), 330, (30, 30, 30), 90)
+        cv2.circle(img, (270 + dx, 480 + dy), 230, (180, 180, 180), -1)
+        return img
+    top, right, bottom, left = (view_angle(frame(0, 400)), view_angle(frame(-300, 0)),
+                                view_angle(frame(0, -400)), view_angle(frame(300, 0)))
+    assert abs(((top + 180) % 360) - 180) < 15 and abs(right - 90) < 15
+    assert abs(bottom - 180) < 15 and abs(left - 270) < 15
+    c, _ = client
+    r = c.post("/demo/scan/angle", files={"image": ("a.jpg", cv2.imencode(".jpg", frame(-300, 0))[1].tobytes(), "image/jpeg")})
+    assert abs(r.json()["angle"] - 90) < 15
