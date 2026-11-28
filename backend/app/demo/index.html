@@ -187,10 +187,10 @@ details[open] summary{margin-bottom:4px}
       <text class="fill-muted" font-size="10" x="20" y="132">llum</text><text class="fill-muted" font-size="10" x="20" y="144">de costat</text>
       <text class="fill-muted" font-size="10" x="300" y="85" text-anchor="end">acosta't</text><text class="fill-muted" font-size="10" x="300" y="97" text-anchor="end">a la mida</text>
     </svg>
-    <p class="tip">Vídeo: fes la volta a la roda a poc a poc (unes 25–30 s per volta), a 20–30 cm i mirant la goma del flanc, no la llanta. Quan la IA ja ho ha llegit tot, el vídeo s'atura sol. Només cal fer-ho en una roda: les dades es copien a les altres tres (la profunditat no).</p>
+    <p class="tip">Vídeo: grava la volta a la roda a poc a poc (unes 25–30 s), a 20–30 cm i mirant la goma del flanc, no la llanta. L'anell es posa verd on ja has passat. Quan acabis, toca «Desar»: el servidor llegeix tot el vídeo i en un moment tens la mida, la marca i el DOT. Només cal fer-ho en una roda: les dades es copien a les altres tres (la profunditat no).</p>
     <p class="tip">Foto: primer pla del text de la mida (p. ex. 225/40 R18 92Y), que ocupi mitja foto i es vegi sencer. Mòbil paral·lel al flanc i llum de costat (llanterna o llum rasant): el text és en relleu negre sobre negre.</p>
     <div id="sw-copied"></div>
-    <button id="scan-go">Escanejar el flanc amb vídeo</button>
+    <button id="scan-go">Gravar el flanc en vídeo</button>
     <button data-shot="sidewall" class="secondary">Fer una foto del flanc</button>
     <div id="sw-out"></div>
   </div>
@@ -267,8 +267,9 @@ details[open] summary{margin-bottom:4px}
   <div class="bottom">
     <div class="chips" id="scan-fields"></div>
     <div class="row">
+      <button id="scan-cancel" class="secondary">Cancel·lar</button>
       <button id="scan-torch" class="secondary" hidden>Llanterna</button>
-      <button id="scan-stop">Acabar</button>
+      <button id="scan-stop">Desar</button>
     </div>
   </div>
 </div>
@@ -384,6 +385,8 @@ function openTire(t){
   for (const z of ["inner","center","outer"]) $("#g-" + z).value = s.truth?.gauge_mm?.[z] ?? "";
   $("#notes").value = s.truth?.notes || ""; $("#truth-msg").textContent = "";
   renderZones(); show("tire");
+  clearTimeout(scanPoll);   // a clip of this tire still being analysed: show its progress
+  api(`/demo/scan/job/${session}/${t}`).then(j => { if (j.status !== "done" && j.status !== "error") pollScan(t); }).catch(() => {});
 }
 
 document.querySelector('[data-shot="sidewall"]').onclick = () => guided("sidewall", async f => {
@@ -513,70 +516,76 @@ $("#scan-go").onclick = async () => {
       video: { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } } });
   } catch (e) { alert("No s'ha pogut obrir la càmera: " + e.message); return; }
   Object.assign(scan, { active: true, covered: new Array(TICKS).fill(false), here: -1, ringOk: false, angle: null,
-                        speed: 0, frames: {}, status: null, chunks: [], fullSince: null, sizeAt: null });
+                        speed: 0, chunks: [], t0: Date.now() });
   const v = $("#scan-video"); v.srcObject = scan.stream; await v.play().catch(() => {});
   const track = scan.stream.getVideoTracks()[0], caps = track.getCapabilities?.() || {};
   $("#scan-torch").hidden = !caps.torch; let torch = false;
   $("#scan-torch").onclick = () => { torch = !torch; track.applyConstraints({ advanced: [{ torch }] }).catch(() => {}); };
-  try { scan.rec = new MediaRecorder(scan.stream); scan.rec.ondataavailable = e => e.data.size && scan.chunks.push(e.data); scan.rec.start(1000); } catch { scan.rec = null; }
-  buildRing(); drawRing(); drawFields(); $("#scan").hidden = false;
-  $("#scan-hint").textContent = "Apunta al flanc i mou el mòbil al voltant de la roda, a poc a poc";
-  try { scan.status = await api("/demo/scan/start", { method: "POST", body: form({ session, tire }) }); } catch {}
-  const ringTimer = setInterval(drawRing, 120);
-  ringLoop();
-  scanLoop().finally(() => clearInterval(ringTimer));
+  try {
+    const type = ["video/mp4", "video/webm;codecs=vp9", "video/webm"].find(t => window.MediaRecorder?.isTypeSupported?.(t)) || "";
+    scan.rec = new MediaRecorder(scan.stream, { ...(type ? { mimeType: type } : {}), videoBitsPerSecond: 12_000_000 });
+    scan.rec.ondataavailable = e => e.data.size && scan.chunks.push(e.data);
+    scan.rec.start(1000);
+  } catch (e) { alert("Aquest navegador no pot gravar vídeo: " + e.message); stopCamera(); return; }
+  buildRing(); drawRing(); $("#scan-fields").replaceChildren(); $("#scan").hidden = false;
+  $("#scan-hint").textContent = "Grava la volta a la roda a poc a poc i toca «Desar»";
+  const ringTimer = setInterval(() => {
+    drawRing();
+    if (!$("#scan-hint").classList.contains("fast"))
+      $("#scan-hint").textContent = `Gravant ${Math.round((Date.now() - scan.t0) / 1000)} s · ${Math.round(coverage() * 100)} % de la roda`;
+  }, 250);
+  ringLoop().finally(() => clearInterval(ringTimer));
 };
-$("#scan-stop").onclick = () => finishScan("manual");
 function form(o){ const fd = new FormData(); Object.entries(o).forEach(([k, v]) => fd.append(k, v)); return fd; }
+function stopCamera(){ scan.active = false; scan.stream?.getTracks().forEach(t => t.stop()); $("#scan").hidden = true; }
+$("#scan-cancel").onclick = () => { try { scan.rec?.stop(); } catch {} scan.chunks = []; stopCamera(); };
+$("#scan-stop").onclick = async () => {
+  if (!scan.active) return;
+  await new Promise(res => { if (scan.rec && scan.rec.state !== "inactive"){ scan.rec.onstop = res; scan.rec.stop(); } else res(); });
+  stopCamera();
+  const type = scan.rec?.mimeType || "video/mp4";
+  uploadScan(new Blob(scan.chunks, { type }), type.includes("webm") ? "webm" : "mp4");
+};
 
-// Two workers keep 2 frames in flight, so the server never waits for the phone (upload/encode).
-// Stop rules: everything read -> stop now; size confirmed -> up to WANTED_MS more for brand/DOT.
-const WANTED_MS = 12000;
-async function scanLoop(){
-  const w = async delay => { await sleep(delay); while (scan.active){
-    if (scan.speed > MAX_DEG_S * 1.5){ await sleep(150); continue; }   // moving too fast: frame would be blurred
-    const blob = await grabFrame(1920); if (!blob){ await sleep(200); continue; }
-    const fd = form({ session, tire }); fd.append("image", blob, "frame.jpg");
-    try {
-      const r = await api("/demo/scan/frame", { method: "POST", body: fd });
-      if (!scan.active) break;
-      if (!scan.status || r.frames >= scan.status.frames){ scan.status = r; drawFields(); }
-      if (r.frame) scan.frames[r.frame] = URL.createObjectURL(blob);
-      const read = Object.entries(r.read || {}).filter(([k]) => FIELD_NAMES[k]).map(([k, v]) => FIELD_NAMES[k] + " " + v);
-      if (r.read?.aspect || r.read?.rim) read.unshift("Mida " + (r.read.width || "…") + "/" + (r.read.aspect || "…") + " R" + (r.read.rim || "…"));
-      const hint = $("#scan-hint");
-      if (r.size_done && !r.complete){
-        scan.sizeAt ??= Date.now();
-        hint.textContent = "Mida llegida ✓ Passa per la marca i el DOT (" + Math.max(0, Math.ceil((WANTED_MS - (Date.now() - scan.sizeAt)) / 1000)) + " s)";
-      } else if (!hint.classList.contains("fast"))
-        hint.textContent = read.length ? "Llegit: " + read.join(" · ") : "Buscant text… acosta't i il·lumina de costat";
-      if (r.complete){ navigator.vibrate?.(120); await finishScan("complete"); break; }
-      if (r.size_done && Date.now() - scan.sizeAt > WANTED_MS){ navigator.vibrate?.(120); await finishScan("size"); break; }
-      if (scan.ringOk && coverage() >= 0.95){ scan.fullSince ??= Date.now(); if (Date.now() - scan.fullSince > 6000){ await finishScan("turn"); break; } }
-    } catch (e) { $("#scan-hint").textContent = "Error: " + e.message; await sleep(800); }
-  } };
-  await Promise.all([w(0), w(350)]);
+// Upload with progress, then poll the analysis job until it is done
+function uploadScan(blob, ext){
+  const out = $("#sw-out"), prog = el("progress", { max: 1, value: 0 }), msg = el("p", { className: "spinner", textContent: "Pujant el vídeo (" + (blob.size / 1e6).toFixed(0) + " MB)…" });
+  out.replaceChildren(msg, prog);
+  const fd = form({ session, tire }); fd.append("video", blob, "flanc." + ext);
+  const x = new XMLHttpRequest(); x.open("POST", "/demo/scan/upload");
+  x.upload.onprogress = e => { if (e.lengthComputable) prog.value = e.loaded / e.total; };
+  x.onerror = () => out.replaceChildren(el("p", { className: "err", textContent: "Error de xarxa pujant el vídeo. Torna-ho a provar." }));
+  x.onload = () => {
+    if (x.status !== 200){ out.replaceChildren(el("p", { className: "err", textContent: "Error " + x.status + " pujant el vídeo." })); return; }
+    pollScan(tire);
+  };
+  x.send(fd);
 }
 
-async function finishScan(why){
-  if (!scan.active) return; scan.active = false;
-  const stopped = new Promise(res => { if (scan.rec && scan.rec.state !== "inactive"){ scan.rec.onstop = res; scan.rec.stop(); } else res(); });
-  await stopped;
-  scan.stream?.getTracks().forEach(t => t.stop()); $("#scan").hidden = true;
-  if (scan.chunks.length){   // keep the clip as evaluation data (fire and forget)
-    const type = scan.rec?.mimeType || "video/webm", fd = form({ session, tire });
-    fd.append("video", new Blob(scan.chunks, { type }), "escaneig." + (type.includes("mp4") ? "mp4" : "webm"));
-    fetch("/demo/scan/video", { method: "POST", body: fd }).catch(() => {});
+let scanPoll = null;
+async function pollScan(t){
+  clearTimeout(scanPoll);
+  if (t !== tire) return;                         // the operator opened another tire
+  const out = $("#sw-out");
+  let j;
+  try { j = await api(`/demo/scan/job/${session}/${t}`); }
+  catch (e) { out.replaceChildren(el("p", { className: "err", textContent: "Error consultant l'anàlisi: " + e.message })); return; }
+  if (j.status === "error"){ out.replaceChildren(el("p", { className: "err", textContent: "No s'ha pogut analitzar el vídeo: " + (j.error || "") })); return; }
+  if (j.status !== "done"){
+    const prog = el("progress", { max: j.total || 1, value: j.done || 0 });
+    const f = j.fields || {};
+    const chips = el("div", { className: "chips" }, ...["size", "brand", "dot"].map(k => {
+      const s = f[k] || {};
+      return el("span", { className: "chip" + (s.done ? " done" : ""), textContent: FIELD_NAMES[k] + (s.value ? " " + s.value + (s.done ? " ✓" : " ?") : "") });
+    }));
+    out.replaceChildren(el("p", { className: "spinner", textContent: j.status === "reading" ? `Llegint el vídeo… ${j.done || 0}/${j.total || "?"} fotogrames` : "Triant els fotogrames més nítids…" }), prog, chips);
+    scanPoll = setTimeout(() => pollScan(t), 1500); return;
   }
-  const out = $("#sw-out"); out.replaceChildren(el("p", { className: "spinner", textContent: "Unint la lectura del vídeo…" }));
-  try {
-    const r = await api("/demo/scan/finish", { method: "POST", body: form({ session, tire }) });
-    if (!r.saved){ out.replaceChildren(el("p", { className: "err", textContent: "No s'ha llegit res del flanc. Torna-ho a provar més a prop, més a poc a poc i amb llum de costat." })); return; }
-    const missing = Object.entries(r.scan.fields).filter(([, s]) => (s.required || s.wanted) && !s.done).map(([k]) => FIELD_NAMES[k]);
-    const note = (why === "complete" ? "Vídeo aturat sol: ja s'havia llegit tot." : why === "size" ? "Vídeo aturat sol: mida confirmada." : why === "turn" ? "Volta completa." : "Aturat a mà.")
-      + ` ${r.scan.frames} fotogrames analitzats.` + (missing.length ? " Falta confirmar: " + missing.join(", ") + (missing.includes("DOT") ? " (el DOT complet només és en una cara del pneumàtic)." : ".") : "");
-    await renderSidewall(r, scan.frames[r.capture] || null, note);
-  } catch (e) { out.replaceChildren(el("p", { className: "err", textContent: "Error: " + e.message })); }
+  const r = j.result;
+  if (!r.saved){ out.replaceChildren(el("p", { className: "err", textContent: "No s'ha llegit res del flanc. Torna-ho a gravar més a prop, més a poc a poc i amb llum de costat." })); return; }
+  const missing = Object.entries(r.scan.fields).filter(([, s]) => (s.required || s.wanted) && !s.done).map(([k]) => FIELD_NAMES[k]);
+  const note = `Vídeo analitzat: ${r.scan.frames} fotogrames.` + (missing.length ? " Falta confirmar: " + missing.join(", ") + (missing.includes("DOT") ? " (el DOT complet només és en una cara del pneumàtic)." : ".") : "");
+  await renderSidewall(r, r.capture ? `/demo/scan/image/${session}/${t}/${r.capture}` : null, note);
 }
 
 const REGION_NAMES = { Size: "Mida", DOT: "DOT", Brand: "Marca", Model: "Model" };
