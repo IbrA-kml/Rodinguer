@@ -2,7 +2,7 @@
 
 One reconstruction at a time, in a background worker thread that launches
 `backend/recon/reconstruct.py` as a niced subprocess (pycolmap + OpenSplat on CPU; the
-damage AI never waits for it: each job first lets that video's damage analysis finish).
+damage AI never waits for it: it runs on CPU at nice 15 while the damage AI uses MPS).
 State lives in `<session>/<video_id>_recon/status.json` (written atomically by the
 script; queued/error by this module), same pattern as the damage analysis in demo.py.
 
@@ -15,6 +15,7 @@ RECON_ITERS (default 3000 ≈ 12-15 min on the Mac Mini CPU).
 from __future__ import annotations
 
 import json
+import re
 import os
 import queue
 import shutil
@@ -38,9 +39,8 @@ RECON_CACHE = Path(os.environ.get("RECON_CACHE", _HOME / "rodi/recon-cache"))
 RECON_ITERS = int(os.environ.get("RECON_ITERS", "3000"))
 SCRIPT = Path(__file__).resolve().parents[2] / "recon" / "reconstruct.py"
 FILES = ("model.splat", "full.splat")
-DAMAGE_WAIT_S = 20 * 60
 
-_queue: "queue.Queue[tuple[Path, Path, Path]]" = queue.Queue()
+_queue: "queue.Queue[tuple[Path, Path, Path, bool]]" = queue.Queue()
 _pending: list[str] = []         # recon dirs queued or running in this process, in order
 _lock = threading.Lock()
 _worker: threading.Thread | None = None
@@ -69,7 +69,11 @@ def _video_paths(session: str, video_id: str) -> tuple[Path, Path, Path]:
     return d / name, d / f"{video_id}.json", d / f"{video_id}_recon"
 
 
-def enqueue(video: Path, meta_path: Path, out: Path) -> dict:
+_PREVIEW_RE = re.compile(r"^(frames/f\d{4}\.jpg|sfm\.json|splat_\d{5}\.splat)$")
+_PREVIEW_TYPES = {".jpg": "image/jpeg", ".json": "application/json", ".splat": "application/octet-stream"}
+
+
+def enqueue(video: Path, meta_path: Path, out: Path, use_cache: bool = True) -> dict:
     """Queue one reconstruction (no-op if already queued/running/done in this process)."""
     global _worker
     reason = unavailable_reason()
@@ -84,28 +88,21 @@ def enqueue(video: Path, meta_path: Path, out: Path) -> dict:
         _pending.append(str(out))
         st = {"status": "queued", "queued_at": time.strftime("%Y-%m-%dT%H:%M:%S")}
         _write_json(out / "status.json", st)
-        _queue.put((video, meta_path, out))
+        _queue.put((video, meta_path, out, use_cache))
         if _worker is None or not _worker.is_alive():
             _worker = threading.Thread(target=_work, name="recon-worker", daemon=True)
             _worker.start()
     return st
 
 
-def enqueue_for_upload(video: Path, meta_path: Path) -> None:
-    """Hook for POST /demo/video. Never raises: the reconstruction is optional."""
+def enqueue_for_upload(video: Path, meta_path: Path, mode: str = "auto") -> None:
+    """Hook for POST /demo/video (mode: auto | fresh | off). Never raises: it is optional."""
+    if mode == "off":
+        return
     try:
-        enqueue(video, meta_path, video.with_name(f"{video.stem}_recon"))
+        enqueue(video, meta_path, video.with_name(f"{video.stem}_recon"), use_cache=(mode != "fresh"))
     except Exception:  # noqa: BLE001
         pass
-
-
-def _wait_for_damage(meta_path: Path) -> None:
-    t0 = time.time()
-    while time.time() - t0 < DAMAGE_WAIT_S:
-        dmg = (_read_json(meta_path) or {}).get("damage") or {}
-        if dmg.get("status") not in ("queued", "running") and dmg.get("ai") not in ("pending", "running"):
-            return
-        time.sleep(5)
 
 
 def _reference_name(video: Path) -> str | None:
@@ -136,12 +133,12 @@ def _use_cache(name: str, out: Path) -> bool:
 
 def _work() -> None:
     while True:
-        video, meta_path, out = _queue.get()
+        video, meta_path, out, use_cache = _queue.get()
         try:
             name = _reference_name(video)
-            if name and _use_cache(name, out):
+            if use_cache and name and _use_cache(name, out):
                 continue
-            _wait_for_damage(meta_path)   # damage results first: they are what the mechanic needs
+            # Runs alongside the damage AI (MPS) on CPU at nice 15: the damage results are never delayed much.
             cmd = ["nice", "-n", "15", str(RECON_PYTHON), str(SCRIPT), str(video), str(out),
                    "--iters", str(RECON_ITERS), "--opensplat", str(OPENSPLAT_BIN)]
             with open(out / "reconstruct.log", "w") as log:
@@ -203,7 +200,19 @@ def recon_start(session: str, video_id: str, force: bool = False) -> dict:
     st = _status(out)
     if st.get("status") in ("queued", "running") or (st.get("status") == "done" and not force):
         return st
-    return enqueue(video, meta, out)
+    return enqueue(video, meta, out, use_cache=not force)
+
+
+@router.get("/{session}/{video_id}/preview/{rel:path}")
+def recon_preview(session: str, video_id: str, rel: str):
+    """Intermediate artifacts for the live page: frame thumbnails, sfm.json, checkpoint splats."""
+    if not _PREVIEW_RE.fullmatch(rel):
+        raise HTTPException(422, "invalid preview file")
+    _video, _meta, out = _video_paths(session, video_id)
+    f = out / "preview" / rel
+    if not f.is_file():
+        raise HTTPException(404, "not found")
+    return FileResponse(f, media_type=_PREVIEW_TYPES[f.suffix], headers={"Cache-Control": "max-age=3600"})
 
 
 @router.get("/{session}/{video_id}/{name}")

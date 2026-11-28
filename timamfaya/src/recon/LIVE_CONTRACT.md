@@ -1,0 +1,46 @@
+# Live reconstruction contract (backend ⇄ upload/live page)
+
+## Upload
+1. `POST /demo/session` → `{ "session": "20261128-235619-cd14a9", ... }`
+2. `POST /demo/video` multipart: `session`, `video` (file), `recon` = `fresh` | `auto` (default `auto`).
+   - `fresh`: always run the reconstruction live, even for an example video with a precomputed model.
+   - Response: `{ "id": "video360_1795906579", "width", "height", "fps", "duration_s", "damage": {...} }`.
+   Use XHR to get upload progress events.
+
+## Status — `GET /demo/recon/{session}/{video_id}` (poll every 1.5–2 s while queued/running)
+```jsonc
+{
+  "status": "queued" | "running" | "done" | "error" | "unavailable" | "none",
+  "stage": "starting" | "frames" | "sfm" | "splat" | "export" | "done",
+  "progress": 0.0-1.0,            // whole pipeline
+  "elapsed_s": 312.4,
+  "step": 1500, "iters": 3000,    // during "splat"
+  "frames": { "video_frames": 797, "frames": 150, "width": 720, "height": 1280 },
+  "sfm": { "registered": 137, "total": 150, "models": 1, "points3d": 7440, "reproj_px": 0.73, "pose_flips": 0 },
+  "quality": "bona" | "parcial" | "dubtosa", "notes": ["…"],
+  "model": { "gaussians": 27212, "ring_radius": 3.4, ... },   // when done
+  "source": "precalculada",       // only when served from the example cache
+  "error": "…",
+  "preview": {
+    "frames": ["frames/f0000.jpg", …],        // grows during "frames" (192 px thumbnails, chronological)
+    "sfm": "sfm.json",                        // present once SfM is done
+    "checkpoints": [ { "step": 300, "file": "splat_00300.splat", "gaussians": 9120 }, … ]  // grows during "splat"
+  }
+}
+```
+
+## Preview files — `GET /demo/recon/{session}/{video_id}/preview/{rel}`
+- `frames/fNNNN.jpg` — thumbnails of the frames picked for SfM.
+- `sfm.json`:
+```jsonc
+{
+  "frame": "car, z up, x = long axis of the camera loop (sign ambiguous), origin = loop centre, arbitrary scale",
+  "ring_radius": 3.4,
+  "cameras": [ { "p": [x, y, z], "q": [w, x, y, z], "img": "frames/f0012.jpg" }, … ],  // chronological; q = camera→car rotation (OpenCV camera: +z forward, +y down)
+  "points": { "xyz": [x0, y0, z0, x1, …], "rgb": [r0, g0, b0, …] },                  // ≤ 6000 points, 0-255
+  "registered": 137, "total": 150
+}
+```
+- `splat_NNNNN.splat` — antimatter15 .splat (32 B/gaussian) of the training checkpoint at that step, same car frame (z up), cropped to the car. Load with `@mkkellogg/gaussian-splats-3d` like `SplatView.tsx` (rotation −90° about X to make it y-up).
+
+Final model: `GET /demo/recon/{s}/{v}/model.splat` (cropped) / `full.splat`.

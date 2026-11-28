@@ -724,7 +724,7 @@ def truth(session: str = Body(...), tire: str = Body(...), size_text: str | None
 
 
 @router.post("/video")
-async def video(session: str = Form(...), video: UploadFile = File(...)):
+async def video(session: str = Form(...), video: UploadFile = File(...), recon: str = Form("auto")):
     d = _session_dir(session)
     ext = Path(video.filename or "v.mp4").suffix.lower()
     if ext not in (".mp4", ".mov", ".m4v", ".webm"):
@@ -754,7 +754,7 @@ async def video(session: str = Form(...), video: UploadFile = File(...)):
                          daemon=True).start()
     if meta["readable"]:
         from app.api.recon import enqueue_for_upload  # lazy: recon imports this module
-        enqueue_for_upload(dest, meta_path)  # 3D reconstruction, after the damage analysis
+        enqueue_for_upload(dest, meta_path, recon if recon in ("auto", "fresh", "off") else "auto")
     return {**meta, "id": dest.stem}
 
 

@@ -41,7 +41,8 @@ class Status:
     def __init__(self, out: Path):
         self.path = out / "status.json"
         self.data = {"status": "running", "stage": "starting", "progress": 0.0,
-                     "started": time.strftime("%Y-%m-%dT%H:%M:%S"), "pid": os.getpid()}
+                     "started": time.strftime("%Y-%m-%dT%H:%M:%S"), "pid": os.getpid(),
+                     "preview": {"frames": [], "checkpoints": []}}
         self.t0 = time.time()
         self.write()
 
@@ -63,9 +64,10 @@ def stage(st: Status, name: str, frac: float = 0.0, **kw):
 
 
 # ----------------------------------------------------------------------------- 1. frames
-def extract_frames(video: Path, out: Path, n_out: int) -> dict:
+def extract_frames(video: Path, out: Path, n_out: int, st: Status, preview: Path) -> dict:
     import cv2
     out.mkdir(parents=True, exist_ok=True)
+    (preview / "frames").mkdir(parents=True, exist_ok=True)
     cap = cv2.VideoCapture(str(video))
     sharp = []
     while True:  # pass 1: sharpness only (keeps memory flat for long videos)
@@ -74,6 +76,8 @@ def extract_frames(video: Path, out: Path, n_out: int) -> dict:
             break
         g = cv2.cvtColor(cv2.resize(f, None, fx=0.5, fy=0.5), cv2.COLOR_BGR2GRAY)
         sharp.append(cv2.Laplacian(g, cv2.CV_64F).var())
+        if len(sharp) % 60 == 0:
+            stage(st, "frames", 0.0)
     cap.release()
     n = len(sharp)
     if n < 30:
@@ -92,15 +96,77 @@ def extract_frames(video: Path, out: Path, n_out: int) -> dict:
             s = 1600 / max(f.shape[:2])
             if s < 1:
                 f = cv2.resize(f, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
-            cv2.imwrite(str(out / f"f{keep[i]:04d}.jpg"), f, [cv2.IMWRITE_JPEG_QUALITY, 95])
+            name = f"f{keep[i]:04d}.jpg"
+            cv2.imwrite(str(out / name), f, [cv2.IMWRITE_JPEG_QUALITY, 95])
+            t = 192 / max(f.shape[:2])
+            cv2.imwrite(str(preview / "frames" / name), cv2.resize(f, None, fx=t, fy=t, interpolation=cv2.INTER_AREA),
+                        [cv2.IMWRITE_JPEG_QUALITY, 78])
+            st.data["preview"]["frames"].append(f"frames/{name}")
+            if len(st.data["preview"]["frames"]) % 5 == 0:
+                stage(st, "frames", len(st.data["preview"]["frames"]) / len(keep))
         i += 1
     cap.release()
     return {"video_frames": n, "frames": len(keep), "width": shape[1] if shape else None,
             "height": shape[0] if shape else None}
 
 
+# ----------------------------------------------------------------------------- car frame
+class CarFrame:
+    """Approximate car frame from the camera loop: z = up (mean camera up), x = long axis of
+    the loop (sign ambiguous), origin = loop centre. Arbitrary SfM scale."""
+
+    def __init__(self, rec):
+        R = np.array([im.cam_from_world().rotation.matrix() for im in rec.images.values()])
+        C = np.array([im.projection_center() for im in rec.images.values()])
+        up = -R[:, 1, :].mean(0); up /= np.linalg.norm(up)
+        self.c0 = C.mean(0); X = C - self.c0; Xh = X - np.outer(X @ up, up)
+        ev = np.linalg.svd(Xh, full_matrices=False)[2]
+        ax = ev[0] - up * (ev[0] @ up); ax /= np.linalg.norm(ax)
+        self.M = np.stack([ax, np.cross(up, ax), up])  # world -> car rows
+        U, _, Vt = np.linalg.svd(self.M); Mo = U @ Vt
+        if np.linalg.det(Mo) < 0:
+            Mo[2] *= -1
+        self.Mo = Mo
+        self.cam_h = X @ up
+        self.ring = np.linalg.norm(Xh @ np.stack([ax, np.cross(up, ax)]).T, axis=1)
+
+    def points(self, xyz):
+        return (xyz - self.c0) @ self.M.T
+
+
+def mat2quat(m):
+    w = np.sqrt(max(0, 1 + m[0, 0] + m[1, 1] + m[2, 2])) / 2
+    if w < 1e-6:  # 180° rotations: fall back to the largest diagonal
+        i = int(np.argmax(np.diag(m))); j, k = (i + 1) % 3, (i + 2) % 3
+        v = np.zeros(4); v[i + 1] = np.sqrt(max(0, 1 + m[i, i] - m[j, j] - m[k, k])) / 2
+        v[j + 1] = (m[j, i] + m[i, j]) / (4 * v[i + 1]); v[k + 1] = (m[k, i] + m[i, k]) / (4 * v[i + 1])
+        v[0] = (m[k, j] - m[j, k]) / (4 * v[i + 1]); return v
+    return np.array([w, (m[2, 1] - m[1, 2]) / (4 * w), (m[0, 2] - m[2, 0]) / (4 * w), (m[1, 0] - m[0, 1]) / (4 * w)])
+
+
+def write_sfm_preview(rec, frame: CarFrame, path: Path, total: int, max_points: int = 6000):
+    ims = sorted(rec.images.values(), key=lambda im: im.name)
+    cams = []
+    for im in ims:
+        rcw = im.cam_from_world().rotation.matrix()
+        p = frame.points(im.projection_center()[None])[0]
+        q = mat2quat(frame.Mo @ rcw.T)  # camera -> car
+        cams.append({"p": [round(float(v), 4) for v in p], "q": [round(float(v), 5) for v in q], "img": f"frames/{im.name}"})
+    pts = list(rec.points3D.values())
+    if len(pts) > max_points:
+        idx = np.random.default_rng(0).choice(len(pts), max_points, replace=False)
+        pts = [pts[i] for i in idx]
+    xyz = frame.points(np.array([p.xyz for p in pts])) if pts else np.zeros((0, 3))
+    rgb = np.array([p.color for p in pts]) if pts else np.zeros((0, 3))
+    data = {"frame": "car, z up, x = long axis of the camera loop (sign ambiguous), origin = loop centre, arbitrary scale",
+            "ring_radius": float(np.percentile(frame.ring, 50)), "cameras": cams,
+            "points": {"xyz": [round(float(v), 4) for v in xyz.ravel()], "rgb": [int(v) for v in rgb.ravel()]},
+            "registered": len(ims), "total": total}
+    path.write_text(json.dumps(data, separators=(",", ":")))
+
+
 # ----------------------------------------------------------------------------- 2. SfM
-def run_sfm(work: Path, threads: int) -> dict:
+def run_sfm(work: Path, threads: int, preview: Path) -> dict:
     import pycolmap
     img, db, sp = work / "images", work / "database.db", work / "sparse"
     db.unlink(missing_ok=True)
@@ -133,16 +199,48 @@ def run_sfm(work: Path, threads: int) -> dict:
     (proj / "sparse" / "0").mkdir(parents=True)
     os.symlink("../images", proj / "images")
     rec.write(str(proj / "sparse" / "0"))
+    try:
+        write_sfm_preview(rec, CarFrame(rec), preview / "sfm.json", total)
+    except Exception:  # noqa: BLE001 - the preview must never break the reconstruction
+        pass
     return {"registered": rec.num_reg_images(), "total": total, "models": len(recs),
             "points3d": rec.num_points3D(), "reproj_px": round(rec.compute_mean_reprojection_error(), 3),
             "pose_flips": flips}
 
 
 # ----------------------------------------------------------------------------- 3. OpenSplat
-def run_opensplat(work: Path, binary: str, iters: int, st: Status) -> Path:
+SAVE_EVERY = 300
+
+
+def run_opensplat(work: Path, binary: str, iters: int, st: Status, preview: Path) -> Path:
     out = work / "splat.ply"
     cmd = [binary, str(work / "os"), "--cpu", "-n", str(iters), "--refine-every", "300",
-           "--densify-until", str(int(iters * 0.72)), "-o", str(out)]
+           "--densify-until", str(int(iters * 0.72)), "-s", str(SAVE_EVERY), "-o", str(out)]
+    sparse = work / "os" / "sparse" / "0"
+    frame = None
+    done_ckpt: set[int] = set()
+
+    def publish_checkpoints():
+        nonlocal frame
+        for f in sorted(work.glob("splat_*.ply")):
+            try:
+                step = int(f.stem.rsplit("_", 1)[1])
+            except ValueError:
+                continue
+            if step in done_ckpt:
+                continue
+            done_ckpt.add(step)
+            try:
+                import pycolmap
+                if frame is None:
+                    frame = CarFrame(pycolmap.Reconstruction(str(sparse)))
+                name = f"splat_{step:05d}.splat"
+                info = ply_to_splat(f, frame, preview / name, crop=0.9)
+                st.data["preview"]["checkpoints"].append({"step": step, "file": name, "gaussians": info["gaussians"]})
+            except Exception:  # noqa: BLE001 - half-written file or preview failure: skip it
+                done_ckpt.discard(step)
+                continue
+            f.unlink(missing_ok=True)  # checkpoints are big; the preview .splat is enough
     log = open(work / "opensplat.log", "w")
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
     step_re = re.compile(r"Step (\d+):")
@@ -150,20 +248,22 @@ def run_opensplat(work: Path, binary: str, iters: int, st: Status) -> Path:
     for line in p.stdout:  # "Step 2103: 0.0872 [70%]"
         log.write(line)
         m = step_re.search(line)
-        if m and time.time() - last > 3:
+        if m and time.time() - last > 2:
             last = time.time()
+            if int(m.group(1)) % SAVE_EVERY < 40:
+                publish_checkpoints()
             stage(st, "splat", int(m.group(1)) / iters, step=int(m.group(1)), iters=iters)
     rc = p.wait()
     log.close()
+    publish_checkpoints()
     if rc != 0 or not out.exists():
         raise RuntimeError(f"OpenSplat ha fallat (codi {rc})")
     return out
 
 
 # ----------------------------------------------------------------------------- 4. export
-def ply_to_splat(ply: Path, sparse: Path, out: Path, crop: float) -> dict:
-    """OpenSplat .ply -> .splat in an approximate car frame (from the spike's ply2splat.py)."""
-    import pycolmap
+def ply_to_splat(ply: Path, frame: "CarFrame", out: Path, crop: float) -> dict:
+    """OpenSplat .ply -> .splat in the approximate car frame (from the spike's ply2splat.py)."""
     with open(ply, "rb") as f:
         props, n = [], 0
         while True:
@@ -177,18 +277,8 @@ def ply_to_splat(ply: Path, sparse: Path, out: Path, crop: float) -> dict:
         d = np.frombuffer(f.read(n * 4 * len(props)), dtype=np.float32).reshape(n, len(props))
     P = {k: d[:, i] for i, k in enumerate(props)}
     xyz = np.stack([P["x"], P["y"], P["z"]], 1)
-    r = pycolmap.Reconstruction(str(sparse))
-    R = np.array([im.cam_from_world().rotation.matrix() for im in r.images.values()])
-    C = np.array([im.projection_center() for im in r.images.values()])
-    up = -R[:, 1, :].mean(0); up /= np.linalg.norm(up)
-    c0 = C.mean(0); X = C - c0; Xh = X - np.outer(X @ up, up)
-    ev = np.linalg.svd(Xh, full_matrices=False)[2]
-    ax = ev[0] - up * (ev[0] @ up); ax /= np.linalg.norm(ax)
-    ay = np.cross(up, ax)
-    M = np.stack([ax, ay, up])  # world -> car rows, z up
-    cam_h = X @ up
-    ring = np.linalg.norm(Xh @ np.stack([ax, ay]).T, axis=1)
-    xyz_c = (xyz - c0) @ M.T
+    ring, cam_h = frame.ring, frame.cam_h
+    xyz_c = frame.points(xyz)
     keep = np.ones(n, bool)
     if crop > 0:
         rad = np.hypot(xyz_c[:, 0], xyz_c[:, 1])
@@ -202,11 +292,7 @@ def ply_to_splat(ply: Path, sparse: Path, out: Path, crop: float) -> dict:
     q = np.stack([P["rot_0"], P["rot_1"], P["rot_2"], P["rot_3"]], 1)[keep]
     q /= np.linalg.norm(q, axis=1, keepdims=True)  # w, x, y, z
 
-    U, _, Vt = np.linalg.svd(M); Mo = U @ Vt
-    if np.linalg.det(Mo) < 0:
-        Mo[2] *= -1
-    w = np.sqrt(max(0, 1 + Mo[0, 0] + Mo[1, 1] + Mo[2, 2])) / 2
-    w1, x1, y1, z1 = w, (Mo[2, 1] - Mo[1, 2]) / (4 * w), (Mo[0, 2] - Mo[2, 0]) / (4 * w), (Mo[1, 0] - Mo[0, 1]) / (4 * w)
+    w1, x1, y1, z1 = mat2quat(frame.Mo)
     w2, x2, y2, z2 = q.T
     q = np.stack([w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2, w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2,
                   w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2, w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2], 1)
@@ -215,7 +301,9 @@ def ply_to_splat(ply: Path, sparse: Path, out: Path, crop: float) -> dict:
     buf["p"] = xyz_c[order]; buf["s"] = scale[order]
     buf["c"] = np.concatenate([rgb[order], (op[order, None] * 255)], 1).astype(np.uint8)
     buf["r"] = np.clip(q[order] * 128 + 128, 0, 255).astype(np.uint8)
-    buf.tofile(out)
+    tmp = out.with_name(f".{out.name}.tmp")
+    buf.tofile(tmp)
+    os.replace(tmp, out)  # the live page may be downloading it
     return {"gaussians": int(len(order)), "gaussians_total": int(n), "bytes": int(buf.nbytes),
             "ring_radius": float(np.percentile(ring, 50)), "ring_radius_p10": float(np.percentile(ring, 10)),
             "cam_height": float(np.median(cam_h))}
@@ -248,18 +336,25 @@ def main() -> int:
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     work = a.out / "work"
+    preview = a.out / "preview"
+    shutil.rmtree(preview, ignore_errors=True)
+    preview.mkdir()
     st = Status(a.out)
     try:
         stage(st, "frames")
-        fr = extract_frames(a.video, work / "images", a.frames)
+        fr = extract_frames(a.video, work / "images", a.frames, st, preview)
         stage(st, "sfm", frames=fr)
-        sfm = run_sfm(work, a.threads)
+        sfm = run_sfm(work, a.threads, preview)
+        if (preview / "sfm.json").exists():
+            st.data["preview"]["sfm"] = "sfm.json"
         q, notes = quality(sfm)
         stage(st, "splat", sfm=sfm, quality=q, notes=notes)
-        ply = run_opensplat(work, a.opensplat, a.iters, st)
+        ply = run_opensplat(work, a.opensplat, a.iters, st, preview)
         stage(st, "export")
-        info = ply_to_splat(ply, work / "os" / "sparse" / "0", a.out / "model.splat", crop=0.9)
-        info_full = ply_to_splat(ply, work / "os" / "sparse" / "0", a.out / "full.splat", crop=0)
+        import pycolmap
+        frame = CarFrame(pycolmap.Reconstruction(str(work / "os" / "sparse" / "0")))
+        info = ply_to_splat(ply, frame, a.out / "model.splat", crop=0.9)
+        info_full = ply_to_splat(ply, frame, a.out / "full.splat", crop=0)
         if not a.keep_work:
             shutil.rmtree(work, ignore_errors=True)  # frames hold the customer's car: don't keep them
         st.write(status="done", stage="done", progress=1.0, model=info,
