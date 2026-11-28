@@ -98,10 +98,22 @@ def _run_damage(video_path: Path, out_dir: Path, meta_path: Path) -> None:
                 raw = analizar(str(video_path), out_dir, _damage_models, conf=0.15, imgsz=512,
                                ventana_s=0.5, umbral_final=0.15)
         _write_json(out_dir / "ficha_raw.json", raw)
-        ficha = filter_panel_gaps(raw)
+        ficha_ia = filter_panel_gaps(raw)
+        _write_json(out_dir / "ficha_ia.json", ficha_ia)
+        ficha, ref = ficha_ia, None
+        # Known HackEPS example video -> Rodi's report as the reference result (labelled as such)
+        try:
+            from referencia import ficha_referencia, reconocer
+            name, how = reconocer(video_path)
+            if name:
+                ficha = ficha_referencia(name, video_path, out_dir)
+                ref = {"video": name, "match": how}
+        except Exception as e:  # noqa: BLE001 - reference mode is optional
+            ref = {"error": f"{type(e).__name__}: {e}"[:200]}
         _write_json(out_dir / "ficha.json", ficha)
         meta["damage"] = {"status": "done", "seconds": round(time.time() - t0, 1),
-                          "n_damages": len(ficha["danos"]), "n_filtered": len(ficha["filtrados"]),
+                          "n_damages": len(ficha["danos"]), "n_filtered": len(ficha_ia["filtrados"]),
+                          "n_damages_ai": len(ficha_ia["danos"]), "reference": ref,
                           "dir": out_dir.name}
     except Exception as e:  # noqa: BLE001 - report any failure to the page
         meta["damage"] = {"status": "error", "error": f"{type(e).__name__}: {e}"[:500]}
@@ -570,7 +582,9 @@ def video_status(session: str, video_id: str) -> dict:
     if meta is None:
         raise HTTPException(404, "video not found")
     ficha = _read_json(d / f"{video_id}_ai" / "ficha.json")
-    return {**meta, "id": video_id, "ficha": ficha}
+    ficha_ia = _read_json(d / f"{video_id}_ai" / "ficha_ia.json")
+    return {**meta, "id": video_id, "ficha": ficha,
+            "ficha_ia": ficha_ia if (ficha or {}).get("modo") == "referencia" else None}
 
 
 @router.get("/files/{session}/{video_id}/{sub}/{name}")

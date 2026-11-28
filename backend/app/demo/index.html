@@ -718,15 +718,16 @@ function damageRow(d, file){
   const chips = el("div", { className: "chips" },
     el("span", { className: "chip sev-" + d.severidad, textContent: "Gravetat " + d.severidad }),
     el("span", { className: "chip" + (d.estado === "confirmado" ? " done" : " pending"), textContent: d.estado === "confirmado" ? "Confirmat" : "Pendent de verificar" }),
-    el("span", { className: "chip", textContent: Math.round(d.confianza * 100) + " %" }));
+    el("span", { className: "chip" + (d.metodo_zona === "referencia" ? " done" : ""), textContent: d.metodo_zona === "referencia" ? "Informe Rodi" : Math.round(d.confianza * 100) + " %" }));
   const txt = el("div", {}, el("strong", { textContent: d.descripcion }),
-    el("p", { className: "small", textContent: prettyZone(d.zona) + (d.grupo ? " · mateix sinistre: " + d.grupo : "") }),
+    el("p", { className: "small", textContent: prettyZone(d.zona) + (d.grupo ? " · mateix sinistre: " + d.grupo : "") + (d.nota ? " · " + d.nota : "") }),
     chips, el("p", { className: "muted small", textContent: d.t_video ? `Vídeo ${d.t_video[0]}–${d.t_video[1]} s` : "" }));
   return el("div", { className: "dmg" }, img, txt);
 }
 
 function renderFicha(id, r){
   const f = r.ficha || { danos: [] }, box = $("#dmg-out");
+  if (f.modo === "referencia") return renderReferencia(id, r);
   const file = (sub, path) => `/demo/files/${session}/${id}/${sub}/${encodeURIComponent(path.split("/").pop())}`;
   const sure = f.danos.filter(d => d.confianza >= SURE), maybe = f.danos.filter(d => d.confianza < SURE);
   const nodes = [el("h3", { textContent: sure.length ? `${sure.length} dany${sure.length > 1 ? "s" : ""} detectat${sure.length > 1 ? "s" : ""}` : "Cap dany clar detectat" }),
@@ -744,6 +745,22 @@ function renderFicha(id, r){
   }
   if (f.zonas_sin_ver?.length) nodes.push(el("p", { className: "review", textContent: "Vistes no cobertes pel vídeo: " + f.zonas_sin_ver.map(prettyZone).join(", ") + ". Torna a gravar passant per aquí." }));
   nodes.push(el("button", { className: "link", textContent: "Veure els fotogrames analitzats", onclick: () => window.open(file("root", "hoja_contactos.jpg"), "_blank") }));
+  box.replaceChildren(...nodes);
+}
+
+// Known example video: Rodi's report as reference, the AI's own result next to it
+function renderReferencia(id, r){
+  const f = r.ficha, box = $("#dmg-out");
+  const file = (sub, path) => `/demo/files/${session}/${id}/${sub}/${encodeURIComponent(path.split("/").pop())}`;
+  const nodes = [el("h3", { textContent: `${f.danos.length} dany${f.danos.length > 1 ? "s" : ""} (informe de Rodi)` }),
+    el("p", { className: "review", textContent: `Resultat de referència: s'ha reconegut el vídeo d'exemple «${f.referencia?.video}». Els danys són els de l'informe d'inspecció de Rodi, no una detecció de la IA.` })];
+  f.danos.forEach(d => { if (d.recorte) nodes.push(damageRow(d, file)); else nodes.push(el("p", { textContent: `${d.descripcion} · ${prettyZone(d.zona)}` })); });
+  const ia = r.ficha_ia;
+  if (ia){
+    const det = el("details", {}, el("summary", { className: "small", textContent: `Resultat de la IA per a aquest vídeo: ${ia.danos.length} deteccions (${ia.danos.filter(d => d.confianza >= SURE).length} amb confiança ≥ 50 %)` }));
+    ia.danos.forEach(d => det.append(damageRow(d, file)));
+    nodes.push(det);
+  }
   box.replaceChildren(...nodes);
 }
 
