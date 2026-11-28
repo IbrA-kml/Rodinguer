@@ -1,0 +1,21 @@
+<pasted_content id="bb6f">
+Enhance the existing Rodi Vision UI with crisp, high-tech automotive diagnostic animations and micro-interactions while preserving the exact layout, carbon black (`#111214`), Rodi yellow (`#FFD100`), and pure white (`#FFFFFF`) palette, and all functional logic:
+
+1. POST-LOGIN & VEHICLE SWITCH ENTRANCE SEQUENCE:
+- Add a fast, choreographed staggered entrance animation (`200ms–350ms` total) right after logging in or switching license plates: the top black header slides down cleanly, the Spanish license plate snaps in, and the yellow tire card, 3D/2D right viewport, and damage rows cascade into place smoothly.
+
+2. FLUORESCENT 2D SCHEMATIC & PULSING DAMAGE PINS:
+- Inside the carbon black (`#111214`) right viewport, give the top-down SVG vehicle schematic subtle fluorescent neon-yellow/ice-white edge glow (`drop-shadow` / SVG filter).
+- Add a continuous radar-style glowing pulse ring (`animate-ping` / custom keyframe) to the damage markers from `ficha.json` (color-coded in fluorescent yellow, amber, or red by severity).
+- Sync hover and click states: hovering or clicking a damage row in the left list highlights and flashes the corresponding pin on the 2D vehicle schematic (and vice versa).
+
+3. TELEMETRY BAR GROWTH:
+- Animate the vertical tread-depth bars (inner, center, outer mm) growing smoothly from 0% to their target height when loading or switching vehicles.
+
+4. TACTILE MECHANICAL MICRO-INTERACTIONS:
+- Add crisp tactile press feedback (`active:scale-[0.98]`) to the primary buttons and smooth sliding pill transition on the `Modelo 3D | Esquema 2D` toggle.
+- Add a subtle hover lift/rotation micro-motion to `public/rodi-assets/neumatico.png` on desktop without overlapping text, and respect `prefers-reduced-motion`.
+
+5. PLAYWRIGHT VERIFICATION:
+- Start the dev server, test the login-to-dashboard transition and interactive states on desktop (1440px) and mobile (390px), verify there is no layout shift or overflow from animations, and fix any issues before finishing.
+</pasted_content id="bb6f">
