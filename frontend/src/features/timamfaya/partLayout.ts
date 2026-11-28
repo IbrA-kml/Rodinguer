@@ -24,6 +24,12 @@ export const PART_ZONES: Record<VehiclePart, { x: number; y: number; w: number; 
   aleta_trasera_derecha: { x: 142, y: 292, w: 34, h: 64, r: 6 },
   maletero: { x: 80, y: 274, w: 60, h: 82, r: 8 },
   parachoques_trasero: { x: 56, y: 360, w: 108, h: 22, r: 10 },
+  piloto_izquierdo: { x: 50, y: 346, w: 28, h: 10, r: 4 },
+  piloto_derecho: { x: 142, y: 346, w: 28, h: 10, r: 4 },
+  llanta_delantera_izquierda: { x: 30, y: 66, w: 12, h: 46, r: 4 },
+  llanta_delantera_derecha: { x: 178, y: 66, w: 12, h: 46, r: 4 },
+  llanta_trasera_izquierda: { x: 30, y: 300, w: 12, h: 46, r: 4 },
+  llanta_trasera_derecha: { x: 178, y: 300, w: 12, h: 46, r: 4 },
 };
 
 export function zoneCenter(part: VehiclePart): { cx: number; cy: number } {

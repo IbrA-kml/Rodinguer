@@ -1,4 +1,4 @@
-import type { Severity, VehiclePart } from '@/data/types';
+import type { Severity, VehiclePart, VehiclePoint } from '@/data/types';
 
 /**
  * Marcador de una incidencia sobre el vehículo.
@@ -11,11 +11,11 @@ export interface ViewerMarker {
   severity: Severity;
   label: string;
   /**
-   * Posición exacta en coordenadas del modelo 3D (opcional). Cuando la IA
-   * devuelva coordenadas, el visor 3D las usará; si no, colocará el marcador
-   * en el centro de la pieza.
+   * Punto del daño en coordenadas normalizadas del vehículo (0–1, ver
+   * `VehiclePoint`). El visor 3D lo convierte a la caja del modelo cargado y lo
+   * apoya sobre la superficie de la pieza; sin él usa el centro de la pieza.
    */
-  position?: [number, number, number];
+  position?: VehiclePoint;
   dimmed?: boolean;
 }
 

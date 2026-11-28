@@ -95,6 +95,7 @@ export const DEMO_INSPECTIONS: Inspection[] = [
     ]),
     damages: [
       damage('dmg-0148-1', {
+        position: { x: 0.97, y: 0.45, z: 0.5 },
         part: 'puerta_delantera_izquierda',
         type: 'aranazo',
         severity: 'leve',
@@ -105,6 +106,7 @@ export const DEMO_INSPECTIONS: Inspection[] = [
         bbox: { x: 0.38, y: 0.42, w: 0.18, h: 0.12 },
       }),
       damage('dmg-0148-2', {
+        position: { x: 0.3, y: 0.3, z: 0.0 },
         part: 'parachoques_trasero',
         type: 'abolladura',
         severity: 'moderada',
@@ -115,6 +117,7 @@ export const DEMO_INSPECTIONS: Inspection[] = [
         bbox: { x: 0.55, y: 0.58, w: 0.22, h: 0.16 },
       }),
       damage('dmg-0148-3', {
+        position: { x: 0.02, y: 0.72, z: 0.68 },
         part: 'retrovisor_derecho',
         type: 'grieta',
         severity: 'leve',
@@ -154,6 +157,7 @@ export const DEMO_INSPECTIONS: Inspection[] = [
     ]),
     damages: [
       damage('dmg-0147-1', {
+        position: { x: 0.03, y: 0.5, z: 0.8 },
         part: 'aleta_delantera_derecha',
         type: 'abolladura',
         severity: 'grave',
@@ -166,6 +170,7 @@ export const DEMO_INSPECTIONS: Inspection[] = [
         notes: 'Golpe con deformación del pase de rueda.',
       }),
       damage('dmg-0147-2', {
+        position: { x: 0.25, y: 0.5, z: 0.97 },
         part: 'faro_derecho',
         type: 'rotura',
         severity: 'moderada',
@@ -177,6 +182,7 @@ export const DEMO_INSPECTIONS: Inspection[] = [
         hoursAgo: 4,
       }),
       damage('dmg-0147-3', {
+        position: { x: 0.55, y: 0.62, z: 0.84 },
         part: 'capo',
         type: 'aranazo',
         severity: 'leve',
@@ -189,6 +195,7 @@ export const DEMO_INSPECTIONS: Inspection[] = [
         notes: 'Reflejo de la luz del taller, no es un daño.',
       }),
       damage('dmg-0147-4', {
+        position: { x: 0.62, y: 0.25, z: 1.0 },
         part: 'parachoques_delantero',
         type: 'grieta',
         severity: 'moderada',
@@ -228,6 +235,7 @@ export const DEMO_INSPECTIONS: Inspection[] = [
     ]),
     damages: [
       damage('dmg-0146-1', {
+        position: { x: 0.42, y: 0.7, z: 0.08 },
         part: 'maletero',
         type: 'aranazo',
         severity: 'leve',
@@ -267,6 +275,7 @@ export const DEMO_INSPECTIONS: Inspection[] = [
     ]),
     damages: [
       damage('dmg-0145-1', {
+        position: { x: 0.97, y: 0.42, z: 0.2 },
         part: 'aleta_trasera_izquierda',
         type: 'corrosion',
         severity: 'moderada',
@@ -333,6 +342,7 @@ export const DEMO_INSPECTIONS: Inspection[] = [
     ]),
     damages: [
       damage('dmg-0143-1', {
+        position: { x: 0.03, y: 0.42, z: 0.38 },
         part: 'puerta_trasera_derecha',
         type: 'abolladura',
         severity: 'moderada',
@@ -344,6 +354,7 @@ export const DEMO_INSPECTIONS: Inspection[] = [
         hoursAgo: 53,
       }),
       damage('dmg-0143-2', {
+        position: { x: 0.5, y: 1.0, z: 0.5 },
         part: 'techo',
         type: 'aranazo',
         severity: 'leve',
@@ -408,6 +419,7 @@ export const DEMO_INSPECTIONS: Inspection[] = [
     ]),
     damages: [
       damage('dmg-0141-1', {
+        position: { x: 0.32, y: 0.25, z: 1.0 },
         part: 'parachoques_delantero',
         type: 'aranazo',
         severity: 'leve',
@@ -416,6 +428,7 @@ export const DEMO_INSPECTIONS: Inspection[] = [
         hoursAgo: 73,
       }),
       damage('dmg-0141-2', {
+        position: { x: 0.4, y: 0.86, z: 0.64 },
         part: 'parabrisas',
         type: 'grieta',
         severity: 'grave',

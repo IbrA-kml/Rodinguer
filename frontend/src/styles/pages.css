@@ -687,28 +687,6 @@ a.activity-item:hover {
   margin-top: -4px;
 }
 
-/* ---------- Timamfaya ---------- */
-.timamfaya {
-  display: grid;
-  grid-template-columns: 55fr 45fr;
-  gap: var(--s-5);
-  align-items: stretch;
-}
-.timamfaya-tabs {
-  display: none;
-}
-.timamfaya-viewer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-3);
-  min-width: 0;
-}
-.timamfaya-panel {
-  padding: var(--s-5);
-  max-height: calc(100dvh - var(--header-h) - 160px);
-  min-height: 560px;
-  overflow-y: auto;
-}
 .incident-detail {
   display: flex;
   flex-direction: column;
@@ -913,129 +891,6 @@ a.activity-item:hover {
   opacity: 0.85;
 }
 
-/* Visor 3D (Three.js) */
-.viewer-3d::after {
-  display: none;
-}
-.viewer-part-select {
-  width: auto;
-  min-width: 200px;
-  height: 34px;
-  font-size: var(--fs-xs);
-}
-.viewer3d-stage {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  touch-action: none;
-}
-.viewer3d-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  cursor: grab;
-  outline: none;
-}
-.viewer3d-canvas:active {
-  cursor: grabbing;
-}
-.viewer3d-markers {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-.marker3d {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 28px;
-  height: 28px;
-  margin: -14px 0 0 -14px;
-  padding: 0;
-  border: 0;
-  background: none;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  pointer-events: auto;
-  visibility: hidden;
-  transition: opacity 0.2s var(--ease);
-  will-change: transform;
-}
-.marker3d-dot {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--black) 0 2.6px, var(--yellow) 3.2px);
-  border: 1.6px solid var(--black);
-  box-shadow: 0 2px 6px rgba(23, 25, 28, 0.25);
-  transition: transform 0.15s var(--ease);
-}
-.marker3d.sev-grave .marker3d-dot {
-  border-width: 2.6px;
-}
-.marker3d:hover .marker3d-dot,
-.marker3d:focus-visible .marker3d-dot,
-.marker3d.is-selected .marker3d-dot {
-  transform: scale(1.2);
-}
-.marker3d:focus-visible {
-  outline: 2px solid var(--black);
-  outline-offset: 1px;
-  border-radius: 50%;
-}
-.marker3d-halo {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: rgba(245, 196, 0, 0.25);
-  border: 1px solid var(--yellow);
-  animation: pulse 1.6s ease-out infinite;
-}
-.marker3d.is-dimmed {
-  opacity: 0.4;
-}
-.marker3d.is-occluded {
-  opacity: 0.22;
-  pointer-events: none;
-}
-.viewer3d-tooltip {
-  position: absolute;
-  left: 0;
-  top: 0;
-  z-index: 3;
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
-  background: var(--black);
-  color: var(--white);
-  font-size: var(--fs-xs);
-  font-weight: 560;
-  white-space: nowrap;
-  pointer-events: none;
-}
-.viewer3d-loading {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-}
-.viewer3d-help {
-  position: relative;
-  z-index: 2;
-  margin: 0;
-  padding: 0 var(--s-4) var(--s-4);
-  max-width: calc(100% - 200px);
-}
-.viewer-controls .icon-btn.is-active {
-  background: var(--yellow-soft);
-  color: var(--yellow-ink);
-}
-
 /* ---------- Report ---------- */
 .report {
   background: var(--white);
@@ -1201,58 +1056,6 @@ a.activity-item:hover {
     margin: var(--s-6) calc(var(--s-4) * -1) 0;
     padding: var(--s-3) var(--s-4);
   }
-  /* Timamfaya móvil: visor arriba, pestañas, panel inferior */
-  .timamfaya-tabs {
-    display: inline-flex;
-    width: 100%;
-    margin-bottom: var(--s-4);
-  }
-  .timamfaya-tabs button {
-    flex: 1;
-    justify-content: center;
-  }
-  .timamfaya {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .viewer {
-    min-height: 380px;
-  }
-  .viewer-svg {
-    max-height: 340px;
-  }
-  .timamfaya-panel {
-    max-height: none;
-    min-height: 0;
-  }
-  .timamfaya[data-tab='incidencias'] .timamfaya-viewer .viewer {
-    min-height: 240px;
-  }
-  .timamfaya[data-tab='incidencias'] .timamfaya-viewer .viewer-svg {
-    max-height: 200px;
-  }
-  .timamfaya[data-tab='vehiculo'] .timamfaya-panel {
-    display: none;
-  }
-  .timamfaya[data-tab='incidencias'] .viewer-legend {
-    display: none;
-  }
-  .viewer-controls {
-    position: relative;
-    right: auto;
-    bottom: auto;
-    align-self: center;
-    margin: 0 0 var(--s-4);
-  }
-  .timamfaya[data-tab='incidencias'] .viewer-controls {
-    display: none;
-  }
-  .viewer3d-help {
-    display: none;
-  }
-  .viewer-part-select {
-    min-width: 0;
-    flex: 1;
-  }
 }
 
 @media (max-width: 760px) {
@@ -1344,10 +1147,6 @@ a.activity-item:hover {
 
 /* Pestañas a ancho completo en paneles laterales */
 .ai-panel .segmented,
-.timamfaya-panel .segmented {
-  display: flex;
-  width: 100%;
-}
 .ai-panel .segmented {
   display: grid;
   grid-template-columns: 1fr 1fr;

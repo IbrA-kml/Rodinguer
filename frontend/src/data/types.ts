@@ -12,7 +12,15 @@ export type InspectionStatus = 'borrador' | 'en_curso' | 'pendiente_validacion' 
 
 export type Severity = 'leve' | 'moderada' | 'grave';
 
-export type DamageType = 'aranazo' | 'abolladura' | 'grieta' | 'rotura' | 'desgaste' | 'corrosion';
+export type DamageType =
+  | 'aranazo'
+  | 'abolladura'
+  | 'grieta'
+  | 'pintura'
+  | 'rotura'
+  | 'desgaste'
+  | 'corrosion'
+  | 'otro';
 
 /** Estado de la revisión humana de un daño. */
 export type DamageReviewStatus = 'pendiente' | 'confirmada' | 'descartada';
@@ -42,7 +50,13 @@ export type VehiclePart =
   | 'aleta_trasera_izquierda'
   | 'aleta_trasera_derecha'
   | 'maletero'
-  | 'parachoques_trasero';
+  | 'parachoques_trasero'
+  | 'piloto_izquierdo'
+  | 'piloto_derecho'
+  | 'llanta_delantera_izquierda'
+  | 'llanta_delantera_derecha'
+  | 'llanta_trasera_izquierda'
+  | 'llanta_trasera_derecha';
 
 export interface Client {
   name: string;
@@ -79,9 +93,24 @@ export interface Damage {
   confidence?: number;
   status: DamageReviewStatus;
   photoId?: string;
+  /** Fotografía de origen enviada por la API (`image_url`), si no está entre los medios de la inspección. */
+  photoUrl?: string;
   bbox?: BoundingBox;
+  /**
+   * Punto del daño sobre el vehículo en coordenadas normalizadas (0–1), independientes
+   * del modelo 3D: x 0 = lado derecho → 1 = lado izquierdo; y 0 = suelo → 1 = techo;
+   * z 0 = trasera → 1 = frontal. El visor lo apoya sobre la superficie de la pieza.
+   */
+  position?: VehiclePoint;
   notes?: string;
   detectedAt: string;
+}
+
+/** Coordenadas normalizadas (0–1) sobre la caja del vehículo. */
+export interface VehiclePoint {
+  x: number;
+  y: number;
+  z: number;
 }
 
 export interface TireDepth {

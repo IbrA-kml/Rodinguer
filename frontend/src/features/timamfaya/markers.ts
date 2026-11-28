@@ -12,6 +12,7 @@ export function damagesToMarkers(damages: Damage[]): ViewerMarker[] {
     part: d.part,
     severity: d.severity,
     label: `${DAMAGE_TYPE_LABEL[d.type]} · ${VEHICLE_PART_LABEL[d.part]}`,
+    position: d.position,
     dimmed: d.status === 'descartada',
   }));
 }

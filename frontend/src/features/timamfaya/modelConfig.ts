@@ -1,24 +1,40 @@
 import type { VehiclePart } from '@/data/types';
 
 /**
- * Configuración del modelo 3D del vehículo.
+ * Modelo 3D del vehículo que usa TIMAMFAYA.
  *
- * Sin `url` el visor usa el coche gris provisional generado en `carModel.ts`.
- * Para usar un modelo GLB (provisional o definitivo):
- *   1. Copia el archivo a `public/models/vehicle.glb`.
- *   2. Pon `url: '/models/vehicle.glb'`.
- *   3. Rellena `partNodes` con los nombres de los nodos/mallas del GLB que
- *      corresponden a cada pieza (se ven en https://gltf-viewer.donmccurdy.com).
+ * El GLB se genera con `scripts/prepare-vehicle-glb.mjs`, que repinta la carrocería
+ * en gris plata, divide las mallas en piezas (nodos `part__<pieza>`) y lo comprime.
  *
- * Orientación esperada: frontal hacia +Z, lado izquierdo en +X, Y arriba.
+ * Para cambiar de modelo:
+ *   1. Pasar el nuevo GLB por el script (o prepararlo en Blender) y dejarlo en `public/models/`.
+ *   2. Cambiar `url` y, si los nodos no siguen la convención `part__<pieza>`, rellenar `partNodes`.
+ *   3. Orientación: frontal hacia +Z, lado izquierdo en +X, Y arriba (el visor lo
+ *      escala a ~4,5 m, lo centra y lo apoya en el suelo).
+ *
  * La pantalla Timamfaya no cambia: solo este archivo y el GLB.
  */
-export const VEHICLE_MODEL: {
-  url: string | undefined;
+export interface VehicleModelConfig {
+  url: string;
+  /** Nodos del GLB por pieza, además de los que se llaman `part__<pieza>`. */
   partNodes: Partial<Record<VehiclePart, string[]>>;
-} = {
-  url: undefined,
+  /** Materiales de pintura de carrocería (para cambiar el color). */
+  paintMaterials: string[];
+  /** Texto de atribución exigido por la licencia del modelo. */
+  attribution: { text: string; url: string };
+}
+
+export const VEHICLE_MODEL: VehicleModelConfig = {
+  url: '/models/vehicle.glb',
   partNodes: {
-    // Ejemplo: capo: ['Hood', 'Hood_Mesh'],
+    llanta_delantera_izquierda: ['sedan_wheel_fl'],
+    llanta_delantera_derecha: ['sedan_wheel_fr'],
+    llanta_trasera_izquierda: ['sedan_wheel_rl'],
+    llanta_trasera_derecha: ['sedan_wheel_rr'],
+  },
+  paintMaterials: ['sedan_body_pbr'],
+  attribution: {
+    text: 'Modelo «Sedan» de Grab3D (CC0), adaptado.',
+    url: 'https://grab3d.com/models/vehicles/sedan/',
   },
 };

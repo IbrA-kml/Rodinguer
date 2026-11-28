@@ -19,7 +19,7 @@ export function VehicleViewer(props: VehicleViewerProps) {
   if (!supportsWebGL()) return <SchematicViewer {...props} />;
   return (
     <Suspense fallback={<div className={cx('viewer viewer-3d', props.className)} aria-busy="true" />}>
-      <VehicleViewer3D {...props} />
+      <VehicleViewer3D {...props} fallback={<SchematicViewer {...props} />} />
     </Suspense>
   );
 }

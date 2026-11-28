@@ -34,9 +34,11 @@ export const DAMAGE_TYPE_LABEL: Record<DamageType, string> = {
   aranazo: 'Arañazo',
   abolladura: 'Abolladura',
   grieta: 'Grieta',
-  rotura: 'Rotura',
+  pintura: 'Daño de pintura',
+  rotura: 'Pieza rota',
   desgaste: 'Desgaste',
   corrosion: 'Corrosión',
+  otro: 'Otro desperfecto',
 };
 
 export const REVIEW_STATUS_LABEL: Record<DamageReviewStatus, string> = {
@@ -107,6 +109,12 @@ export const VEHICLE_PART_LABEL: Record<VehiclePart, string> = {
   aleta_trasera_derecha: 'Aleta trasera derecha',
   maletero: 'Maletero',
   parachoques_trasero: 'Parachoques trasero',
+  piloto_izquierdo: 'Piloto izquierdo',
+  piloto_derecho: 'Piloto derecho',
+  llanta_delantera_izquierda: 'Llanta delantera izquierda',
+  llanta_delantera_derecha: 'Llanta delantera derecha',
+  llanta_trasera_izquierda: 'Llanta trasera izquierda',
+  llanta_trasera_derecha: 'Llanta trasera derecha',
 };
 
 export const VEHICLE_PARTS = Object.keys(VEHICLE_PART_LABEL) as VehiclePart[];
