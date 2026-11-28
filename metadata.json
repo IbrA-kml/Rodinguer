@@ -1,0 +1,60 @@
+{
+  "cli_version": "0.13.5",
+  "checkpoint_id": "01M8J29S830455VJ3ZMZG15FC0",
+  "strategy": "manual-commit",
+  "branch": "feat/frontend-ui",
+  "checkpoints_count": 7,
+  "files_touched": [
+    "frontend/src/App.tsx",
+    "frontend/src/components/domain/InspectionCard.tsx",
+    "frontend/src/components/domain/ReportView.tsx",
+    "frontend/src/components/domain/StatusBadges.tsx",
+    "frontend/src/components/layout/AppLayout.tsx",
+    "frontend/src/components/layout/Header.tsx",
+    "frontend/src/components/layout/MobileNav.tsx",
+    "frontend/src/components/layout/navigation.ts",
+    "frontend/src/components/ui/Badge.tsx",
+    "frontend/src/components/ui/Feedback.tsx",
+    "frontend/src/features/timamfaya/VehicleViewer3D.tsx",
+    "frontend/src/lib/tires.ts",
+    "frontend/src/pages/Dashboard.tsx",
+    "frontend/src/pages/InspectionWizard.tsx",
+    "frontend/src/pages/NewInspection.tsx",
+    "frontend/src/pages/Reports.tsx",
+    "frontend/src/pages/RodiAI.tsx",
+    "frontend/src/pages/Timamfaya.tsx",
+    "frontend/src/pages/Tires.tsx",
+    "frontend/src/pages/inspection/StepCapture.tsx",
+    "frontend/src/styles/base.css",
+    "frontend/src/styles/components.css",
+    "frontend/src/styles/layout.css",
+    "frontend/src/styles/pages.css",
+    "frontend/src/styles/print.css",
+    "frontend/src/styles/timamfaya.css",
+    "frontend/src/styles/tokens.css",
+    "frontend/vite.config.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "redaction": {
+    "replacements": 88,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 88,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
