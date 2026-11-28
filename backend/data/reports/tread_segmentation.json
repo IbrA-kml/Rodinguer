@@ -1,6 +1,6 @@
 {
   "name": "tread_segmentation",
-  "root": "/home/makidev/Projects/neumatics-Rodi/backend/data/external/tread_segmentation",
+  "root": "data/external/tread_segmentation",
   "classes": [
     "tread"
   ],

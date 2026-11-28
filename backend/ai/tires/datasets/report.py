@@ -44,6 +44,14 @@ def near_duplicate_groups(ds: YoloDataset, max_distance: int = 4) -> list[list[s
     return [sorted(c) for c in clusters.values() if len(c) > 1]
 
 
+def _rel(p: Path) -> str:
+    from .registry import BACKEND_ROOT
+    try:
+        return str(Path(p).resolve().relative_to(BACKEND_ROOT))
+    except ValueError:
+        return str(p)
+
+
 def build_report(ds: YoloDataset, near_dups: list[list[str]] | None = None) -> dict:
     by_split = defaultdict(lambda: {"images": 0, "groups": set(), "instances": Counter(),
                                     "images_per_class": Counter(), "background": 0})
@@ -80,7 +88,7 @@ def build_report(ds: YoloDataset, near_dups: list[list[str]] | None = None) -> d
     rf = ds.meta.get("roboflow", {})
     return {
         "name": ds.name,
-        "root": str(ds.root),
+        "root": _rel(ds.root),
         "classes": ds.names,
         "source": {"url": rf.get("url"), "license": rf.get("license"),
                    "workspace": rf.get("workspace"), "project": rf.get("project"),

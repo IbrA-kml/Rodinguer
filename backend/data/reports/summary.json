@@ -1,9 +1,9 @@
 {
   "sidewall_detection": {
-    "report": "/home/makidev/Projects/neumatics-Rodi/backend/data/reports/sidewall_detection.json",
-    "preview": "/home/makidev/Projects/neumatics-Rodi/backend/data/reports/previews/sidewall_detection_contact_sheet.jpg",
+    "report": "data/reports/sidewall_detection.json",
+    "preview": "data/reports/previews/sidewall_detection_contact_sheet.jpg",
     "split": {
-      "output": "/home/makidev/Projects/neumatics-Rodi/backend/data/processed/sidewall_detection",
+      "output": "data/processed/sidewall_detection",
       "seed": 42,
       "ratios": [
         0.75,
@@ -27,10 +27,10 @@
     }
   },
   "tread_depth_classes": {
-    "report": "/home/makidev/Projects/neumatics-Rodi/backend/data/reports/tread_depth_classes.json",
-    "preview": "/home/makidev/Projects/neumatics-Rodi/backend/data/reports/previews/tread_depth_classes_contact_sheet.jpg",
+    "report": "data/reports/tread_depth_classes.json",
+    "preview": "data/reports/previews/tread_depth_classes_contact_sheet.jpg",
     "split": {
-      "output": "/home/makidev/Projects/neumatics-Rodi/backend/data/processed/tread_depth_classes",
+      "output": "data/processed/tread_depth_classes",
       "seed": 42,
       "ratios": [
         0.75,
@@ -54,10 +54,10 @@
     }
   },
   "tread_segmentation": {
-    "report": "/home/makidev/Projects/neumatics-Rodi/backend/data/reports/tread_segmentation.json",
-    "preview": "/home/makidev/Projects/neumatics-Rodi/backend/data/reports/previews/tread_segmentation_contact_sheet.jpg",
+    "report": "data/reports/tread_segmentation.json",
+    "preview": "data/reports/previews/tread_segmentation_contact_sheet.jpg",
     "split": {
-      "output": "/home/makidev/Projects/neumatics-Rodi/backend/data/processed/tread_segmentation",
+      "output": "data/processed/tread_segmentation",
       "seed": 42,
       "ratios": [
         0.75,

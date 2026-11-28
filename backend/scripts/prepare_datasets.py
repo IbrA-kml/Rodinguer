@@ -59,10 +59,12 @@ def main() -> None:
         sheet = make_previews(ds, REPORTS_DIR / "previews" / key, n=args.previews)
         print(report_markdown(rep))
         print(f"preview contact sheet: {sheet}")
-        entry = {"report": str(REPORTS_DIR / f"{key}.json"), "preview": str(sheet)}
+        entry = {"report": f"data/reports/{key}.json",
+                 "preview": str(sheet.relative_to(REPORTS_DIR.parent.parent))}
         if not args.no_split:
             res = group_split(ds, PROCESSED_DIR, seed=args.seed, near_dup_clusters=near)
             print(f"leak-free split -> {res['output']}: {res['splits']}")
+            res["output"] = f"data/processed/{key}"
             entry["split"] = res
         summary[key] = entry
     if len(md) > 2:

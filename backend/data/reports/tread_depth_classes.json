@@ -1,6 +1,6 @@
 {
   "name": "tread_depth_classes",
-  "root": "/home/makidev/Projects/neumatics-Rodi/backend/data/external/tread_depth_classes",
+  "root": "data/external/tread_depth_classes",
   "classes": [
     "0-2 mm",
     "2-3 mm",

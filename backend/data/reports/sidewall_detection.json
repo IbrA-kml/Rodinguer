@@ -1,6 +1,6 @@
 {
   "name": "sidewall_detection",
-  "root": "/home/makidev/Projects/neumatics-Rodi/backend/data/external/sidewall_detection",
+  "root": "data/external/sidewall_detection",
   "classes": [
     "Brand",
     "DOT",
