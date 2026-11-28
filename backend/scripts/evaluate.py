@@ -93,8 +93,9 @@ def cmd_crnn(a):
     details = []
     for r in rows:
         img = cv2.imread(str(tsv.parent / r["crop"]))
-        best = max((reader.recognize_line(v) for v in (img, cv2.rotate(img, cv2.ROTATE_180))),
-                   key=lambda l: l.score)
+        # same rule as the pipeline: prefer the orientation that parses as a size
+        cands = [reader.recognize_line(v) for v in (img, cv2.rotate(img, cv2.ROTATE_180))]
+        best = max(cands, key=lambda l: (parse_tire_text(l.text).has_size, l.score))
         gt = normalize_label(r["transcription"])
         ok = best.text.replace(" ", "") == gt.replace(" ", "")
         exact += ok
