@@ -76,3 +76,17 @@ def una_por_zona(danos: list[dict]) -> list[dict]:
             if SEV_ORDEN[d["severidad"]] > SEV_ORDEN[prev["severidad"]]:
                 prev["severidad"] = d["severidad"]
     return list(por_zona.values())
+
+
+def filtrar_juntas(danos: list[dict], juntas: dict) -> tuple[list[dict], list[dict]]:
+    """Las juntas de fábrica (capó, portón, entre puertas) parecen grietas o abolladuras al detector.
+    juntas = {tipo: {"zonas": [...], "min_conf": x}}: en esas zonas, ese tipo solo se queda si la
+    confianza llega a min_conf. Lo quitado se devuelve aparte para revisarlo, no se pierde."""
+    kept, fuera = [], []
+    for d in danos:
+        r = juntas.get(d["tipo"])
+        if r and d["zona"] in r["zonas"] and d["confianza"] < r["min_conf"]:
+            fuera.append({**d, "motivo_filtro": "probable junta de carrocería"})
+        else:
+            kept.append(d)
+    return kept, fuera
