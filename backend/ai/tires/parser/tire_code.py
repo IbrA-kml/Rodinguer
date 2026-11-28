@@ -151,7 +151,7 @@ _FLOTATION_RE = re.compile(
 
 # Partial size: width cut off (e.g. close-up photo): "40R18 92Y" -> aspect, rim, service.
 _PARTIAL_RE = re.compile(
-    rf"(?<![0-9/])(?P<aspect>[2-9][05])\s?(?P<cons>ZR|R)\s?(?P<rim>1[2-9]|2[0-4])(?![0-9])"
+    rf"(?<!\d\d)(?P<aspect>[2-9][05])\s?(?P<cons>ZR|R)\s?(?P<rim>1[2-9]|2[0-4])(?![0-9])"
     rf"(?:\s?(?P<service>{_D}{{2,3}}(?:/{_D}{{2,3}})?\s?(?:\(Y\)|[A-Z])))?"
 )
 
