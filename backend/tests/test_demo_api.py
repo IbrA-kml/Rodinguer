@@ -117,29 +117,14 @@ def test_panel_gap_filter():
     assert len(out["danos"]) == 3
 
 
-class _FakePipeline:
-    """Scripted reading per frame: what PaddleOCR reads on the whole frame (+ CRNN region)."""
-
-    def __init__(self, frames):
-        self.frames = list(frames)
-        self.current = {}
-        outer = self
-
-        class _Reader:
-            def read(self, img):
-                from types import SimpleNamespace
-                t = outer.current.get("full")
-                return [SimpleNamespace(text=t, score=0.9)] if t else []
-        self.reader = _Reader()
-
-    def analyze(self, img, tire_id=None):
-        from app.schemas.tire import BBox, DetectedRegion, SidewallResult, TireAnalysis
-        self.current = self.frames.pop(0) if self.frames else {}
-        regions = []
-        if self.current.get("crnn"):
-            regions.append(DetectedRegion(label="Size", confidence=0.5, bbox=BBox(x1=0, y1=0, x2=10, y2=10),
-                                          text=self.current["crnn"], variant="unwrap+crnn"))
-        return TireAnalysis(tire_id=tire_id, sidewall=SidewallResult(regions=regions))
+def _script(monkeypatch, frames):
+    """Scripted PaddleOCR texts per frame (what ocr_texts would return)."""
+    import types
+    import app.api.demo as demo
+    import app.api.tires as tires_api
+    it = iter(frames)
+    monkeypatch.setattr(demo, "ocr_texts", lambda reader, img, k: next(it, [""]))
+    monkeypatch.setattr(tires_api, "get_pipeline", lambda: types.SimpleNamespace(reader=None))
 
 
 def _jpg():
@@ -162,34 +147,51 @@ def test_size_parts_from_noisy_ocr():
     assert size_parts("GOODYEAR") == {}
 
 
-def test_scan_real_field_test_reads_205_55_r16(client, monkeypatch):
-    """PaddleOCR texts of the 2026-11-28 stand test; CRNN reads are not voted."""
-    import app.api.tires as tires_api
-    full = ["3155R16", "3155R16", "5155R16", "205/55R16", "205155R16", "5155R16", "HE 155R16", "203/55R16"]
-    crnn = ["", "175/55 R17", "", "275/55 R15 V", "175/75 R17", "175/45 R17", "", "5R16"]
-    fake = _FakePipeline([{"full": f, "crnn": c} for f, c in zip(full, crnn)])
-    monkeypatch.setattr(tires_api, "get_pipeline", lambda: fake)
+def test_generic_sidewall_words_are_not_a_brand():
+    from app.api.demo import frame_values
+    assert "brand" not in frame_values(["2WR2 RADIAL TUBELESS"])     # used to vote "GT RADIAL"
+    assert frame_values(["GOODYEAR EfficientGrip"])["brand"] == "GOODYEAR"
+
+
+def test_ocr_texts_reads_once_when_the_size_is_whole():
+    import numpy as np
+    from app.api.demo import ocr_texts
+    calls = []
+
+    class R:
+        def read(self, img):
+            from types import SimpleNamespace
+            calls.append(img.shape)
+            return [SimpleNamespace(text="205/55R16 91V")]
+    img = np.zeros((1080, 1920, 3), np.uint8)
+    assert ocr_texts(R(), img, 1) == ["205/55R16 91V"] and max(calls[0][:2]) == 960
+    calls.clear()
+    assert len(ocr_texts(R(), img, 3)) == 2          # every 3rd frame: one big turn for DOT/brand
+
+
+def test_scan_real_field_tests_read_205_55_r16(client, monkeypatch):
+    """PaddleOCR texts of the 2026-11-28 stand tests (sessions 5bb0f9 and IMG_0985)."""
+    _script(monkeypatch, [["3155R16"], ["5155R16"], ["205155R16"], ["HE 155R16"], ["203/55R16"],
+                          ["2WR2 RADIAL TUBELESS"], ["97V", "205/55R16"]])
     c, _ = client
     sid = c.post("/demo/session").json()["session"]
     c.post("/demo/scan/start", data={"session": sid, "tire": "front_left"})
-    last = _scan(c, sid, "front_left", 8)[-1]
+    last = _scan(c, sid, "front_left", 7)[-1]
     size = last["fields"]["size"]
-    assert size["value"] == "205/55 R16" and size["done"]
-    assert not last["complete"]                                         # brand and DOT missing
+    assert size["value"] == "205/55 R16" and size["done"] and last["size_done"]
+    assert not last["complete"] and last["fields"]["brand"]["votes"] == 0
     fin = c.post("/demo/scan/finish", data={"session": sid, "tire": "front_left"}).json()
     assert fin["sidewall"]["size_text"].replace(" ", "") == "205/55R16"
-    assert fin["requires_review"] and "brand not confirmed in 2 frames" in fin["review_reasons"]
+    assert "brand not confirmed in 2 frames" in fin["review_reasons"]
 
 
 def test_scan_votes_stops_and_copies_to_all_tires(client, monkeypatch):
-    import app.api.tires as tires_api
-    fake = _FakePipeline([
-        {},                                              # blurred frame: nothing read
-        {"full": "GOODYEAR 205/55R16 94W"},
-        {"full": "205/55 R16 94W DOT XK3R 2719"},
-        {"full": "GOODYEAR DOT XK3R 2719"},
+    _script(monkeypatch, [
+        [""],                                            # blurred frame: nothing read
+        ["GOODYEAR 205/55R16 94W"],
+        ["205/55 R16 94W", "DOT XK3R 2719"],
+        ["GOODYEAR", "DOT XK3R 2719"],
     ])
-    monkeypatch.setattr(tires_api, "get_pipeline", lambda: fake)
     c, root = client
     sid = c.post("/demo/session").json()["session"]
     # the rear tire was read on its own before: it must not be overwritten
@@ -198,8 +200,8 @@ def test_scan_votes_stops_and_copies_to_all_tires(client, monkeypatch):
     assert c.post("/demo/scan/start", data={"session": sid, "tire": "front_left"}).json()["complete"] is False
     states = _scan(c, sid, "front_left", 4)
     assert states[0]["frame"] is None and states[0]["read"] == {}
-    assert not states[1]["fields"]["size"]["done"] and not states[1]["complete"]
-    assert states[2]["fields"]["size"]["done"] and not states[2]["complete"]
+    assert not states[1]["size_done"]
+    assert states[2]["size_done"] and not states[2]["complete"]
     assert states[3]["complete"] and states[3]["fields"]["dot"]["value"] == "27/2019"
     fin = c.post("/demo/scan/finish", data={"session": sid, "tire": "front_left"}).json()
     sw = fin["sidewall"]
@@ -215,8 +217,7 @@ def test_scan_votes_stops_and_copies_to_all_tires(client, monkeypatch):
 
 
 def test_scan_finish_without_readings_saves_nothing(client, monkeypatch):
-    import app.api.tires as tires_api
-    monkeypatch.setattr(tires_api, "get_pipeline", lambda: _FakePipeline([{}]))
+    _script(monkeypatch, [[""]])
     c, root = client
     sid = c.post("/demo/session").json()["session"]
     c.post("/demo/scan/start", data={"session": sid, "tire": "front_left"})
