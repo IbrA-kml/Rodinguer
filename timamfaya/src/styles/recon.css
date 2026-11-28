@@ -1,0 +1,48 @@
+/* "El teu cotxe" (reconstruction) — stage overlays + mode switch. Uses app.css tokens. */
+.recon-center {
+  position: absolute; inset: 0; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 72px 24px 24px; text-align: center; color: var(--ink); font-size: 14px;
+}
+.recon-center span { color: var(--muted); max-width: 34ch; }
+.recon-center .recon-warn { color: var(--warn); }
+.recon-bar { width: min(260px, 70%); height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.recon-bar i { display: block; height: 100%; background: var(--accent); transition: width .6s var(--ease); }
+.recon-info {
+  position: absolute; z-index: 1; left: max(12px, env(safe-area-inset-left)); right: 12px; bottom: 24px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px; pointer-events: none;
+  font-size: 11.5px; color: var(--muted); text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+}
+.recon-badge {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 99px;
+  font-weight: 700; font-size: 12px; color: var(--ink); background: rgba(22, 25, 29, .8); border: 1px solid var(--line);
+  text-shadow: none;
+}
+.recon-badge.q-bona { border-color: var(--ok); }
+.recon-badge.q-parcial, .recon-badge.q-dubtosa { border-color: var(--warn); color: var(--warn); }
+.recon-badge em { font-style: normal; font-weight: 500; color: var(--muted); }
+.recon-env { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--ink); min-height: 32px; }
+.recon-env input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+.mode-switch {
+  display: inline-flex; flex: none; padding: 3px; gap: 2px; border-radius: 99px;
+  background: rgba(22, 25, 29, .78); border: 1px solid var(--line); backdrop-filter: blur(8px);
+}
+.mode-switch button {
+  appearance: none; border: 0; background: transparent; color: var(--ink); font: inherit;
+  font-size: 12.5px; font-weight: 650; padding: 7px 11px; border-radius: 99px; min-height: 34px;
+  display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap;
+}
+.mode-switch button[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); }
+.mode-switch .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.mode-switch .dot.ok { background: var(--ok); }
+.mode-switch .dot.busy { background: var(--accent); animation: recon-pulse 1.2s ease-in-out infinite; }
+.mode-switch .dot.bad { background: var(--bad); }
+@keyframes recon-pulse { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .mode-switch .dot.busy { animation: none; } }
+/* Narrow phones: the mode switch needs the room of the brand subtitle. */
+@media (max-width: 480px) {
+  .topbar:has(.mode-switch) .brand-sub { display: none; }
+  .topbar:has(.mode-switch) .brand-name { white-space: nowrap; font-size: 15px; }
+  .topbar:has(.mode-switch) .badge-sim { padding: 5px 7px; font-size: 10px; letter-spacing: .04em; }
+}

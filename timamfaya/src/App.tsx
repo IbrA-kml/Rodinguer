@@ -18,6 +18,9 @@ import { readParams, useFicha } from '@/ui/useFicha';
 import { usePaintDetection, usePrefs } from '@/ui/usePersonalize';
 import { VideoOverlay } from '@/ui/VideoOverlay';
 import { ZoneCard } from '@/ui/ZoneCard';
+import { ModeSwitch, type StageMode } from '@/recon/ModeSwitch';
+import { ReconStage } from '@/recon/ReconStage';
+import { useRecon } from '@/recon/useRecon';
 
 const Viewer3D = lazy(() => import('@/viewer/Viewer3D'));
 
@@ -100,6 +103,8 @@ function Workspace({ ficha, video, session, videoId, backHref }: WorkspaceProps)
   const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
   const [clip, setClip] = useState<{ t0: number; t1: number } | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const [mode, setMode] = useState<StageMode>('generic');
+  const recon = useRecon(real ? session : null, real ? videoId : null);
 
   const visible = useMemo(() => items.filter(i => matchesFilter(i, filter)), [items, filter]);
   const visibleIds = useMemo(() => new Set(visible.map(i => i.id)), [visible]);
@@ -127,6 +132,7 @@ function Workspace({ ficha, video, session, videoId, backHref }: WorkspaceProps)
   const scrollPanelTop = () => bodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
 
   const select = useCallback((id: string | null) => {
+    if (id) setMode('generic');
     setSelectedId(id);
     setSelectedZone(null);
     if (id) {
@@ -180,6 +186,11 @@ function Workspace({ ficha, video, session, videoId, backHref }: WorkspaceProps)
   return (
     <div className="app">
       <div className="stage">
+        {mode === 'recon' && session && videoId ? (
+          <ErrorBoundary fallback={<div className="viewer-fallback">No s'ha pogut mostrar la reconstrucció en aquest dispositiu.</div>}>
+            <ReconStage session={session} videoId={videoId} status={recon.status} onRequest={recon.request} onShowDamages={() => setMode('generic')} />
+          </ErrorBoundary>
+        ) : (
         <ErrorBoundary fallback={<div className="viewer-fallback">No s'ha pogut carregar el visor 3D en aquest dispositiu.</div>}>
           <Suspense fallback={<div className="viewer-fallback"><Loader2 size={32} className="spin accent" aria-hidden="true" /> Carregant el model 3D…</div>}>
             <Viewer3D
@@ -196,6 +207,7 @@ function Workspace({ ficha, video, session, videoId, backHref }: WorkspaceProps)
             />
           </Suspense>
         </ErrorBoundary>
+        )}
 
         <header className="topbar">
           <a className="btn glass" href={backHref} aria-label="Tornar a la demo">
@@ -206,8 +218,10 @@ function Workspace({ ficha, video, session, videoId, backHref }: WorkspaceProps)
             <span className="brand-sub">Rodi Motor Services</span>
           </div>
           {ficha.is_simulated && <span className="badge-sim" role="status">DADES SIMULADES</span>}
+          {real && <span className="topbar-right"><ModeSwitch mode={mode} onChange={setMode} status={recon.status} /></span>}
         </header>
 
+        {mode === 'generic' && <>
         <div className="legend" aria-hidden="true">
           <span><i className="lg alta" />Alta</span>
           <span><i className="lg media" />Mitjana</span>
@@ -216,6 +230,7 @@ function Workspace({ ficha, video, session, videoId, backHref }: WorkspaceProps)
           {unseen.length > 0 && <span><i className="lg unseen" />No revisat</span>}
         </div>
         <p className="hint"><MousePointerClick size={14} aria-hidden="true" /> Toca un punt o una peça</p>
+        </>}
       </div>
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen} peek={peek} bodyRef={bodyRef}>

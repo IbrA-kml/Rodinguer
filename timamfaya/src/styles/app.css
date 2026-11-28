@@ -350,3 +350,4 @@ details[open] > summary::before { transform: rotate(45deg); }
 
 /* The viewer's own camera toolbar sits under the app top bar. */
 .stage .v3d { --v3d-top-inset: calc(62px + env(safe-area-inset-top)); }
+.topbar-right { margin-left: auto; flex: none; }

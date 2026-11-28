@@ -1,0 +1,217 @@
+"""'El teu cotxe': Gaussian-Splatting reconstruction of the car from its 360° video.
+
+One reconstruction at a time, in a background worker thread that launches
+`backend/recon/reconstruct.py` as a niced subprocess (pycolmap + OpenSplat on CPU; the
+damage AI never waits for it: each job first lets that video's damage analysis finish).
+State lives in `<session>/<video_id>_recon/status.json` (written atomically by the
+script; queued/error by this module), same pattern as the damage analysis in demo.py.
+
+The 5 official example videos are recognised (ia360 `referencia.reconocer`) and served
+from precomputed results in $RECON_CACHE/<name>/ (instant in the demo; outside git).
+
+Config (env): RECON_PYTHON (python with pycolmap+cv2), OPENSPLAT_BIN, RECON_CACHE,
+RECON_ITERS (default 3000 ≈ 12-15 min on the Mac Mini CPU).
+"""
+from __future__ import annotations
+
+import json
+import os
+import queue
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse
+
+from app.api.demo import _FILE_RE, _ia360_dir, _read_json, _session_dir, _write_json
+
+router = APIRouter(prefix="/demo/recon", tags=["demo"])
+
+_HOME = Path.home()
+RECON_PYTHON = Path(os.environ.get("RECON_PYTHON", _HOME / "rodi/splat-spike/.venv/bin/python"))
+OPENSPLAT_BIN = Path(os.environ.get("OPENSPLAT_BIN", _HOME / "rodi/splat-spike/src/OpenSplat/build/opensplat"))
+RECON_CACHE = Path(os.environ.get("RECON_CACHE", _HOME / "rodi/recon-cache"))
+RECON_ITERS = int(os.environ.get("RECON_ITERS", "3000"))
+SCRIPT = Path(__file__).resolve().parents[2] / "recon" / "reconstruct.py"
+FILES = ("model.splat", "full.splat")
+DAMAGE_WAIT_S = 20 * 60
+
+_queue: "queue.Queue[tuple[Path, Path, Path]]" = queue.Queue()
+_pending: list[str] = []         # recon dirs queued or running in this process, in order
+_lock = threading.Lock()
+_worker: threading.Thread | None = None
+
+
+def unavailable_reason() -> str | None:
+    if not SCRIPT.exists():
+        return "reconstruct.py missing"
+    if not RECON_PYTHON.exists():
+        return f"no Python with pycolmap at {RECON_PYTHON}"
+    if not OPENSPLAT_BIN.exists():
+        return f"OpenSplat not built at {OPENSPLAT_BIN}"
+    return None
+
+
+def _video_paths(session: str, video_id: str) -> tuple[Path, Path, Path]:
+    d = _session_dir(session)
+    if not _FILE_RE.fullmatch(video_id) or not video_id.startswith("video360_"):
+        raise HTTPException(422, "invalid video id")
+    meta = _read_json(d / f"{video_id}.json")
+    if meta is None:
+        raise HTTPException(404, "video not found")
+    name = str(meta.get("file") or "")
+    if not _FILE_RE.fullmatch(name) or Path(name).stem != video_id:
+        raise HTTPException(422, "invalid video file")
+    return d / name, d / f"{video_id}.json", d / f"{video_id}_recon"
+
+
+def enqueue(video: Path, meta_path: Path, out: Path) -> dict:
+    """Queue one reconstruction (no-op if already queued/running/done in this process)."""
+    global _worker
+    reason = unavailable_reason()
+    out.mkdir(exist_ok=True)
+    if reason:
+        st = {"status": "unavailable", "error": reason}
+        _write_json(out / "status.json", st)
+        return st
+    with _lock:
+        if str(out) in _pending:
+            return _read_json(out / "status.json") or {"status": "queued"}
+        _pending.append(str(out))
+        st = {"status": "queued", "queued_at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+        _write_json(out / "status.json", st)
+        _queue.put((video, meta_path, out))
+        if _worker is None or not _worker.is_alive():
+            _worker = threading.Thread(target=_work, name="recon-worker", daemon=True)
+            _worker.start()
+    return st
+
+
+def enqueue_for_upload(video: Path, meta_path: Path) -> None:
+    """Hook for POST /demo/video. Never raises: the reconstruction is optional."""
+    try:
+        enqueue(video, meta_path, video.with_name(f"{video.stem}_recon"))
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _wait_for_damage(meta_path: Path) -> None:
+    t0 = time.time()
+    while time.time() - t0 < DAMAGE_WAIT_S:
+        dmg = (_read_json(meta_path) or {}).get("damage") or {}
+        if dmg.get("status") not in ("queued", "running") and dmg.get("ai") not in ("pending", "running"):
+            return
+        time.sleep(5)
+
+
+def _reference_name(video: Path) -> str | None:
+    root = _ia360_dir()
+    if root is None:
+        return None
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    try:
+        from referencia import reconocer
+        name, _how = reconocer(video)
+        return name
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _use_cache(name: str, out: Path) -> bool:
+    src = RECON_CACHE / name
+    st = _read_json(src / "status.json")
+    if not st or st.get("status") != "done" or not (src / "model.splat").exists():
+        return False
+    for f in FILES:
+        if (src / f).exists():
+            shutil.copyfile(src / f, out / f)
+    _write_json(out / "status.json", {**st, "source": "precalculada", "reference": name})
+    return True
+
+
+def _work() -> None:
+    while True:
+        video, meta_path, out = _queue.get()
+        try:
+            name = _reference_name(video)
+            if name and _use_cache(name, out):
+                continue
+            _wait_for_damage(meta_path)   # damage results first: they are what the mechanic needs
+            cmd = ["nice", "-n", "15", str(RECON_PYTHON), str(SCRIPT), str(video), str(out),
+                   "--iters", str(RECON_ITERS), "--opensplat", str(OPENSPLAT_BIN)]
+            with open(out / "reconstruct.log", "w") as log:
+                rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT).returncode
+            st = _read_json(out / "status.json") or {}
+            if rc != 0 and st.get("status") != "error":
+                _write_json(out / "status.json", {**st, "status": "error", "error": f"reconstruct.py exit {rc}"})
+            if name and st.get("status") == "done":
+                st["reference"] = name
+                _write_json(out / "status.json", st)
+        except Exception as e:  # noqa: BLE001
+            _write_json(out / "status.json", {"status": "error", "error": f"{type(e).__name__}: {e}"[:300]})
+        finally:
+            with _lock:
+                if str(out) in _pending:
+                    _pending.remove(str(out))
+            _queue.task_done()
+
+
+def _pid_alive(pid) -> bool:
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except (OSError, TypeError, ValueError):
+        return False
+
+
+def _status(out: Path) -> dict:
+    st = _read_json(out / "status.json")
+    if st is None:
+        return {"status": "none"}
+    s = st.get("status")
+    # Server restarted mid-job: say so instead of spinning forever.
+    if s == "queued" and str(out) not in _pending:
+        return {**st, "status": "error", "error": "interrompuda (servidor reiniciat); torna-la a demanar"}
+    if s == "running" and str(out) not in _pending and not _pid_alive(st.get("pid")):
+        return {**st, "status": "error", "error": "interrompuda (servidor reiniciat); torna-la a demanar"}
+    if s == "queued":
+        with _lock:
+            st["queue_position"] = _pending.index(str(out)) if str(out) in _pending else None
+    return st
+
+
+@router.get("/{session}/{video_id}")
+def recon_status(session: str, video_id: str) -> dict:
+    _video, _meta, out = _video_paths(session, video_id)
+    return _status(out)
+
+
+@router.post("/{session}/{video_id}")
+def recon_start(session: str, video_id: str, force: bool = False) -> dict:
+    """(Re)queue the reconstruction of an already uploaded video."""
+    video, meta, out = _video_paths(session, video_id)
+    st = _status(out)
+    if st.get("status") in ("queued", "running") or (st.get("status") == "done" and not force):
+        return st
+    return enqueue(video, meta, out)
+
+
+@router.get("/{session}/{video_id}/{name}")
+def recon_file(session: str, video_id: str, name: str):
+    if name not in FILES:
+        raise HTTPException(422, "invalid file")
+    _video, _meta, out = _video_paths(session, video_id)
+    f = out / name
+    if not f.is_file():
+        raise HTTPException(404, "not found")
+    return FileResponse(f, media_type="application/octet-stream")
+
+
+if __name__ == "__main__":  # quick config check on the server
+    print(json.dumps({"unavailable": unavailable_reason(), "python": str(RECON_PYTHON),
+                      "opensplat": str(OPENSPLAT_BIN), "cache": str(RECON_CACHE)}, indent=1))

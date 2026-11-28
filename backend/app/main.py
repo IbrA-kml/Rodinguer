@@ -7,6 +7,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.demo import router as demo_router
+from app.api.recon import router as recon_router
 from app.api.tires import router as tires_router
 
 app = FastAPI(title="Rodi Vision - Tire AI", version="0.1.0")
@@ -18,6 +19,7 @@ app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in _origins if
                    allow_methods=["*"], allow_headers=["*"])
 app.include_router(tires_router)
 app.include_router(demo_router)
+app.include_router(recon_router)
 
 # Timamfaya 3D viewer (timamfaya/, `vite build` -> app/demo/3d). Mounted after the /demo
 # router so it never shadows its routes; skipped when the app has not been built.

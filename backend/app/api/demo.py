@@ -752,6 +752,9 @@ async def video(session: str = Form(...), video: UploadFile = File(...)):
     if meta["damage"]["status"] == "queued":
         threading.Thread(target=_run_damage, args=(dest, d / f"{dest.stem}_ai", meta_path),
                          daemon=True).start()
+    if meta["readable"]:
+        from app.api.recon import enqueue_for_upload  # lazy: recon imports this module
+        enqueue_for_upload(dest, meta_path)  # 3D reconstruction, after the damage analysis
     return {**meta, "id": dest.stem}
 
 
