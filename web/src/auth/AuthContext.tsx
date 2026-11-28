@@ -6,7 +6,13 @@ const AUTH0_DOMAIN = import.meta.env.VITE_AUTH0_DOMAIN || '';
 const AUTH0_CLIENT_ID = import.meta.env.VITE_AUTH0_CLIENT_ID || '';
 const AUTH0_AUDIENCE = import.meta.env.VITE_AUTH0_AUDIENCE || 'https://api.rodi-view-eps.app';
 const CLAIM_NAMESPACE = import.meta.env.VITE_AUTH0_CLAIM_NAMESPACE || 'https://rodi-view-eps.app';
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
+
+export const isSecureOrigin =
+  typeof window !== 'undefined' &&
+  (window.isSecureContext ||
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1');
 
 export const isAuth0Ready = Boolean(
   AUTH0_DOMAIN &&
@@ -15,11 +21,14 @@ export const isAuth0Ready = Boolean(
     !AUTH0_CLIENT_ID.includes('your_web_spa')
 );
 
+const canMountAuth0Provider = isAuth0Ready && isSecureOrigin;
+
 interface AuthContextValue {
   user: RodiUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   auth0Configured: boolean;
+  isSecureOrigin: boolean;
   selectedRoleHint: UserRole;
   setSelectedRoleHint: (role: UserRole) => void;
   loginWithAuth0: (signup?: boolean) => Promise<void>;
@@ -44,13 +53,97 @@ function extractRolesFromClaim(raw: unknown, fallback: UserRole): UserRole[] {
   return valid.length > 0 ? valid : [fallback];
 }
 
-function AuthBridge({ children }: { children: React.ReactNode }) {
+function makeDemoUser(role: UserRole): RodiUser {
+  const meta = ROLE_METADATA[role];
+  return {
+    sub: `auth0|rodi-${role}-001`,
+    name: meta.demoName,
+    email: meta.demoEmail,
+    role,
+    roles: [role],
+    permissions: meta.permissions,
+    workshopId: role === 'cliente' ? null : '11111111-1111-1111-1111-111111111101',
+    isDemo: true,
+  };
+}
+
+/**
+ * Used when Auth0 is not configured yet OR when previewing over plain HTTP LAN
+ * (e.g. http://192.168.x.x:5173 on mobile where Web Crypto API is unavailable).
+ */
+function FallbackAuthBridge({ children }: { children: React.ReactNode }) {
+  const [selectedRoleHint, setSelectedRoleHint] = useState<UserRole>('cliente');
+  const [demoUser, setDemoUser] = useState<RodiUser | null>(null);
+
+  const apiFetch = async (path: string, init: RequestInit = {}): Promise<Response> => {
+    const headers = new Headers(init.headers || {});
+    headers.set('Content-Type', 'application/json');
+    if (demoUser) {
+      headers.set('x-demo-role', demoUser.role);
+    }
+    return fetch(`${API_BASE_URL}${path}`, { ...init, headers });
+  };
+
+  useEffect(() => {
+    if (!demoUser) return;
+    apiFetch('/api/auth/sync', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: demoUser.email,
+        fullName: demoUser.name,
+        platform: 'web',
+      }),
+    }).catch(() => {
+      // Backend optional during preview
+    });
+  }, [demoUser?.sub, demoUser?.role]);
+
+  const loginWithAuth0 = async () => {
+    if (!isSecureOrigin) {
+      throw new Error('INSECURE_ORIGIN');
+    }
+    throw new Error('AUTH0_NOT_CONFIGURED');
+  };
+
+  const loginDemoRole = (role: UserRole) => {
+    setDemoUser(makeDemoUser(role));
+  };
+
+  const logout = () => {
+    setDemoUser(null);
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user: demoUser,
+        isAuthenticated: Boolean(demoUser),
+        isLoading: false,
+        auth0Configured: isAuth0Ready,
+        isSecureOrigin,
+        selectedRoleHint,
+        setSelectedRoleHint,
+        loginWithAuth0,
+        loginDemoRole,
+        logout,
+        apiFetch,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+/**
+ * Full Auth0 SDK bridge used when credentials are configured on HTTPS or localhost.
+ */
+function Auth0Bridge({ children }: { children: React.ReactNode }) {
   const auth0 = useAuth0();
   const [selectedRoleHint, setSelectedRoleHint] = useState<UserRole>('cliente');
   const [demoUser, setDemoUser] = useState<RodiUser | null>(null);
 
   const auth0User: RodiUser | null = useMemo(() => {
-    if (!isAuth0Ready || !auth0.isAuthenticated || !auth0.user) return null;
+    if (!auth0.isAuthenticated || !auth0.user) return null;
     const rawUser = auth0.user as Record<string, unknown>;
     const roles = extractRolesFromClaim(rawUser[`${CLAIM_NAMESPACE}/roles`], selectedRoleHint);
     const primaryRole = resolvePrimaryRole(roles);
@@ -79,7 +172,7 @@ function AuthBridge({ children }: { children: React.ReactNode }) {
     const headers = new Headers(init.headers || {});
     headers.set('Content-Type', 'application/json');
 
-    if (auth0User && isAuth0Ready) {
+    if (auth0User) {
       const token = await auth0.getAccessTokenSilently({
         authorizationParams: { audience: AUTH0_AUDIENCE },
       });
@@ -91,7 +184,6 @@ function AuthBridge({ children }: { children: React.ReactNode }) {
     return fetch(`${API_BASE_URL}${path}`, { ...init, headers });
   };
 
-  // Sync user login to TigerData whenever a session is established
   useEffect(() => {
     if (!activeUser) return;
     apiFetch('/api/auth/sync', {
@@ -103,14 +195,11 @@ function AuthBridge({ children }: { children: React.ReactNode }) {
         platform: 'web',
       }),
     }).catch(() => {
-      // Backend may be offline during isolated frontend preview
+      // Backend optional during preview
     });
   }, [activeUser?.sub, activeUser?.role]);
 
   const loginWithAuth0 = async (signup = false) => {
-    if (!isAuth0Ready) {
-      throw new Error('AUTH0_NOT_CONFIGURED');
-    }
     await auth0.loginWithRedirect({
       authorizationParams: {
         audience: AUTH0_AUDIENCE,
@@ -121,22 +210,12 @@ function AuthBridge({ children }: { children: React.ReactNode }) {
   };
 
   const loginDemoRole = (role: UserRole) => {
-    const meta = ROLE_METADATA[role];
-    setDemoUser({
-      sub: `auth0|rodi-${role}-001`,
-      name: meta.demoName,
-      email: meta.demoEmail,
-      role,
-      roles: [role],
-      permissions: meta.permissions,
-      workshopId: role === 'cliente' ? null : '11111111-1111-1111-1111-111111111101',
-      isDemo: true,
-    });
+    setDemoUser(makeDemoUser(role));
   };
 
   const logout = () => {
     setDemoUser(null);
-    if (isAuth0Ready && auth0.isAuthenticated) {
+    if (auth0.isAuthenticated) {
       auth0.logout({ logoutParams: { returnTo: window.location.origin } });
     }
   };
@@ -146,8 +225,9 @@ function AuthBridge({ children }: { children: React.ReactNode }) {
       value={{
         user: activeUser,
         isAuthenticated: Boolean(activeUser),
-        isLoading: isAuth0Ready ? auth0.isLoading : false,
-        auth0Configured: isAuth0Ready,
+        isLoading: auth0.isLoading,
+        auth0Configured: true,
+        isSecureOrigin,
         selectedRoleHint,
         setSelectedRoleHint,
         loginWithAuth0,
@@ -162,10 +242,14 @@ function AuthBridge({ children }: { children: React.ReactNode }) {
 }
 
 export function RodiAuthProvider({ children }: { children: React.ReactNode }) {
+  if (!canMountAuth0Provider) {
+    return <FallbackAuthBridge>{children}</FallbackAuthBridge>;
+  }
+
   return (
     <Auth0Provider
-      domain={isAuth0Ready ? AUTH0_DOMAIN : 'placeholder.auth0.com'}
-      clientId={isAuth0Ready ? AUTH0_CLIENT_ID : 'placeholder_client_id'}
+      domain={AUTH0_DOMAIN}
+      clientId={AUTH0_CLIENT_ID}
       authorizationParams={{
         redirect_uri: window.location.origin,
         audience: AUTH0_AUDIENCE,
@@ -173,7 +257,7 @@ export function RodiAuthProvider({ children }: { children: React.ReactNode }) {
       }}
       cacheLocation="localstorage"
     >
-      <AuthBridge>{children}</AuthBridge>
+      <Auth0Bridge>{children}</Auth0Bridge>
     </Auth0Provider>
   );
 }

@@ -20,7 +20,7 @@
       [
         "react-native-auth0",
         {
-          "domain": "your-tenant.eu.auth0.com",
+          "domain": "dev-isbbu0jb7es3flqj.us.auth0.com",
           "customScheme": "rodiview"
         }
       ]

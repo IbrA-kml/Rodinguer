@@ -78,7 +78,7 @@ ORDER BY ti.vehicle_id, ti.position, ti.inspected_at DESC;
 -- 4. Toolkit Function: Time-Weighted Average Tread Depth & Wear Trend
 CREATE OR REPLACE FUNCTION get_vehicle_tire_toolkit_summary(p_vehicle_id UUID)
 RETURNS TABLE (
-    position            tire_position,
+    tire_pos            tire_position,
     inspection_count    BIGINT,
     latest_mm           DOUBLE PRECISION,
     tw_avg_mm           DOUBLE PRECISION,
@@ -89,7 +89,7 @@ RETURNS TABLE (
 BEGIN
     RETURN QUERY
     SELECT
-        ti.position,
+        ti.position AS tire_pos,
         COUNT(*) AS inspection_count,
         last(ti.min_tread_mm, ti.inspected_at) AS latest_mm,
         average(time_weight('Linear', ti.inspected_at, ti.min_tread_mm)) AS tw_avg_mm,

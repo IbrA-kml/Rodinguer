@@ -32,10 +32,16 @@ export const LoginView: React.FC = () => {
     setNotice(null);
     try {
       await loginWithAuth0(signup);
-    } catch {
-      setNotice(
-        'Aún no has configurado VITE_AUTH0_DOMAIN y VITE_AUTH0_CLIENT_ID en web/.env. Usa el botón de acceso Demo debajo o revisa auth0/SETUP_AUTH0.md.'
-      );
+    } catch (err) {
+      if (err instanceof Error && err.message === 'INSECURE_ORIGIN') {
+        setNotice(
+          'Auth0 Universal Login requiere HTTPS o localhost (Web Crypto API). Desde IP en HTTP puedes probar todos los roles con el botón Modo Demo de abajo, o abrir la web por HTTPS.'
+        );
+      } else {
+        setNotice(
+          'Aún no has configurado VITE_AUTH0_DOMAIN y VITE_AUTH0_CLIENT_ID en web/.env. Usa el botón de acceso Demo debajo o revisa auth0/SETUP_AUTH0.md.'
+        );
+      }
     }
   };
 

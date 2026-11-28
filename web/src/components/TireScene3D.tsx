@@ -24,6 +24,7 @@ export const TireScene3D: React.FC<TireScene3DProps> = ({
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const statusColorRef = useRef<number>(STATUS_COLORS[healthStatus]);
+  const [webglError, setWebglError] = React.useState(false);
 
   useEffect(() => {
     statusColorRef.current = STATUS_COLORS[healthStatus];
@@ -36,11 +37,18 @@ export const TireScene3D: React.FC<TireScene3DProps> = ({
     const width = container.clientWidth || 460;
     const height = container.clientHeight || 360;
 
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch {
+      setWebglError(true);
+      return;
+    }
+
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
     camera.position.set(0, 0.55, 4.3);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -230,7 +238,13 @@ export const TireScene3D: React.FC<TireScene3DProps> = ({
           Dibujo mín: {treadMm.toFixed(1)} mm
         </span>
       </div>
-      <div ref={mountRef} className="tire-scene-canvas" />
+      {webglError ? (
+        <div className="tire-scene-canvas" style={{ display: 'grid', placeItems: 'center', color: '#94a3b8' }}>
+          WebGL no disponible en este navegador
+        </div>
+      ) : (
+        <div ref={mountRef} className="tire-scene-canvas" />
+      )}
       <div className="tire-scene-hint">Arrastra para rotar el neumático 3D (Three.js)</div>
     </div>
   );
