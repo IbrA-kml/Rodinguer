@@ -1,17 +1,17 @@
 /* ---------- Timamfaya 3D viewer (src/viewer) — scoped under .v3d ---------- */
 .v3d {
-  --v3d-alta: #dc2626;
+  --v3d-alta: #ef4444;
   --v3d-media: #f59e0b;
   --v3d-baja: #facc15;
-  --v3d-ink: #17191c;
-  --v3d-glass: rgba(255, 255, 255, 0.86);
-  --v3d-line: rgba(23, 25, 28, 0.1);
+  --v3d-ink: #e8eaed;
+  --v3d-glass: rgba(22, 25, 29, 0.78);
+  --v3d-line: rgba(255, 255, 255, 0.12);
   position: relative;
   width: 100%;
   height: 100%;
   min-height: 320px;
   overflow: hidden;
-  background: radial-gradient(120% 90% at 50% 35%, #f4f5f7 0%, #e3e6ea 70%, #d9dde2 100%);
+  background: transparent; /* the host page paints the stage */
   border-radius: inherit;
   font-family: var(--font, ui-sans-serif, system-ui, sans-serif);
   color: var(--v3d-ink);
@@ -35,7 +35,7 @@
 /* Toolbar: views (scrollable chips) + icon actions */
 .v3d-toolbar {
   position: absolute;
-  top: 8px;
+  top: var(--v3d-top-inset, 8px);
   left: 8px;
   right: 8px;
   display: flex;
@@ -94,12 +94,12 @@
 }
 .v3d-views button:hover,
 .v3d-icon:hover {
-  background: rgba(23, 25, 28, 0.07);
+  background: rgba(255, 255, 255, 0.08);
 }
 .v3d-views button.is-active,
 .v3d-icon.is-active {
-  background: var(--v3d-ink);
-  color: #fff;
+  background: #f0ad25;
+  color: #15181b;
 }
 .v3d-views button:focus-visible,
 .v3d-icon:focus-visible {
@@ -168,9 +168,10 @@
   max-width: 168px;
   padding: 6px;
   transform: translate(0, -50%);
-  background: #fff;
+  background: rgba(22, 25, 29, 0.92);
+  color: #eef0ee;
   border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.1);
   animation: v3d-pop 0.22s ease-out;
   pointer-events: none;
 }
@@ -180,7 +181,7 @@
   height: 104px;
   object-fit: cover;
   border-radius: 8px;
-  background: #e1e4e8;
+  background: #2a3036;
 }
 .v3d-card-label {
   display: flex;
@@ -194,7 +195,7 @@
 .v3d-card-meta {
   padding: 0 2px;
   font-size: 11px;
-  color: #6b727d;
+  color: #9aa3ab;
 }
 @keyframes v3d-pop {
   from { opacity: 0; transform: translate(-6px, -50%) scale(0.96); }
@@ -278,3 +279,5 @@
 @media (prefers-reduced-motion: reduce) {
   .v3d-card { animation: none; }
 }
+
+.v3d .v3d-error-detail { position: absolute; left: 12px; right: 12px; top: 62%; font-size: 11px; opacity: .6; text-align: center; word-break: break-word; }

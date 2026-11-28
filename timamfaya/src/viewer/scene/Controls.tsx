@@ -16,15 +16,15 @@ interface ControlsProps {
 export function Controls({ controlsRef, fitRef, autoRotate, onUserMove }: ControlsProps) {
   const size = useThree((s) => s.size);
   const camera = useThree((s) => s.camera);
-  const placed = useRef(false);
+  /** Until the user moves the camera, keep re-fitting the initial pose on every resize. */
+  const moved = useRef(false);
 
   useEffect(() => {
     fitRef.current = Math.min(Math.max(fitDistance(CAR_FIT_RADIUS, camera, size.width, size.height), 5), 16);
     const c = controlsRef.current;
     if (!c) return;
     c.maxDistance = fitRef.current * 1.6;
-    if (!placed.current) {
-      placed.current = true;
+    if (!moved.current) {
       const { position: p, target: t } = presetPose('inicial', fitRef.current);
       void c.setLookAt(p.x, p.y, p.z, t.x, t.y, t.z, false);
     }
@@ -39,7 +39,10 @@ export function Controls({ controlsRef, fitRef, autoRotate, onUserMove }: Contro
     c.touches.one = CameraControlsImpl.ACTION.TOUCH_ROTATE;
     c.touches.two = CameraControlsImpl.ACTION.TOUCH_DOLLY;
     c.touches.three = CameraControlsImpl.ACTION.NONE;
-    const stop = () => onUserMove();
+    const stop = () => {
+      moved.current = true;
+      onUserMove();
+    };
     c.addEventListener('controlstart', stop);
     return () => c.removeEventListener('controlstart', stop);
   }, [controlsRef, onUserMove]);

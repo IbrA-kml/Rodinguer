@@ -8,7 +8,7 @@ import * as THREE from 'three';
 /** Orbit target of the whole car (roughly the centre of the body). */
 export const CAR_TARGET = new THREE.Vector3(0, 0.62, 0);
 /** Radius that must stay in frame when the whole car is shown. */
-export const CAR_FIT_RADIUS = 2.25;
+export const CAR_FIT_RADIUS = 2.75; // bounding sphere of the 4.5 m car + body-type scale margin
 
 /** Preset views: direction from the car centre towards the camera. User-facing labels in Catalan. */
 export const CAMERA_VIEWS = {

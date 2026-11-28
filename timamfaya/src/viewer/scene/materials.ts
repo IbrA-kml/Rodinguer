@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 
+/** sRGB → linear (three r181 no longer exports SRGBToLinear). */
+const srgbToLinear = (c: number) => (c < 0.04045 ? c * 0.0773993808 : Math.pow(c * 0.9478672986 + 0.0521327014, 2.4));
+
 /**
  * Per-mesh material helpers. Every mesh of the viewer's car gets its OWN clone of the
  * GLB material (see useCar), so tinting one panel never touches the shared GLTF cache.
@@ -80,9 +83,9 @@ function mapMean(map: THREE.Texture): THREE.Color {
         const px = ctx.getImageData(0, 0, 8, 8).data;
         let r = 0, g = 0, b = 0;
         for (let i = 0; i < px.length; i += 4) {
-          r += THREE.SRGBToLinear(px[i] / 255);
-          g += THREE.SRGBToLinear(px[i + 1] / 255);
-          b += THREE.SRGBToLinear(px[i + 2] / 255);
+          r += srgbToLinear(px[i] / 255);
+          g += srgbToLinear(px[i + 1] / 255);
+          b += srgbToLinear(px[i + 2] / 255);
         }
         const n = px.length / 4;
         mean.setRGB(Math.max(r / n, 0.05), Math.max(g / n, 0.05), Math.max(b / n, 0.05));

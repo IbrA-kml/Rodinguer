@@ -25,7 +25,7 @@ export interface VehicleModelConfig {
 }
 
 export const VEHICLE_MODEL: VehicleModelConfig = {
-  url: '/models/vehicle.glb',
+  url: `${import.meta.env.BASE_URL}models/vehicle.glb`,
   partNodes: {
     llanta_delantera_izquierda: ['sedan_wheel_fl'],
     llanta_delantera_derecha: ['sedan_wheel_fr'],

@@ -28,7 +28,7 @@ export const SAMPLE_FICHA: Ficha = {
     d({ id: 4, zona: 'paragolpes_delantero_izq', u: 0.3, v: 0.3, tipo: 'rayada', descripcion: 'Rascada baixa al para-xocs', severidad: 'baja', confianza: 0.72, estado: 'confirmado', grupo: null, t_video: [3.2, 4.0] }),
     d({ id: 5, zona: 'paragolpes_trasero_centro', u: 0.55, v: 0.6, tipo: 'picotazo', descripcion: 'Possible cop de pedra', severidad: 'baja', confianza: 0.38, estado: 'pendiente_verificar', grupo: null, t_video: [17.5, 18.1] }),
     d({ id: 6, zona: 'estribo_izq', u: 0.4, v: 0.5, tipo: 'pintura_deteriorada', descripcion: 'Pintura aixecada a l\'estrep', severidad: 'media', confianza: 0.42, estado: 'pendiente_verificar', grupo: null, t_video: [9.0, 10.4] }),
-    d({ id: 7, zona: 'luna_trasera', u: 0.35, v: 0.7, tipo: 'grieta', descripcion: 'Esquerda a la lluna posterior', severidad: 'alta', confianza: 0.88, estado: 'confirmado', grupo: null, t_video: [15.2, 16.0] }),
+    d({ id: 7, zona: 'luna_trasera', u: 0.35, v: 0.7, tipo: 'grieta', descripcion: 'Fissura a la lluna posterior', severidad: 'alta', confianza: 0.88, estado: 'confirmado', grupo: null, t_video: [15.2, 16.0] }),
     d({ id: 8, zona: 'retrovisor_dch', u: 0.3, v: 0.6, tipo: 'rayada', descripcion: 'Carcassa del retrovisor ratllada', severidad: 'baja', confianza: 0.69, estado: 'confirmado', grupo: null, t_video: [28.3, 29.0] }),
     d({ id: 9, zona: 'llanta_delantera_izq', u: 0.5, v: 0.2, tipo: 'llanta_rascada', descripcion: 'Llanta rascada per la vorera', severidad: 'media', confianza: 0.77, estado: 'confirmado', grupo: null, t_video: [6.1, 7.3] }),
   ],

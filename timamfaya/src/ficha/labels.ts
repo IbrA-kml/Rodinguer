@@ -2,7 +2,7 @@
 export const TIPO_LABEL: Record<string, string> = {
   rayada: 'Ratllada',
   abolladura: 'Bony',
-  grieta: 'Esquerda',
+  grieta: 'Fissura',
   picotazo: 'Cop de pedra',
   pintura_deteriorada: 'Pintura deteriorada',
   pieza_faltante: 'Peça que falta',

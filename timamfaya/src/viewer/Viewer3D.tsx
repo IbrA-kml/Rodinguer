@@ -8,7 +8,6 @@ import { CALIB, CalibLegend } from './CalibOverlay';
 import { CAMERA_VIEW_KEYS, CAMERA_VIEWS, presetPose, type CameraView } from './camera';
 import type { Viewer3DProps } from './contract';
 import { ErrorBoundary, hasWebGL } from './ErrorBoundary';
-import { SEVERITY_LABEL } from './markers/geometry';
 import { Controls } from './scene/Controls';
 import { Scene } from './scene/Scene';
 import { StudioLights } from './scene/StudioLights';
@@ -64,7 +63,6 @@ export default function Viewer3D(props: Viewer3DProps) {
 
   const select = useCallback((id: string | null) => onSelect?.(id), [onSelect]);
   const unseen = unseenZones ?? EMPTY;
-  const hasPending = markers.some((m) => m.status === 'pendiente_verificar');
 
   return (
     <div className={cx('v3d', className)}>
@@ -146,27 +144,6 @@ export default function Viewer3D(props: Viewer3DProps) {
           </button>
         </div>
       </div>
-
-      <ul className="v3d-legend" aria-label="Llegenda">
-        {(['alta', 'media', 'baja'] as const).map((s) => (
-          <li key={s}>
-            <i className={`v3d-dot sev-${s}`} aria-hidden />
-            {SEVERITY_LABEL[s]}
-          </li>
-        ))}
-        {hasPending && (
-          <li>
-            <i className="v3d-dot is-pending" aria-hidden />
-            Pendent
-          </li>
-        )}
-        {unseen.length > 0 && (
-          <li>
-            <i className="v3d-swatch-unseen" aria-hidden />
-            No revisat
-          </li>
-        )}
-      </ul>
 
       {CALIB && <CalibLegend />}
     </div>

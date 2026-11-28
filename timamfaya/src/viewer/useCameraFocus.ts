@@ -11,7 +11,7 @@ import { placeOnCar, type Placement } from './usePlacements';
 import type { ZoneBoxes } from './useZoneBoxes';
 
 /** Radius kept in frame around a selected damage (metres): the dot plus its surroundings. */
-const MARKER_FRAME_RADIUS = 0.75;
+const MARKER_FRAME_RADIUS = 1.1;
 
 function flyTo(c: CameraControlsImpl | null, pose: CameraPose) {
   if (!c) return;

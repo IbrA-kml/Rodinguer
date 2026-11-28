@@ -10,9 +10,9 @@
   --accent: #f0ad25;
   --accent-ink: #15181b;
   --ok: #3fbf73;
-  --warn: #f08c1f;
-  --bad: #f05a5a;
-  --low: #9aa3ab;
+  --warn: #f59e0b;
+  --bad: #ef4444;
+  --low: #facc15;
   --radius: 14px;
   --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --stage-h: 58vh;
@@ -119,7 +119,7 @@ a { color: inherit; }
 .lg { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 .lg.alta { background: var(--bad); }
 .lg.media { background: var(--warn); }
-.lg.baja { background: #d6dade; }
+.lg.baja { background: var(--low); }
 .lg.possible { border: 1.5px dashed var(--muted); }
 .lg.unseen { border-radius: 2px; background: repeating-linear-gradient(45deg, #5d6670 0 2px, transparent 2px 4px); }
 .hint {
@@ -347,3 +347,6 @@ details[open] > summary::before { transform: rotate(45deg); }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   .spin { animation: spin 1.6s linear infinite !important; }
 }
+
+/* The viewer's own camera toolbar sits under the app top bar. */
+.stage .v3d { --v3d-top-inset: calc(62px + env(safe-area-inset-top)); }

@@ -3,7 +3,7 @@ import type { Severidad } from '@/ficha/types';
 
 /** Severity colours (shared with the CSS legend in viewer.css). */
 export const SEVERITY_COLOR: Record<Severidad, string> = {
-  alta: '#dc2626',
+  alta: '#ef4444',
   media: '#f59e0b',
   baja: '#facc15',
 };
