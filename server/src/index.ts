@@ -5,10 +5,15 @@ import { config, isAuth0Configured } from './config.js';
 import { checkTigerDataHealth } from './db/tigerdata.js';
 import { authRouter } from './routes/auth.js';
 import { portalRouter } from './routes/portal.js';
+import { videos360Router } from './routes/videos360.js';
 
 const app = express();
 
-app.use(helmet());
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
 app.use(
   cors({
     origin: config.corsOrigin.split(',').map((s) => s.trim()),
@@ -29,6 +34,7 @@ app.get('/health', async (_req, res) => {
 });
 
 app.use('/api/auth', authRouter);
+app.use('/api/videos-360', videos360Router);
 app.use('/api', portalRouter);
 
 app.listen(config.port, () => {

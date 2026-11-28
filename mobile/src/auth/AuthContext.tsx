@@ -25,6 +25,7 @@ interface MobileAuthContextValue {
   loginWithAuth0: () => Promise<void>;
   loginDemo: (role: UserRole) => void;
   logout: () => Promise<void>;
+  getAuthHeaders: () => Promise<Record<string, string>>;
   apiFetch: (path: string, init?: RequestInit) => Promise<Response>;
 }
 
@@ -71,20 +72,26 @@ function MobileAuthBridge({ children }: { children: React.ReactNode }) {
 
   const activeUser = auth0User || demoUser;
 
-  const apiFetch = async (path: string, init: RequestInit = {}): Promise<Response> => {
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-      ...((init.headers as Record<string, string>) || {}),
-    };
-
+  const getAuthHeaders = async (): Promise<Record<string, string>> => {
     if (auth0User && isMobileAuth0Ready) {
       const credentials = await auth0.getCredentials();
       if (credentials?.accessToken) {
-        headers.Authorization = `Bearer ${credentials.accessToken}`;
+        return { Authorization: `Bearer ${credentials.accessToken}` };
       }
     } else if (demoUser) {
-      headers['x-demo-role'] = demoUser.role;
+      return { 'x-demo-role': demoUser.role };
     }
+    return {};
+  };
+
+  const apiFetch = async (path: string, init: RequestInit = {}): Promise<Response> => {
+    const isFormData = typeof FormData !== 'undefined' && init.body instanceof FormData;
+    const authHeaders = await getAuthHeaders();
+    const headers: Record<string, string> = {
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+      ...authHeaders,
+      ...((init.headers as Record<string, string>) || {}),
+    };
 
     return fetch(`${API_BASE_URL}${path}`, { ...init, headers });
   };
@@ -148,6 +155,7 @@ function MobileAuthBridge({ children }: { children: React.ReactNode }) {
         loginWithAuth0,
         loginDemo,
         logout,
+        getAuthHeaders,
         apiFetch,
       }}
     >

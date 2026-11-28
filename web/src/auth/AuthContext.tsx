@@ -34,6 +34,7 @@ interface AuthContextValue {
   loginWithAuth0: (signup?: boolean) => Promise<void>;
   loginDemoRole: (role: UserRole) => void;
   logout: () => void;
+  getAuthHeaders: () => Promise<Record<string, string>>;
   apiFetch: (path: string, init?: RequestInit) => Promise<Response>;
 }
 
@@ -75,9 +76,19 @@ function FallbackAuthBridge({ children }: { children: React.ReactNode }) {
   const [selectedRoleHint, setSelectedRoleHint] = useState<UserRole>('cliente');
   const [demoUser, setDemoUser] = useState<RodiUser | null>(null);
 
+  const getAuthHeaders = async (): Promise<Record<string, string>> => {
+    if (demoUser) {
+      return { 'x-demo-role': demoUser.role };
+    }
+    return {};
+  };
+
   const apiFetch = async (path: string, init: RequestInit = {}): Promise<Response> => {
     const headers = new Headers(init.headers || {});
-    headers.set('Content-Type', 'application/json');
+    const isFormData = typeof FormData !== 'undefined' && init.body instanceof FormData;
+    if (!isFormData && !headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
     if (demoUser) {
       headers.set('x-demo-role', demoUser.role);
     }
@@ -126,6 +137,7 @@ function FallbackAuthBridge({ children }: { children: React.ReactNode }) {
         loginWithAuth0,
         loginDemoRole,
         logout,
+        getAuthHeaders,
         apiFetch,
       }}
     >
@@ -168,17 +180,29 @@ function Auth0Bridge({ children }: { children: React.ReactNode }) {
 
   const activeUser = auth0User || demoUser;
 
-  const apiFetch = async (path: string, init: RequestInit = {}): Promise<Response> => {
-    const headers = new Headers(init.headers || {});
-    headers.set('Content-Type', 'application/json');
-
+  const getAuthHeaders = async (): Promise<Record<string, string>> => {
     if (auth0User) {
       const token = await auth0.getAccessTokenSilently({
         authorizationParams: { audience: AUTH0_AUDIENCE },
       });
-      headers.set('Authorization', `Bearer ${token}`);
-    } else if (demoUser) {
-      headers.set('x-demo-role', demoUser.role);
+      return { Authorization: `Bearer ${token}` };
+    }
+    if (demoUser) {
+      return { 'x-demo-role': demoUser.role };
+    }
+    return {};
+  };
+
+  const apiFetch = async (path: string, init: RequestInit = {}): Promise<Response> => {
+    const headers = new Headers(init.headers || {});
+    const isFormData = typeof FormData !== 'undefined' && init.body instanceof FormData;
+    if (!isFormData && !headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
+
+    const authHeaders = await getAuthHeaders();
+    for (const [k, v] of Object.entries(authHeaders)) {
+      headers.set(k, v);
     }
 
     return fetch(`${API_BASE_URL}${path}`, { ...init, headers });
@@ -233,6 +257,7 @@ function Auth0Bridge({ children }: { children: React.ReactNode }) {
         loginWithAuth0,
         loginDemoRole,
         logout,
+        getAuthHeaders,
         apiFetch,
       }}
     >

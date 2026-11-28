@@ -19,6 +19,12 @@ web-build/
 mobile/ios/
 mobile/android/
 
+# Uploaded 360 videos (never commit raw media)
+server/uploads/
+*.mp4
+*.mov
+*.webm
+
 # OS & Editor
 .DS_Store
 *.log

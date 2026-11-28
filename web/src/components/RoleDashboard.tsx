@@ -12,6 +12,7 @@ import {
 import { useRodiAuth } from '../auth/AuthContext';
 import { DEMO_TIRES, ROLE_METADATA, type TireHealthItem } from '../types/auth';
 import { TireScene3D } from './TireScene3D';
+import { Video360Uploader } from './Video360Uploader';
 
 export const RoleDashboard: React.FC = () => {
   const { user, logout, apiFetch } = useRodiAuth();
@@ -255,6 +256,10 @@ export const RoleDashboard: React.FC = () => {
           </div>
         </section>
       </main>
+
+      <div className="dashboard-full-row">
+        <Video360Uploader />
+      </div>
     </div>
   );
 };

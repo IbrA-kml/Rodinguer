@@ -8,10 +8,19 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.rodiview.eps"
+      "bundleIdentifier": "com.rodiview.eps",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Rodi View EPS necesita la cámara para grabar vídeos 360° de inspección del vehículo.",
+        "NSMicrophoneUsageDescription": "Necesario para grabación de vídeo 360° en iOS.",
+        "NSPhotoLibraryUsageDescription": "Rodi View EPS necesita acceso a tu galería para subir vídeos 360° del vehículo."
+      }
     },
     "android": {
       "package": "com.rodiview.eps",
+      "permissions": [
+        "CAMERA",
+        "RECORD_AUDIO"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#0b0f17"
       }
@@ -22,6 +31,13 @@
         {
           "domain": "dev-isbbu0jb7es3flqj.us.auth0.com",
           "customScheme": "rodiview"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Permite a Rodi View EPS grabar vídeos 360° del coche.",
+          "photosPermission": "Permite a Rodi View EPS subir vídeos 360° desde la galería."
         }
       ]
     ]
