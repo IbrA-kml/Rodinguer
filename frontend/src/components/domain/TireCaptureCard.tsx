@@ -54,6 +54,7 @@ export interface TireCaptureCardProps {
   treadError: string | null;
   coinZoneErrors: Partial<Record<TreadZoneKey, string>>;
   coinZoneFiles: Partial<Record<TreadZoneKey, File>>;
+  coinZonePreviews: Partial<Record<TreadZoneKey, string>>;
   onAnalyzeSidewall: (file: File) => Promise<void>;
   onCorrectSidewall: (text: string) => Promise<{ ok: boolean; error?: string; warnings: string[] }>;
   onSubmitManualTread: (input: ManualTreadInput) => Promise<{ ok: boolean; error?: string }>;
@@ -97,6 +98,7 @@ export function TireCaptureCard({
   treadError,
   coinZoneErrors,
   coinZoneFiles,
+  coinZonePreviews,
   onAnalyzeSidewall,
   onCorrectSidewall,
   onSubmitManualTread,
@@ -541,6 +543,7 @@ export function TireCaptureCard({
             <CoinTreadPanel
               depth={tire.depth}
               zoneFiles={coinZoneFiles}
+              zonePreviews={coinZonePreviews}
               measuringZone={measuringCoinZone}
               zoneErrors={coinZoneErrors}
               onMeasureCoin={onMeasureCoin}

@@ -29,6 +29,8 @@ export interface CoinTreadPanelProps {
   depth: TireDepth;
   /** Fitxers originals per zona per poder re-cridar `/tires/tread/coin` en ajustar `tread_line_y`. */
   zoneFiles: Partial<Record<TreadZoneKey, File>>;
+  /** Vista prèvia immediata mentre s'està analitzant una foto nova. */
+  zonePreviews?: Partial<Record<TreadZoneKey, string>>;
   measuringZone: TreadZoneKey | null;
   zoneErrors: Partial<Record<TreadZoneKey, string>>;
   onMeasureCoin: (zone: TreadZoneKey, file: File, treadLineY?: number) => Promise<void>;
@@ -83,6 +85,7 @@ function CoinVisualInstruction() {
 export function CoinTreadPanel({
   depth,
   zoneFiles,
+  zonePreviews,
   measuringZone,
   zoneErrors,
   onMeasureCoin,
@@ -99,7 +102,7 @@ export function CoinTreadPanel({
   const isMeasuring = measuringZone === activeZone;
   const zoneError = zoneErrors[activeZone];
 
-  const photoUrl = zoneData?.photoUrl;
+  const photoUrl = zonePreviews?.[activeZone] ?? zoneData?.photoUrl;
   const displayDepthMm = zoneData ? zoneData.depthMm : depth[activeZone];
   const toneInfo = depthTone(displayDepthMm);
 

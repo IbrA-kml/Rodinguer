@@ -267,6 +267,8 @@ export default function InspectionWizard() {
             autoChecks={autoChecks}
             value={draft.validation}
             onChange={(validation) => setDraft({ ...draft, validation })}
+            simulatedTiresCount={draft.tires.filter((t) => isTireSimulated(t)).length}
+            reviewTiresCount={draft.tires.filter((t) => t.analysis?.requiresReview).length}
           />
         )}
         {step === 5 && <ReportView inspection={preview} isDemo={repository.isDemo} />}

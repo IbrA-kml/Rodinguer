@@ -11,12 +11,14 @@ React 18 + TypeScript + Vite, el mismo stack que `web/`.
 ```bash
 cd frontend
 npm install
-npm run dev        # http://localhost:5174
-npm run build      # comprueba tipos y genera dist/
+VITE_API_URL=http://localhost:8000 npm run dev   # http://localhost:5174
+npm run build                                    # comprueba tipos y genera dist/
+npm run typecheck                                # comprobación estricta de TypeScript
 ```
 
-`VITE_DEMO_LATENCY_MS` (por defecto 280) simula la latencia de red de los datos
-de demostración para ver los estados de carga. Con `0` los datos llegan al instante.
+Variables de entorno:
+- `VITE_API_URL` (por defecto `http://localhost:8000`): URL base del backend FastAPI de IA de neumáticos (`POST /tires/sidewall`, `POST /tires/parse`, `POST /tires/sidewall/correct`, `POST /tires/tread/manual` y `POST /tires/tread/coin`). Si el backend no responde, el paso de neumáticos activa un **modo simulado** claramente etiquetado en pantalla.
+- `VITE_DEMO_LATENCY_MS` (por defecto `280`): simula la latencia de red de los datos de demostración locales. Con `0` los datos llegan al instante.
 
 ## Páginas
 
