@@ -11,7 +11,9 @@ Proyecto para la HackEPS.
 ## Cómo empezar
 
 ```bash
-entire login
-entire repo clone /et/timamfaya/rodi-view-eps
+git clone https://github.com/IbrA-kml/rodi-view-eps.git
 cd rodi-view-eps
 ```
+
+Trabajamos en GitHub: cada push a GitHub se sincroniza automáticamente con el
+mirror de Entire (`/gh/IbrA-kml/rodi-view-eps`).
