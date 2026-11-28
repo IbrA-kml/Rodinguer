@@ -132,6 +132,10 @@ Durant l'auditoria s'ha detectat que coexisteixen dues peces complementàries al
 
 ## 7. Registre de Sessions / Handoff Log (afegir noves entrades a dalt)
 
+- **2026-11-28 17:20 CET — Relleu: profunditat del dibuix (Nivell 3) passa al Jordi:**
+  - `[DECISIÓ DE L'EQUIP]` El Nivell 3 el porta el **Jordi** a la branca **`profunditat-rodi`**. La resta de l'equip no hi treballa.
+  - Punt de partida, objectius i, sobretot, què NO s'ha de fer: [`docs/HANDOFF_PROFUNDITAT.md`](./HANDOFF_PROFUNDITAT.md).
+
 - **2026-11-28 17:00 CET — Tire AI: CRNN propi llegeix la mida (`mtorregrosadev` + Claude Code):**
   - `[IMPLEMENTAT/PROVAT]` Pipeline complet amb CRNN (sintètic + 39 tires reals): mida correcta en **5/7** pneumàtics de test transcrits (abans 0/7 amb PaddleOCR), 0,9 s/foto. Mostra petita i esbiaixada; la confiança encara no filtra errors. Detall: `backend/data/reports/eval/sidewall_e2e_baseline.md`.
   - Pesos al Mac: `backend/models/sidewall_crnn.pt` (= `sidewall_crnn_ft2.pt`; `_synth` i `_ft1` com a referència). No a git.
