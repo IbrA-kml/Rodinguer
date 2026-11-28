@@ -37,6 +37,9 @@ class DotInfo(BaseModel):
     age_years: float | None = None
 
 
+SidewallSource = Literal["ai", "manual"]
+
+
 class SidewallResult(BaseModel):
     raw_text: str | None = None
     size_text: str | None = None
@@ -56,6 +59,7 @@ class SidewallResult(BaseModel):
     confidence: float = Field(0.0, ge=0, le=1)
     warnings: list[str] = []
     regions: list[DetectedRegion] = []
+    source: SidewallSource = "ai"
 
 
 TreadMethod = Literal[
@@ -92,3 +96,12 @@ class TireAnalysis(BaseModel):
     review_reasons: list[str] = []
     model_versions: dict[str, str] = {}
     processing_ms: int | None = None
+
+
+class SidewallCorrectionRequest(BaseModel):
+    text: str = Field(..., description="Sidewall size/text entered manually by the operator")
+    brand: str | None = None
+    model: str | None = None
+    dot: str | None = None
+    tire_id: str | None = None
+    original: TireAnalysis | None = None
