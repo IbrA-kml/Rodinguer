@@ -1,7 +1,10 @@
 import os
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.demo import router as demo_router
 from app.api.tires import router as tires_router
@@ -15,6 +18,17 @@ app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in _origins if
                    allow_methods=["*"], allow_headers=["*"])
 app.include_router(tires_router)
 app.include_router(demo_router)
+
+# Timamfaya 3D viewer (timamfaya/, `vite build` -> app/demo/3d). Mounted after the /demo
+# router so it never shadows its routes; skipped when the app has not been built.
+_DEMO_3D = Path(__file__).resolve().parent / "demo" / "3d"
+if (_DEMO_3D / "index.html").is_file():
+    @app.get("/demo/3d", include_in_schema=False)
+    def demo_3d_slash(request: Request) -> RedirectResponse:
+        q = request.url.query
+        return RedirectResponse("/demo/3d/" + (f"?{q}" if q else ""))
+
+    app.mount("/demo/3d", StaticFiles(directory=_DEMO_3D, html=True), name="demo-3d")
 
 
 @app.get("/health")

@@ -1,4 +1,280 @@
-/** STUB — replaced by the UI module. */
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Loader2, MousePointerClick } from 'lucide-react';
+import { evidenceUrl } from '@/ficha/api';
+import { fichaToMarkers } from '@/ficha/markers';
+import type { DemoVideoResponse, Ficha, Zona } from '@/ficha/types';
+import { unseenZones } from '@/ficha/views';
+import { bodyTypeFromFicha } from '@/personalize/body';
+import { DamageCard } from '@/ui/DamageCard';
+import { DamageList } from '@/ui/DamageList';
+import { ErrorBoundary } from '@/ui/ErrorBoundary';
+import { Lightbox } from '@/ui/Lightbox';
+import { matchesFilter, plural, sortItems, toItems, type Filter } from '@/ui/model';
+import { Personalize } from '@/ui/Personalize';
+import { Sheet } from '@/ui/Sheet';
+import { StatusScreen } from '@/ui/StatusScreen';
+import { FilterChips, Summary } from '@/ui/Summary';
+import { readParams, useFicha } from '@/ui/useFicha';
+import { usePaintDetection, usePrefs } from '@/ui/usePersonalize';
+import { VideoOverlay } from '@/ui/VideoOverlay';
+import { ZoneCard } from '@/ui/ZoneCard';
+
+const Viewer3D = lazy(() => import('@/viewer/Viewer3D'));
+
+const MAX_PAINT_SAMPLES = 6;
+
 export default function App() {
-  return <p>Timamfaya 3D</p>;
+  const params = useMemo(() => readParams(), []);
+  const [attempt, setAttempt] = useState(0);
+  const state = useFicha(params, attempt);
+  const backHref = params.session ? `/demo/?s=${encodeURIComponent(params.session)}` : '/demo/';
+
+  if (state.kind === 'loading') {
+    return <StatusScreen kind="loading" title="Carregant la fitxa de danys…" backHref={backHref} />;
+  }
+  if (state.kind === 'pending') {
+    return (
+      <StatusScreen
+        kind="loading"
+        title={state.phase === 'queued' ? 'Anàlisi de danys en cua…' : 'Analitzant danys…'}
+        message="Pot trigar un minut o dos. Aquesta pàgina s'actualitza sola."
+        backHref={backHref}
+      />
+    );
+  }
+  if (state.kind === 'error') {
+    return (
+      <StatusScreen
+        kind="error"
+        title="No es pot mostrar el cotxe en 3D"
+        message={state.message}
+        backHref={backHref}
+        onRetry={state.retry ? () => setAttempt(a => a + 1) : undefined}
+      />
+    );
+  }
+  return (
+    <Workspace
+      ficha={state.ficha}
+      video={state.video}
+      session={state.source === 'api' ? params.session : null}
+      videoId={state.source === 'api' ? params.videoId : null}
+      backHref={backHref}
+    />
+  );
+}
+
+interface WorkspaceProps {
+  ficha: Ficha;
+  video: DemoVideoResponse | null;
+  /** Both null with the sample ficha. */
+  session: string | null;
+  videoId: string | null;
+  backHref: string;
+}
+
+function Workspace({ ficha, video, session, videoId, backHref }: WorkspaceProps) {
+  const real = !!(session && videoId);
+  const fileUrl = useMemo(
+    () => (session && videoId ? (rel: string) => evidenceUrl(session, videoId, rel) : null),
+    [session, videoId],
+  );
+
+  // ---- derived data ----
+  const { markers, warnings } = useMemo(() => fichaToMarkers(ficha, fileUrl ?? undefined), [ficha, fileUrl]);
+  useEffect(() => { if (warnings.length) console.warn('[timamfaya] markers', warnings); }, [warnings]);
+  const items = useMemo(() => {
+    const thumbs = new Map(markers.map(m => [m.id, m.thumbUrl ?? null]));
+    return sortItems(toItems(ficha, fileUrl)).map(it => ({ ...it, crop: it.crop ?? thumbs.get(it.id) ?? null }));
+  }, [ficha, fileUrl, markers]);
+  const unseen = useMemo(() => unseenZones(ficha.zonas_sin_ver), [ficha]);
+  const unseenSet = useMemo(() => new Set<Zona>(unseen), [unseen]);
+
+  // ---- UI state ----
+  const [filter, setFilter] = useState<Filter>('all');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedZone, setSelectedZone] = useState<Zona | null>(null);
+  const [focusZone, setFocusZone] = useState<Zona | null>(null);
+  const [highlightGroup, setHighlightGroup] = useState<string | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
+  const [clip, setClip] = useState<{ t0: number; t1: number } | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  const visible = useMemo(() => items.filter(i => matchesFilter(i, filter)), [items, filter]);
+  const visibleIds = useMemo(() => new Set(visible.map(i => i.id)), [visible]);
+  const viewerMarkers = useMemo(() => markers.filter(m => visibleIds.has(m.id)), [markers, visibleIds]);
+  // Navigation order = what the list shows (sure first, then possibles when "Tots").
+  const order = useMemo(
+    () => (filter === 'all' ? [...visible.filter(i => !i.possible), ...visible.filter(i => i.possible)] : visible),
+    [visible, filter],
+  );
+  const selected = selectedId ? items.find(i => i.id === selectedId) ?? null : null;
+  const selIndex = selected ? order.findIndex(i => i.id === selected.id) : -1;
+  const groupCount = selected?.d.grupo ? items.filter(i => i.d.grupo === selected.d.grupo).length : 0;
+
+  // ---- personalisation ----
+  const storageKey = `timamfaya3d:${real ? `${session}:${videoId}` : 'sample'}`;
+  const [prefs, setPrefs] = usePrefs(storageKey, bodyTypeFromFicha(ficha.carroceria) ?? 'sedan');
+  const paintUrls = useMemo(
+    () => (fileUrl ? ficha.danos.filter(d => d.recorte).slice(0, MAX_PAINT_SAMPLES).map(d => fileUrl(d.recorte as string)) : null),
+    [ficha, fileUrl],
+  );
+  const { detected, busy } = usePaintDetection(paintUrls);
+  const paintColor = prefs.paint === 'auto' ? detected?.hex : prefs.paint;
+
+  // ---- actions ----
+  const scrollPanelTop = () => bodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const select = useCallback((id: string | null) => {
+    setSelectedId(id);
+    setSelectedZone(null);
+    if (id) {
+      const it = items.find(i => i.id === id);
+      if (it) {
+        setFocusZone(it.d.zona);
+        if (highlightGroup && it.d.grupo !== highlightGroup) setHighlightGroup(null);
+      }
+      setSheetOpen(false); // phones: keep the 3D (now framing the damage) visible above the card
+      requestAnimationFrame(scrollPanelTop);
+    }
+  }, [items, highlightGroup]);
+
+  const onViewerSelect = useCallback((id: string | null) => {
+    if (id === null) { setSelectedId(null); return; }
+    select(id);
+  }, [select]);
+
+  const onZoneSelect = useCallback((zona: Zona | null) => {
+    setSelectedId(null);
+    setSelectedZone(zona);
+    if (zona) { setFocusZone(zona); requestAnimationFrame(scrollPanelTop); }
+  }, []);
+
+  const step = (delta: number) => {
+    if (!order.length) return;
+    const base = selIndex < 0 ? (delta > 0 ? -1 : 0) : selIndex;
+    const next = order[(base + delta + order.length) % order.length];
+    select(next.id);
+  };
+
+  const backToList = () => { setSelectedId(null); setSelectedZone(null); setHighlightGroup(null); };
+
+  // Escape (outside overlays) clears the selection.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !lightbox && !clip) backToList();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightbox, clip]);
+
+  const closeLightbox = useCallback(() => setLightbox(null), []);
+  const closeClip = useCallback(() => setClip(null), []);
+
+  const sure = items.filter(i => !i.possible).length;
+  const peek = sure
+    ? plural(sure, 'dany', 'danys') + (items.length > sure ? ` · ${items.length - sure} possibles` : '')
+    : items.length ? plural(items.length, 'possible dany', 'possibles danys') : 'Cap dany detectat';
+
+  return (
+    <div className="app">
+      <div className="stage">
+        <ErrorBoundary fallback={<div className="viewer-fallback">No s'ha pogut carregar el visor 3D en aquest dispositiu.</div>}>
+          <Suspense fallback={<div className="viewer-fallback"><Loader2 size={32} className="spin accent" aria-hidden="true" /> Carregant el model 3D…</div>}>
+            <Viewer3D
+              className="viewer"
+              markers={viewerMarkers}
+              selectedId={selectedId}
+              highlightGroup={highlightGroup}
+              unseenZones={unseen}
+              focusZone={focusZone}
+              paintColor={paintColor}
+              bodyType={prefs.body}
+              onSelect={onViewerSelect}
+              onZoneSelect={onZoneSelect}
+            />
+          </Suspense>
+        </ErrorBoundary>
+
+        <header className="topbar">
+          <a className="btn glass" href={backHref} aria-label="Tornar a la demo">
+            <ArrowLeft size={20} aria-hidden="true" />
+          </a>
+          <div className="brand">
+            <span className="brand-name">Timamfaya 3D</span>
+            <span className="brand-sub">Rodi Motor Services</span>
+          </div>
+          {ficha.is_simulated && <span className="badge-sim" role="status">DADES SIMULADES</span>}
+        </header>
+
+        <div className="legend" aria-hidden="true">
+          <span><i className="lg alta" />Alta</span>
+          <span><i className="lg media" />Mitjana</span>
+          <span><i className="lg baja" />Baixa</span>
+          <span><i className="lg possible" />Possible</span>
+          {unseen.length > 0 && <span><i className="lg unseen" />No revisat</span>}
+        </div>
+        <p className="hint"><MousePointerClick size={14} aria-hidden="true" /> Toca un punt o una peça</p>
+      </div>
+
+      <Sheet open={sheetOpen} onOpenChange={setSheetOpen} peek={peek} bodyRef={bodyRef}>
+        {selected ? (
+          <DamageCard
+            it={selected}
+            index={Math.max(0, selIndex)}
+            total={order.length || 1}
+            groupCount={groupCount}
+            groupActive={!!selected.d.grupo && highlightGroup === selected.d.grupo}
+            canPlayVideo={real}
+            onBack={backToList}
+            onPrev={() => step(-1)}
+            onNext={() => step(1)}
+            onToggleGroup={() => setHighlightGroup(g => (g === selected.d.grupo ? null : selected.d.grupo))}
+            onOpenImage={(src, alt) => setLightbox({ src, alt })}
+            onOpenVideo={(t0, t1) => setClip({ t0, t1 })}
+          />
+        ) : selectedZone ? (
+          <ZoneCard
+            zona={selectedZone}
+            items={items.filter(i => i.d.zona === selectedZone)}
+            unseen={unseenSet.has(selectedZone)}
+            onPick={id => select(id)}
+            onClose={backToList}
+          />
+        ) : (
+          <>
+            <Summary
+              items={items}
+              filtrados={ficha.filtrados ?? []}
+              unseenViews={ficha.zonas_sin_ver ?? []}
+              seconds={video?.damage?.seconds}
+              keyframes={ficha.meta?.keyframes}
+            />
+            <FilterChips items={items} value={filter} onChange={setFilter} />
+            <DamageList items={visible} filter={filter} selectedId={selectedId} onPick={id => select(id)} />
+          </>
+        )}
+        <Personalize
+          body={prefs.body}
+          paint={prefs.paint}
+          detected={detected}
+          detecting={busy}
+          canDetect={!!paintUrls && paintUrls.length > 0}
+          onBody={b => setPrefs({ body: b })}
+          onPaint={p => setPrefs({ paint: p })}
+        />
+      </Sheet>
+
+      {lightbox && <Lightbox src={lightbox.src} alt={lightbox.alt} onClose={closeLightbox} />}
+      {clip && session && videoId && (
+        <VideoOverlay
+          src={`/demo/media/${encodeURIComponent(session)}/${encodeURIComponent(videoId)}`}
+          t0={clip.t0}
+          t1={clip.t1}
+          onClose={closeClip}
+        />
+      )}
+    </div>
+  );
 }

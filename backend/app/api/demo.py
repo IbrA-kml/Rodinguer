@@ -540,6 +540,28 @@ def video_file(session: str, video_id: str, sub: str, name: str):
     return FileResponse(f, media_type="image/jpeg")
 
 
+_VIDEO_TYPES = {".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm"}
+
+
+@router.get("/media/{session}/{video_id}")
+def video_media(session: str, video_id: str):
+    """Original uploaded 360 video (Timamfaya 3D "Veure al vídeo"); FileResponse serves HTTP Range."""
+    d = _session_dir(session)
+    if not _FILE_RE.fullmatch(video_id) or not video_id.startswith("video360_"):
+        raise HTTPException(422, "invalid video id")
+    meta = _read_json(d / f"{video_id}.json")
+    if meta is None:
+        raise HTTPException(404, "video not found")
+    name = str(meta.get("file") or "")
+    ext = Path(name).suffix.lower()
+    if not _FILE_RE.fullmatch(name) or Path(name).stem != video_id or ext not in _VIDEO_TYPES:
+        raise HTTPException(422, "invalid video file")
+    f = d / name
+    if not f.is_file():
+        raise HTTPException(404, "not found")
+    return FileResponse(f, media_type=_VIDEO_TYPES[ext])
+
+
 def _tread_for(d: Path) -> TreadDepthResult:
     coins = {z: _read_json(d / f"coin_{z}.json") for z in ZONES}
     vals = {z: (c or {}).get("depth_mm") for z, c in coins.items()}
