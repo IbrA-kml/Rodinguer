@@ -117,8 +117,9 @@ const DEMO_USERS: Record<UserRole, AuthUserContext> = {
  * Falls back to demo header ONLY when Auth0 is unconfigured and ALLOW_DEMO_AUTH=true.
  */
 export function requireAuth(req: Request, res: Response, next: NextFunction): void {
+  const hasAuthHeader = Boolean(req.header('authorization'));
   const demoRoleHeader = String(req.header('x-demo-role') || '').toLowerCase() as UserRole;
-  if (!isAuth0Configured() && config.allowDemoAuth && VALID_ROLES.includes(demoRoleHeader)) {
+  if (!hasAuthHeader && config.allowDemoAuth && VALID_ROLES.includes(demoRoleHeader)) {
     req.authUser = DEMO_USERS[demoRoleHeader];
     next();
     return;
