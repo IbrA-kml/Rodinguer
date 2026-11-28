@@ -46,7 +46,9 @@ export default function InspectionWizard() {
   const [saving, setSaving] = useState(false);
 
   // Al cambiar de inspección se descarta el borrador anterior.
-  useEffect(() => setDraft(null), [id]);
+  useEffect(() => {
+    setDraft(null);
+  }, [id]);
 
   // Inicializa el borrador una sola vez por inspección.
   useEffect(() => {

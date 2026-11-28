@@ -1,4 +1,5 @@
-import { Box, Maximize2, RotateCw, ZoomIn, ZoomOut } from 'lucide-react';
+import { Box } from 'lucide-react';
+import { lazy, Suspense } from 'react';
 import { VEHICLE_PART_LABEL, VEHICLE_PARTS } from '@/data/labels';
 import type { VehiclePart } from '@/data/types';
 import { cx } from '@/lib/format';
@@ -8,17 +9,32 @@ import type { VehicleViewerProps, ViewerMarker } from './types';
 /**
  * Visor del vehículo.
  *
- * FASE ACTUAL: espacio reservado para el futuro coche Low Poly blanco en 3D.
- * Mientras no haya GLB se muestra un esquema cenital 2D que ya permite
- * seleccionar piezas y marcadores, con el mismo contrato de props.
- *
- * Para integrar el 3D: crear `VehicleViewer3D.tsx` (Three.js + GLTFLoader +
- * OrbitControls para rotación y zoom) que implemente VehicleViewerProps y
- * devolverlo aquí cuando `modelUrl` exista. Timamfaya no necesita cambios.
+ * Usa el visor 3D (Three.js, `VehicleViewer3D.tsx`), cargado bajo demanda para
+ * no engordar el resto de la app. Si el navegador no tiene WebGL se muestra el
+ * esquema cenital 2D, que cumple el mismo contrato de props.
  */
+const VehicleViewer3D = lazy(() => import('./VehicleViewer3D').catch(() => ({ default: SchematicViewer })));
+
 export function VehicleViewer(props: VehicleViewerProps) {
-  // if (props.modelUrl) return <VehicleViewer3D {...props} />;
-  return <SchematicViewer {...props} />;
+  if (!supportsWebGL()) return <SchematicViewer {...props} />;
+  return (
+    <Suspense fallback={<div className={cx('viewer viewer-3d', props.className)} aria-busy="true" />}>
+      <VehicleViewer3D {...props} />
+    </Suspense>
+  );
+}
+
+let webgl: boolean | undefined;
+function supportsWebGL(): boolean {
+  if (webgl === undefined) {
+    try {
+      const canvas = document.createElement('canvas');
+      webgl = !!(canvas.getContext('webgl2') ?? canvas.getContext('webgl'));
+    } catch {
+      webgl = false;
+    }
+  }
+  return webgl;
 }
 
 const MARKER_OFFSETS: Array<[number, number]> = [
@@ -45,9 +61,9 @@ function SchematicViewer({
       <div className="viewer-top">
         <span className="viewer-chip">
           <Box size={14} aria-hidden />
-          Modelo 3D pendiente de integrar
+          Vista 2D
         </span>
-        <span className="viewer-hint">Vista esquemática provisional</span>
+        <span className="viewer-hint">El visor 3D no está disponible en este navegador</span>
       </div>
 
       <div className="viewer-stage">
@@ -148,19 +164,6 @@ function SchematicViewer({
             TRASERA
           </text>
         </svg>
-      </div>
-
-      <div className="viewer-controls" aria-label="Controles del visor 3D (disponibles con el modelo 3D)">
-        {[
-          { icon: RotateCw, label: 'Rotar' },
-          { icon: ZoomIn, label: 'Acercar' },
-          { icon: ZoomOut, label: 'Alejar' },
-          { icon: Maximize2, label: 'Centrar' },
-        ].map(({ icon: Icon, label }) => (
-          <button key={label} className="icon-btn" disabled aria-label={`${label} (disponible con el modelo 3D)`} title={`${label} · disponible con el modelo 3D`}>
-            <Icon />
-          </button>
-        ))}
       </div>
     </div>
   );

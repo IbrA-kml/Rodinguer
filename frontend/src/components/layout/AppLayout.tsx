@@ -6,7 +6,9 @@ import { Sidebar } from './Sidebar';
 
 export function AppLayout() {
   const { pathname } = useLocation();
-  useEffect(() => window.scrollTo({ top: 0 }), [pathname]);
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [pathname]);
 
   return (
     <div className="app">

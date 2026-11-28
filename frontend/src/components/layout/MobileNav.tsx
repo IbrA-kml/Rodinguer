@@ -15,7 +15,9 @@ export function MobileNav() {
   const { pathname } = useLocation();
   const inSheet = ['/neumaticos', '/timamfaya', '/informes'].some((p) => pathname.startsWith(p));
 
-  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
 
   return (
     <>

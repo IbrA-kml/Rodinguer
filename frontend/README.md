@@ -4,7 +4,7 @@ Interfaz web de RODI VISION: inspección inteligente de vehículos.
 React 18 + TypeScript + Vite, el mismo stack que `web/`.
 
 > **Estado:** interfaz completa con **datos de demostración**. No hay backend,
-> ni modelo de IA, ni visor 3D conectados todavía. La app lo indica en pantalla.
+> ni modelo de IA conectados todavía; el visor 3D usa un coche gris provisional. La app lo indica en pantalla.
 
 ## Arrancar
 
@@ -28,7 +28,7 @@ de demostración para ver los estados de carga. Con `0` los datos llegan al inst
 | `/inspecciones/:id` | Proceso guiado en 6 pasos (identificación → informe final) |
 | `/rodi-ai` | Fotos y vídeos, área de análisis, detecciones, confirmar o descartar |
 | `/neumaticos` | Los cuatro neumáticos: medida, índices y profundidad por zona |
-| `/timamfaya` | Espacio reservado para el visor 3D, con esquema 2D provisional y marcadores |
+| `/timamfaya` | Visor 3D (Three.js) con coche gris provisional, piezas seleccionables y marcadores de daños |
 | `/informes`, `/informes/:id` | Historial, informe y exportación a PDF (imprimir → Guardar como PDF) |
 
 ## Estructura
@@ -43,7 +43,7 @@ src/
 │   ├── layout/      sidebar, header, navegación móvil
 │   └── domain/      tarjetas de inspección, neumático y daño, informe, badges de estado
 ├── features/
-│   └── timamfaya/   visor del vehículo (contrato + esquema provisional), ver su README
+│   └── timamfaya/   visor 3D del vehículo (Three.js + esquema 2D de respaldo), ver su README
 ├── pages/           una página por ruta; inspection/ contiene los pasos del proceso guiado
 └── styles/          tokens, base, componentes, layout, páginas e impresión
 ```
