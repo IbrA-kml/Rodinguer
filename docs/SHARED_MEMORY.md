@@ -101,11 +101,12 @@ Durant l'auditoria s'ha detectat que coexisteixen dues peces complementàries al
 1. **Model A (`scripts/train_sidewall.py`, `yolo11s.pt`, 60 èpoques, `imgsz=512`, `batch=16`, `seed=42`):**
    - Estat: **ACABAT** (`backend/models/sidewall_detector.pt` generat).
    - Mètriques de validació època 60 (split `val` de 29 imatges Dataset A): `P=0.9831`, `R=0.9947`, `mAP50=0.9986`, `mAP50-95=0.9132`.
-   - **Pendent obligatori:** executar `python scripts/evaluate.py detector` sobre `test` i `evaluate.py sidewall` sobre fotos reals de Rodi abans de declarar cap precisió real.
+   - **Test no vist (19 pneumàtics) `[IMPLEMENTAT/PROVAT]`:** P=0.974, R=0.978, mAP50=0.991, mAP50-95=0.914 (`backend/data/reports/eval/sidewall_detector.json`).
+   - **Pipeline complet amb PaddleOCR preentrenat:** mida llegida en **1/19** (i errònia). Les tires desenrotllades es llegeixen a ull; el coll d'ampolla és el reconeixement (~10 px de text). Cap configuració de PaddleOCR (mobile/server, 32–96 px, CLAHE) passa d'1/19 (`backend/data/reports/eval/sidewall_e2e_baseline.md`).
 2. **Model C (`scripts/train_segmentation.py --device mps --batch 8`, 80 èpoques):**
-   - Estat: **`[EN ENTRENAMENT]`** en execució via `backend/logs/queue.sh`.
+   - Estat: **ACABAT** (`backend/models/tread_segmentation.pt`), pendent d'avaluar a `test`.
 3. **Model D (`scripts/train_depth.py --device mps`):**
-   - Estat: **en cua automàtica** a `backend/logs/queue.sh` immediatament després de Model C.
+   - Estat: **ACABAT** (`backend/models/tread_depth_interval.pt`), pendent d'avaluar a `test` (mètriques de classificació, mai mm).
 
 ### Dades privades de carrosseria (`videos-360/`)
 - **No presents al repositori (i prohibits a Git!).** Quan Persona B treballi amb `angel`, `bea`, `elisenda`, `jordi`, `sergi`, posar-los exclusivament a `backend/data/private/videos-360/` (cobert per `.gitignore`).
@@ -124,6 +125,12 @@ Durant l'auditoria s'ha detectat que coexisteixen dues peces complementàries al
 ---
 
 ## 7. Registre de Sessions / Handoff Log (afegir noves entrades a dalt)
+
+- **2026-11-28 16:00 CET — Tire AI: avaluació Model A + decisió OCR (`mtorregrosadev` + Claude Code):**
+  - Model A avaluat a `test` (vegeu Secció 5). Model C i D acabats a `queue.sh`.
+  - `[DECISIÓ DE L'EQUIP]` PaddleOCR preentrenat no llegeix les tires → reconeixedor propi CRNN (PyTorch, MPS) per a Mida i DOT, entrenat amb tires sintètiques + tires reals transcrites. Marca/Model continuen amb PaddleOCR + coincidència aproximada.
+  - Cap dataset públic amb transcripcions de flanc (cercat: Roboflow, YOLOT, esolnguyen/tire-sidewall-text-extraction amb dades privades). Per avaluar amb fotos reals: Kaggle `inushathathsara/tire-sidewall-benchmark-dataset` (51 fotos, mida verificada; cal login).
+  - `train_ocr.py export-crops`: una foto per pneumàtic físic, regions anotades, conserva el split (els 19 de test mai s'usen per entrenar). Les transcripcions van a `backend/data/ocr_labels/labels_todo.tsv` (gitignored).
 
 - **2026-11-28 14:40 CET — Unificació Entire + Memòria Compartida (`mtorregrosadev` + Antigravity):**
   - Canviat `origin` local a `https://github.com/IbrA-kml/rodi-view-eps.git` (sync automàtic amb Entire mirror).
