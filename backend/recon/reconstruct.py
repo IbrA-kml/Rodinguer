@@ -55,7 +55,7 @@ class Status:
 
 
 # Rough share of the total time per stage (CPU, 720p, 150 frames, 3000 iters).
-STAGES = {"frames": (0.0, 0.04), "sfm": (0.04, 0.16), "splat": (0.16, 0.97), "export": (0.97, 1.0)}
+STAGES = {"frames": (0.0, 0.08), "sfm": (0.08, 0.35), "splat": (0.35, 0.97), "export": (0.97, 1.0)}
 
 
 def stage(st: Status, name: str, frac: float = 0.0, **kw):
@@ -127,11 +127,25 @@ class CarFrame:
         if np.linalg.det(Mo) < 0:
             Mo[2] *= -1
         self.Mo = Mo
-        self.cam_h = X @ up
-        self.ring = np.linalg.norm(Xh @ np.stack([ax, np.cross(up, ax)]).T, axis=1)
+        # Centre on the car, not on the camera path: a partial walk (fragmented SfM) is an
+        # arc whose centroid can be metres away from the car. Use the sparse points.
+        self.offset = np.zeros(3)
+        pts = np.array([p.xyz for p in rec.points3D.values()])
+        if len(pts) >= 50:
+            P = (pts - self.c0) @ self.M.T
+            self.offset = np.array([np.median(P[:, 0]), np.median(P[:, 1]), 0.0])
+            P -= self.offset
+            rad = np.hypot(P[:, 0], P[:, 1])
+            self.crop_r = float(np.percentile(rad, 70)) * 1.15
+            self.crop_z = (float(np.percentile(P[:, 2], 2)), float(np.percentile(P[:, 2], 98)))
+        else:
+            self.crop_r, self.crop_z = None, None
+        C2 = self.points(C)
+        self.cam_h = C2[:, 2]
+        self.ring = np.hypot(C2[:, 0], C2[:, 1])
 
     def points(self, xyz):
-        return (xyz - self.c0) @ self.M.T
+        return (xyz - self.c0) @ self.M.T - self.offset
 
 
 def mat2quat(m):
@@ -212,10 +226,11 @@ def run_sfm(work: Path, threads: int, preview: Path) -> dict:
 SAVE_EVERY = 300
 
 
-def run_opensplat(work: Path, binary: str, iters: int, st: Status, preview: Path) -> Path:
+def run_opensplat(work: Path, binary: str, iters: int, st: Status, preview: Path, downscale: int = 2) -> Path:
     out = work / "splat.ply"
     cmd = [binary, str(work / "os"), "--cpu", "-n", str(iters), "--refine-every", "300",
-           "--densify-until", str(int(iters * 0.72)), "-s", str(SAVE_EVERY), "-o", str(out)]
+           "--densify-until", str(int(iters * 0.72)), "-s", str(SAVE_EVERY), "-o", str(out),
+           "-d", str(downscale)]
     sparse = work / "os" / "sparse" / "0"
     frame = None
     done_ckpt: set[int] = set()
@@ -280,10 +295,14 @@ def ply_to_splat(ply: Path, frame: "CarFrame", out: Path, crop: float) -> dict:
     ring, cam_h = frame.ring, frame.cam_h
     xyz_c = frame.points(xyz)
     keep = np.ones(n, bool)
-    if crop > 0:
+    cropped = False
+    if crop > 0 and frame.crop_r:
         rad = np.hypot(xyz_c[:, 0], xyz_c[:, 1])
-        keep = rad < crop * np.percentile(ring, 10)
-        keep &= np.abs(xyz_c[:, 2] - np.median(cam_h)) < np.percentile(ring, 10)
+        z0, z1 = frame.crop_z
+        dz = (z1 - z0) * 0.1
+        k = (rad < frame.crop_r) & (xyz_c[:, 2] > z0 - dz) & (xyz_c[:, 2] < z1 + dz)
+        if k.sum() >= 0.2 * n:   # never let the crop eat the car: below 20 % keep everything
+            keep, cropped = k, True
     xyz_c = xyz_c[keep]
     scale = np.exp(np.stack([P["scale_0"], P["scale_1"], P["scale_2"]], 1))[keep]
     sh_c0 = 0.28209479177387814
@@ -304,7 +323,7 @@ def ply_to_splat(ply: Path, frame: "CarFrame", out: Path, crop: float) -> dict:
     tmp = out.with_name(f".{out.name}.tmp")
     buf.tofile(tmp)
     os.replace(tmp, out)  # the live page may be downloading it
-    return {"gaussians": int(len(order)), "gaussians_total": int(n), "bytes": int(buf.nbytes),
+    return {"gaussians": int(len(order)), "gaussians_total": int(n), "bytes": int(buf.nbytes), "cropped": cropped,
             "ring_radius": float(np.percentile(ring, 50)), "ring_radius_p10": float(np.percentile(ring, 10)),
             "cam_height": float(np.median(cam_h))}
 
@@ -331,6 +350,7 @@ def main() -> int:
     ap.add_argument("--iters", type=int, default=3000)
     ap.add_argument("--frames", type=int, default=150)
     ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--downscale", type=int, default=0, help="OpenSplat image downscale (0 = auto: 2 if long side > 900 px)")
     ap.add_argument("--opensplat", default=os.environ.get("OPENSPLAT_BIN", "opensplat"))
     ap.add_argument("--keep-work", action="store_true", help="keep frames/database (debug)")
     a = ap.parse_args()
@@ -349,12 +369,16 @@ def main() -> int:
             st.data["preview"]["sfm"] = "sfm.json"
         q, notes = quality(sfm)
         stage(st, "splat", sfm=sfm, quality=q, notes=notes)
-        ply = run_opensplat(work, a.opensplat, a.iters, st, preview)
+        ds = a.downscale or (2 if max(fr.get("width") or 0, fr.get("height") or 0) > 900 else 1)
+        ply = run_opensplat(work, a.opensplat, a.iters, st, preview, ds)
         stage(st, "export")
         import pycolmap
         frame = CarFrame(pycolmap.Reconstruction(str(work / "os" / "sparse" / "0")))
         info = ply_to_splat(ply, frame, a.out / "model.splat", crop=0.9)
         info_full = ply_to_splat(ply, frame, a.out / "full.splat", crop=0)
+        if info["gaussians"] < 1500:
+            raise RuntimeError(f"la reconstrucció només té {info['gaussians']} punts: no hi ha prou cotxe "
+                               f"(fotogrames situats: {sfm['registered']}/{sfm['total']}). Torna a gravar més a poc a poc i amb llum")
         if not a.keep_work:
             shutil.rmtree(work, ignore_errors=True)  # frames hold the customer's car: don't keep them
         st.write(status="done", stage="done", progress=1.0, model=info,
