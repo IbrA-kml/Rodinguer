@@ -117,6 +117,35 @@ def test_panel_gap_filter():
     assert len(out["danos"]) == 3
 
 
+def test_damage_settings_match_ia360_package():
+    """DAMAGE_SETTINGS must build the real ia360 Ajustes and post-process cached detections."""
+    import sys
+    import app.api.demo as demo
+    root = demo.BACKEND_ROOT.parent / "ia360"
+    if not (root / "rodi_damage" / "pipeline.py").exists():
+        pytest.skip("ia360 package not in this checkout")
+    def purge():  # other tests import a fake rodi_damage package
+        for k in [k for k in sys.modules if k == "rodi_damage" or k.startswith("rodi_damage.")]:
+            del sys.modules[k]
+    purge()
+    sys.path.insert(0, str(root))
+    try:
+        from rodi_damage.pipeline import Ajustes, postprocesar
+        aj = Ajustes(**demo.DAMAGE_SETTINGS)
+        crudos = [
+            {"tipo": "abolladura", "confianza": 0.4, "bbox": [0.4, 0.4, 0.1, 0.1], "frame": 0, "t": 1.0,
+             "zona": "porton", "u": 0.5, "v": 0.5, "metodo_zona": "pieza", "vista": "lateral_izq", "brillo": 0.0},
+            {"tipo": "optica_deteriorada", "confianza": 0.8, "bbox": [0.1, 0.1, 0.1, 0.1], "frame": 0, "t": 1.0,
+             "zona": "faro_izq", "u": 0.5, "v": 0.5, "metodo_zona": "pieza", "vista": "frontal_izq", "brillo": 0.0},
+        ]
+        danos, _ = postprocesar(crudos, aj)
+    finally:
+        sys.path.remove(str(root))
+        purge()
+    # the tailgate cannot be seen from a lateral view -> geometric zone; optica 0.8 < 0.9 -> dropped
+    assert [d["zona"] for d in danos] == ["puerta_delantera_izq"]
+
+
 def _script(monkeypatch, frames):
     """Scripted PaddleOCR texts per frame (what ocr_texts would return)."""
     import types

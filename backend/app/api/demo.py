@@ -55,6 +55,13 @@ def _ia360_dir() -> Path | None:
 JOINT_ZONES = {"capo", "porton"}
 JOINT_MIN_CONF = 0.8
 
+# Best settings measured against Rodi's PDFs (ia360/comparativa/millores): denser keyframes
+# (0.25 s) at imgsz 768 raise recall 0.30 -> 0.48 with ~the same false positives; the
+# post-processing defaults stay as before. Zone coherent with the view and stricter
+# optica/cristal only fix types/zones (neutral on zone F1).
+DAMAGE_SETTINGS = dict(conf=0.15, imgsz=768, ventana_s=0.25, umbral_final=0.15, zona_coherente=True,
+                       umbral_clase={"optica_deteriorada": 0.9, "cristal_roto": 0.9})
+
 
 def filter_panel_gaps(ficha: dict) -> dict:
     """Move probable panel-gap false positives to ficha['filtrados'] (kept for review)."""
@@ -75,7 +82,9 @@ def _run_damage(video_path: Path, out_dir: Path, meta_path: Path) -> None:
         root = _ia360_dir()
         if str(root) not in sys.path:
             sys.path.insert(0, str(root))
-        from rodi_damage.pipeline import Modelos, analizar
+        from rodi_damage import pipeline as damage_pipeline
+        Modelos, analizar = damage_pipeline.Modelos, damage_pipeline.analizar
+        Ajustes = getattr(damage_pipeline, "Ajustes", None)  # older ia360 packages lack it
         with _damage_lock:  # one analysis at a time; models loaded once
             if _damage_models is None:
                 m = root / "modelos"
@@ -83,8 +92,11 @@ def _run_damage(video_path: Path, out_dir: Path, meta_path: Path) -> None:
             meta["damage"] = {"status": "running", "started": datetime.now().isoformat()}
             _write_json(meta_path, meta)
             t0 = time.time()
-            raw = analizar(str(video_path), out_dir, _damage_models, conf=0.15, imgsz=512,
-                           ventana_s=0.5, umbral_final=0.15)
+            if Ajustes is not None:
+                raw = analizar(str(video_path), out_dir, _damage_models, ajustes=Ajustes(**DAMAGE_SETTINGS))
+            else:
+                raw = analizar(str(video_path), out_dir, _damage_models, conf=0.15, imgsz=512,
+                               ventana_s=0.5, umbral_final=0.15)
         _write_json(out_dir / "ficha_raw.json", raw)
         ficha = filter_panel_gaps(raw)
         _write_json(out_dir / "ficha.json", ficha)
