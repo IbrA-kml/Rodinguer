@@ -1,0 +1,437 @@
+{
+ "ajustes": {
+  "conf": 0.15,
+  "imgsz": 768,
+  "ventana_s": 0.25,
+  "umbral_final": 0.15,
+  "umbral_clase": {
+   "optica_deteriorada": 0.9,
+   "cristal_roto": 0.9
+  },
+  "min_frames": 1,
+  "min_frames_salvo": 1.0,
+  "juntas": {
+   "grieta": {
+    "zonas": [
+     "capo",
+     "porton"
+    ],
+    "min_conf": 0.8
+   }
+  },
+  "max_brillo": 1.0,
+  "zona_coherente": true
+ },
+ "todos": {
+  "videos": {
+   "angel": {
+    "zona": {
+     "tp": 1,
+     "fp": 4,
+     "fn": 1
+    },
+    "perdidos": [
+     "Paragolpes del. esquina izq"
+    ],
+    "tipo": {
+     "tp": 1,
+     "fp": 4,
+     "fn": 1
+    }
+   },
+   "bea": {
+    "zona": {
+     "tp": 1,
+     "fp": 2,
+     "fn": 2
+    },
+    "perdidos": [
+     "Puerta del. izq junto a la aleta",
+     "Paragolpes del. esquina dcha"
+    ],
+    "tipo": {
+     "tp": 1,
+     "fp": 2,
+     "fn": 2
+    }
+   },
+   "elisenda": {
+    "zona": {
+     "tp": 3,
+     "fp": 13,
+     "fn": 2
+    },
+    "perdidos": [
+     "Paragolpes tras. borde inferior dcho",
+     "Llanta del. dcha"
+    ],
+    "tipo": {
+     "tp": 1,
+     "fp": 15,
+     "fn": 4
+    }
+   },
+   "jordi": {
+    "zona": {
+     "tp": 5,
+     "fp": 8,
+     "fn": 5
+    },
+    "perdidos": [
+     "Rueda del. izq (falta tapacubos)",
+     "Puerta tras. dcha",
+     "Retrovisores",
+     "Borde del techo izq",
+     "Capó"
+    ],
+    "tipo": {
+     "tp": 4,
+     "fp": 9,
+     "fn": 6
+    }
+   },
+   "sergi": {
+    "zona": {
+     "tp": 3,
+     "fp": 3,
+     "fn": 4
+    },
+    "perdidos": [
+     "Puerta del. izq",
+     "Paragolpes del. frontal",
+     "Bajo puerta tras. dcha",
+     "Paragolpes tras. lateral izq"
+    ],
+    "tipo": {
+     "tp": 2,
+     "fp": 4,
+     "fn": 5
+    }
+   }
+  },
+  "zona": {
+   "tp": 13,
+   "fp": 30,
+   "fn": 14,
+   "precision": 0.302,
+   "recall": 0.481,
+   "f1": 0.371
+  },
+  "tipo": {
+   "tp": 9,
+   "fp": 34,
+   "fn": 18,
+   "precision": 0.209,
+   "recall": 0.333,
+   "f1": 0.257
+  },
+  "clases": {
+   "gt": {
+    "rayada": [
+     4,
+     8
+    ],
+    "picotazo": [
+     2,
+     6
+    ],
+    "abolladura": [
+     4,
+     5
+    ],
+    "grieta": [
+     0,
+     1
+    ],
+    "llanta_rascada": [
+     0,
+     1
+    ],
+    "pintura_deteriorada": [
+     1,
+     3
+    ],
+    "pieza_faltante": [
+     1,
+     2
+    ],
+    "optica_deteriorada": [
+     1,
+     1
+    ]
+   },
+   "pred": {
+    "rayada": [
+     8,
+     31
+    ],
+    "abolladura": [
+     2,
+     9
+    ],
+    "grieta": [
+     2,
+     2
+    ],
+    "optica_deteriorada": [
+     1,
+     1
+    ]
+   }
+  },
+  "recall_abolladura": "4/5",
+  "fp_por_video": 6.0
+ },
+ "limpios": {
+  "videos": {
+   "bea": {
+    "zona": {
+     "tp": 1,
+     "fp": 2,
+     "fn": 2
+    },
+    "perdidos": [
+     "Puerta del. izq junto a la aleta",
+     "Paragolpes del. esquina dcha"
+    ],
+    "tipo": {
+     "tp": 1,
+     "fp": 2,
+     "fn": 2
+    }
+   },
+   "elisenda": {
+    "zona": {
+     "tp": 3,
+     "fp": 13,
+     "fn": 2
+    },
+    "perdidos": [
+     "Paragolpes tras. borde inferior dcho",
+     "Llanta del. dcha"
+    ],
+    "tipo": {
+     "tp": 1,
+     "fp": 15,
+     "fn": 4
+    }
+   }
+  },
+  "zona": {
+   "tp": 4,
+   "fp": 15,
+   "fn": 4,
+   "precision": 0.211,
+   "recall": 0.5,
+   "f1": 0.296
+  },
+  "tipo": {
+   "tp": 2,
+   "fp": 17,
+   "fn": 6,
+   "precision": 0.105,
+   "recall": 0.25,
+   "f1": 0.148
+  },
+  "clases": {
+   "gt": {
+    "picotazo": [
+     0,
+     1
+    ],
+    "rayada": [
+     1,
+     2
+    ],
+    "abolladura": [
+     3,
+     3
+    ],
+    "grieta": [
+     0,
+     1
+    ],
+    "llanta_rascada": [
+     0,
+     1
+    ]
+   },
+   "pred": {
+    "abolladura": [
+     1,
+     5
+    ],
+    "rayada": [
+     3,
+     14
+    ]
+   }
+  },
+  "recall_abolladura": "3/3",
+  "fp_por_video": 7.5
+ },
+ "mostrados_>=0.5": {
+  "videos": {
+   "angel": {
+    "zona": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 2
+    },
+    "perdidos": [
+     "Paragolpes del. esquina izq",
+     "Zona tras. dcha junto al piloto"
+    ],
+    "tipo": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 2
+    }
+   },
+   "bea": {
+    "zona": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 3
+    },
+    "perdidos": [
+     "Puerta del. izq junto a la aleta",
+     "Paragolpes del. esquina dcha",
+     "Puerta tras. izq zona baja"
+    ],
+    "tipo": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 3
+    }
+   },
+   "elisenda": {
+    "zona": {
+     "tp": 3,
+     "fp": 9,
+     "fn": 2
+    },
+    "perdidos": [
+     "Paragolpes tras. borde inferior dcho",
+     "Llanta del. dcha"
+    ],
+    "tipo": {
+     "tp": 1,
+     "fp": 11,
+     "fn": 4
+    }
+   },
+   "jordi": {
+    "zona": {
+     "tp": 2,
+     "fp": 1,
+     "fn": 8
+    },
+    "perdidos": [
+     "Techo",
+     "Rueda del. izq (falta tapacubos)",
+     "Aleta del. izq",
+     "Puerta tras. dcha",
+     "Retrovisores",
+     "Borde del techo izq",
+     "Capó",
+     "Aleta tras. dcha, boca combustible"
+    ],
+    "tipo": {
+     "tp": 2,
+     "fp": 1,
+     "fn": 8
+    }
+   },
+   "sergi": {
+    "zona": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 7
+    },
+    "perdidos": [
+     "Puerta del. izq",
+     "Paragolpes del. esquina izq",
+     "Paragolpes del. frontal",
+     "Puerta del. dcha",
+     "Bajo puerta tras. dcha",
+     "Paragolpes tras. esquina dcha",
+     "Paragolpes tras. lateral izq"
+    ],
+    "tipo": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 7
+    }
+   }
+  },
+  "zona": {
+   "tp": 5,
+   "fp": 10,
+   "fn": 22,
+   "precision": 0.333,
+   "recall": 0.185,
+   "f1": 0.238
+  },
+  "tipo": {
+   "tp": 3,
+   "fp": 12,
+   "fn": 24,
+   "precision": 0.2,
+   "recall": 0.111,
+   "f1": 0.143
+  },
+  "clases": {
+   "gt": {
+    "rayada": [
+     1,
+     8
+    ],
+    "picotazo": [
+     0,
+     6
+    ],
+    "abolladura": [
+     3,
+     5
+    ],
+    "grieta": [
+     0,
+     1
+    ],
+    "llanta_rascada": [
+     0,
+     1
+    ],
+    "pintura_deteriorada": [
+     0,
+     3
+    ],
+    "pieza_faltante": [
+     0,
+     2
+    ],
+    "optica_deteriorada": [
+     1,
+     1
+    ]
+   },
+   "pred": {
+    "rayada": [
+     3,
+     13
+    ],
+    "abolladura": [
+     1,
+     1
+    ],
+    "optica_deteriorada": [
+     1,
+     1
+    ]
+   }
+  },
+  "recall_abolladura": "3/5",
+  "fp_por_video": 2.0
+ }
+}

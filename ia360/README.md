@@ -99,6 +99,10 @@ Stanford Cars + vuestros vídeos), `piezas.pt` (carparts-seg, pesos de CaptiveON
 Detalle en `comparativa/resultados.json`. Todo entrenado en CPU con 2-3 épocas: **reentrenad A2 con GPU**
 (`--epochs 60 --imgsz 1024`) y añadid vueltas grabadas de coches sanos del parking como negativos.
 
+**Actualización 28/11 (rama `ia360-millores`)**: medido contra los PDFs con regla fija (zona + tiempo), la demo pasa
+de F1 0,25 (P 0,21, R 0,30) a F1 0,37 (P 0,30, R 0,48) con fotogramas cada 0,25 s e `imgsz 768`; afinar el
+detector se probó dejando un vídeo fuera y empeoró. Detalle: `comparativa/millores/RESULTATS.md`.
+
 ## Ejecutar y evaluar
 
 ```bash
