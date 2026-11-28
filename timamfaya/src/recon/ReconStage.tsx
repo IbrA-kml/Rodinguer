@@ -1,4 +1,4 @@
-import { AlertTriangle, Box, Loader2, RefreshCw, Sparkles } from 'lucide-react';
+import { AlertTriangle, Box, Clapperboard, Loader2, RefreshCw, Sparkles } from 'lucide-react';
 import { Suspense, lazy, useCallback, useState } from 'react';
 import { reconFileUrl, STAGE_LABEL, type ReconStatus } from './api';
 import '@/styles/recon.css';
@@ -11,6 +11,8 @@ interface Props {
   status: ReconStatus | null;
   onRequest: () => void;
   onShowDamages: () => void;
+  /** Label of the "back to damages" button (default: generic model). */
+  damagesLabel?: string;
 }
 
 const QUALITY_LABEL = { bona: 'Reconstruït del vídeo', parcial: 'Reconstrucció parcial', dubtosa: 'Reconstrucció dubtosa' } as const;
@@ -19,7 +21,8 @@ const fmtMin = (s?: number) => (s == null ? '' : s < 60 ? `${Math.round(s)} s` :
 const fmtK = (n?: number) => (n == null ? '?' : n >= 1000 ? `${(n / 1000).toFixed(1)} k` : String(n));
 
 /** Stage content for "El teu cotxe": the reconstructed splat, or an honest status. */
-export function ReconStage({ session, videoId, status, onRequest, onShowDamages }: Props) {
+export function ReconStage({ session, videoId, status, onRequest, onShowDamages, damagesLabel }: Props) {
+  const liveHref = `?s=${encodeURIComponent(session)}&v=${encodeURIComponent(videoId)}&live=1`;
   const [withEnv, setWithEnv] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -49,6 +52,7 @@ export function ReconStage({ session, videoId, status, onRequest, onShowDamages 
           </span>
           {(status?.notes ?? []).map(n => <span key={n} className="recon-note">{n}</span>)}
           <span className="recon-note">Escala i orientació aproximades. Els danys es marquen a la vista genèrica.</span>
+          <a className="recon-live-link" href={liveHref}><Clapperboard size={14} aria-hidden="true" /> Veure com s'ha fet</a>
           <label className="recon-env">
             <input type="checkbox" checked={withEnv} onChange={e => { setLoaded(false); setWithEnv(e.target.checked); }} /> Mostra l'entorn
           </label>
@@ -64,6 +68,7 @@ export function ReconStage({ session, videoId, status, onRequest, onShowDamages 
           <Loader2 size={30} className="spin accent" aria-hidden="true" />
           <strong>En cua per reconstruir el teu cotxe</strong>
           <span>{status?.queue_position ? `${status.queue_position} vídeo(s) davant. ` : ''}Primer acaba l'anàlisi de danys.</span>
+          <a className="btn secondary" href={liveHref}><Clapperboard size={16} aria-hidden="true" /> Segueix-ho en directe</a>
         </>
       )}
       {s === 'running' && (
@@ -75,6 +80,7 @@ export function ReconStage({ session, videoId, status, onRequest, onShowDamages 
           </div>
           <span>{Math.round((status?.progress ?? 0) * 100)} % · {fmtMin(status?.elapsed_s)} · sol trigar 10–15 min</span>
           {status?.quality && status.quality !== 'bona' && <span className="recon-warn">Avís: {(status.notes ?? []).join('; ')}</span>}
+          <a className="btn primary" href={liveHref}><Clapperboard size={16} aria-hidden="true" /> Mira-ho en directe</a>
         </>
       )}
       {(s === 'error' || loadError) && (
@@ -101,7 +107,7 @@ export function ReconStage({ session, videoId, status, onRequest, onShowDamages 
           <button type="button" className="btn primary" onClick={onRequest}>Reconstrueix el cotxe (10–15 min)</button>
         </>
       )}
-      <button type="button" className="btn ghost" onClick={onShowDamages}>Veure els danys al model genèric</button>
+      <button type="button" className="btn ghost" onClick={onShowDamages}>{damagesLabel ?? 'Veure els danys al model genèric'}</button>
     </Centered>
   );
 }

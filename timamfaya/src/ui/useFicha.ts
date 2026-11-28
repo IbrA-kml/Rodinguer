@@ -14,6 +14,12 @@ export interface Params {
   sample: boolean;
   /** Malformed link (?s / ?v present but invalid). */
   invalid: boolean;
+  /** `?nou` / `?nou=1`: upload a new video. */
+  upload: boolean;
+  /** `?live=1` (with s & v): live reconstruction page. */
+  live: boolean;
+  /** `?mode=recon`: open the viewer directly on "El teu cotxe". */
+  mode: 'recon' | null;
 }
 
 export function readParams(search: string = window.location.search): Params {
@@ -23,11 +29,15 @@ export function readParams(search: string = window.location.search): Params {
   const session = s && SESSION_RE.test(s) ? s : null;
   const videoId = v && VIDEO_RE.test(v) ? v : null;
   const wantsSample = q.get('sample') === '1' || (!s && !v);
+  const nou = q.get('nou');
   return {
     session,
     videoId,
     sample: wantsSample,
     invalid: !wantsSample && (!session || !videoId),
+    upload: nou !== null && nou !== '0',
+    live: q.get('live') === '1',
+    mode: q.get('mode') === 'recon' ? 'recon' : null,
   };
 }
 

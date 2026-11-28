@@ -14,7 +14,7 @@ import { Personalize } from '@/ui/Personalize';
 import { Sheet } from '@/ui/Sheet';
 import { StatusScreen } from '@/ui/StatusScreen';
 import { FilterChips, Summary } from '@/ui/Summary';
-import { readParams, useFicha } from '@/ui/useFicha';
+import { readParams, useFicha, type Params } from '@/ui/useFicha';
 import { usePaintDetection, usePrefs } from '@/ui/usePersonalize';
 import { VideoOverlay } from '@/ui/VideoOverlay';
 import { ZoneCard } from '@/ui/ZoneCard';
@@ -23,15 +23,40 @@ import { ReconStage } from '@/recon/ReconStage';
 import { useRecon } from '@/recon/useRecon';
 
 const Viewer3D = lazy(() => import('@/viewer/Viewer3D'));
+const UploadPage = lazy(() => import('@/live/UploadPage'));
+const LivePage = lazy(() => import('@/live/LivePage'));
 
 const MAX_PAINT_SAMPLES = 6;
 
+/** Routes on the query string: ?nou → upload, ?s&v&live=1 → live reconstruction, else viewer. */
 export default function App() {
   const params = useMemo(() => readParams(), []);
+  if (params.upload) {
+    return <Suspense fallback={<StatusScreen kind="loading" title="Carregant…" backHref="/demo/" />}><UploadPage /></Suspense>;
+  }
+  if (params.live) {
+    const backHref = params.session ? `/demo/?s=${encodeURIComponent(params.session)}` : '/demo/';
+    if (!params.session || !params.videoId) {
+      return <StatusScreen kind="error" title="Enllaç no vàlid" message="Falta la sessió o el vídeo de la reconstrucció." backHref={backHref} />;
+    }
+    return (
+      <Suspense fallback={<StatusScreen kind="loading" title="Carregant…" backHref={backHref} />}>
+        <LivePage session={params.session} videoId={params.videoId} />
+      </Suspense>
+    );
+  }
+  return <ViewerApp params={params} />;
+}
+
+function ViewerApp({ params }: { params: Params }) {
   const [attempt, setAttempt] = useState(0);
   const state = useFicha(params, attempt);
   const backHref = params.session ? `/demo/?s=${encodeURIComponent(params.session)}` : '/demo/';
 
+  // "El teu cotxe" does not need the damage ficha: don't block it behind the damage AI.
+  if (params.mode === 'recon' && params.session && params.videoId && state.kind !== 'ready') {
+    return <ReconOnly session={params.session} videoId={params.videoId} backHref={backHref} damagePending={state.kind !== 'error'} />;
+  }
   if (state.kind === 'loading') {
     return <StatusScreen kind="loading" title="Carregant la fitxa de danys…" backHref={backHref} />;
   }
@@ -63,7 +88,39 @@ export default function App() {
       session={state.source === 'api' ? params.session : null}
       videoId={state.source === 'api' ? params.videoId : null}
       backHref={backHref}
+      initialMode={params.mode === 'recon' && state.source === 'api' ? 'recon' : 'generic'}
     />
+  );
+}
+
+/** Reconstruction-only view, used by ?mode=recon while the damage ficha is not available. */
+function ReconOnly({ session, videoId, backHref, damagePending }: { session: string; videoId: string; backHref: string; damagePending: boolean }) {
+  const recon = useRecon(session, videoId);
+  const damagesHref = `?s=${encodeURIComponent(session)}&v=${encodeURIComponent(videoId)}`;
+  return (
+    <div className="app">
+      <div className="stage stage-full">
+        <ErrorBoundary fallback={<div className="viewer-fallback">No s'ha pogut mostrar la reconstrucció en aquest dispositiu.</div>}>
+          <ReconStage
+            session={session}
+            videoId={videoId}
+            status={recon.status}
+            onRequest={recon.request}
+            onShowDamages={() => window.location.assign(damagesHref)}
+            damagesLabel={damagePending ? 'Veure els danys (encara analitzant…)' : 'Veure els danys'}
+          />
+        </ErrorBoundary>
+        <header className="topbar">
+          <a className="btn glass" href={backHref} aria-label="Tornar a la demo">
+            <ArrowLeft size={20} aria-hidden="true" />
+          </a>
+          <div className="brand">
+            <span className="brand-name">Timamfaya 3D</span>
+            <span className="brand-sub">El teu cotxe</span>
+          </div>
+        </header>
+      </div>
+    </div>
   );
 }
 
@@ -74,9 +131,10 @@ interface WorkspaceProps {
   session: string | null;
   videoId: string | null;
   backHref: string;
+  initialMode: StageMode;
 }
 
-function Workspace({ ficha, video, session, videoId, backHref }: WorkspaceProps) {
+function Workspace({ ficha, video, session, videoId, backHref, initialMode }: WorkspaceProps) {
   const real = !!(session && videoId);
   const fileUrl = useMemo(
     () => (session && videoId ? (rel: string) => evidenceUrl(session, videoId, rel) : null),
@@ -103,7 +161,7 @@ function Workspace({ ficha, video, session, videoId, backHref }: WorkspaceProps)
   const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
   const [clip, setClip] = useState<{ t0: number; t1: number } | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const [mode, setMode] = useState<StageMode>('generic');
+  const [mode, setMode] = useState<StageMode>(initialMode);
   const recon = useRecon(real ? session : null, real ? videoId : null);
 
   const visible = useMemo(() => items.filter(i => matchesFilter(i, filter)), [items, filter]);

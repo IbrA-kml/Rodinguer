@@ -11,7 +11,7 @@ const agent = pinnedIp
   ? new https.Agent({ lookup: (_h, opts, cb) => (opts && (opts as { all?: boolean }).all ? cb(null, [{ address: pinnedIp, family: 4 }] as never, 4) : cb(null, pinnedIp, 4)) })
   : undefined;
 const api = { target: process.env.DEMO_API ?? 'http://localhost:8000', changeOrigin: true, secure: false, agent };
-const proxy = { '/demo/video': api, '/demo/files': api, '/demo/media': api };
+const proxy = { '/demo/video': api, '/demo/files': api, '/demo/media': api, '/demo/session': api, '/demo/recon': api };
 
 // Built into the FastAPI demo and served at /demo/3d/ (see backend/app/main.py).
 export default defineConfig({
