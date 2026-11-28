@@ -1,0 +1,332 @@
+{
+  "name": "tread_depth_classes",
+  "root": "/home/makidev/Projects/neumatics-Rodi/backend/data/external/tread_depth_classes",
+  "classes": [
+    "0-2 mm",
+    "2-3 mm",
+    "3-4 mm",
+    "4-5 mm",
+    "5-6 mm",
+    "6-7 mm",
+    "7-8 mm"
+  ],
+  "source": {
+    "url": "https://universe.roboflow.com/tyre-ass/tyre_tread_depth_set-prx63/dataset/1",
+    "license": "CC BY 4.0",
+    "workspace": "tyre-ass",
+    "project": "tyre_tread_depth_set-prx63",
+    "version": 1
+  },
+  "label_kinds": {
+    "polygon": 459,
+    "bbox": 242
+  },
+  "task_compatibility": {
+    "detect": true,
+    "segment": false,
+    "note": "mixed bbox+polygon: segmentation would drop bbox-only instances"
+  },
+  "image_sizes": {
+    "640x640": 389
+  },
+  "splits": {
+    "train": {
+      "images": 337,
+      "source_groups": 123,
+      "background_images": 0,
+      "instances": {
+        "0-2 mm": 100,
+        "2-3 mm": 61,
+        "3-4 mm": 103,
+        "4-5 mm": 71,
+        "5-6 mm": 99,
+        "6-7 mm": 79,
+        "7-8 mm": 87
+      },
+      "images_per_class": {
+        "0-2 mm": 55,
+        "2-3 mm": 36,
+        "3-4 mm": 61,
+        "4-5 mm": 41,
+        "5-6 mm": 44,
+        "6-7 mm": 49,
+        "7-8 mm": 51
+      }
+    },
+    "valid": {
+      "images": 34,
+      "source_groups": 34,
+      "background_images": 0,
+      "instances": {
+        "0-2 mm": 4,
+        "2-3 mm": 16,
+        "3-4 mm": 6,
+        "4-5 mm": 8,
+        "5-6 mm": 13,
+        "6-7 mm": 8,
+        "7-8 mm": 7
+      },
+      "images_per_class": {
+        "0-2 mm": 2,
+        "2-3 mm": 10,
+        "3-4 mm": 3,
+        "4-5 mm": 6,
+        "5-6 mm": 6,
+        "6-7 mm": 4,
+        "7-8 mm": 3
+      }
+    },
+    "test": {
+      "images": 18,
+      "source_groups": 18,
+      "background_images": 0,
+      "instances": {
+        "0-2 mm": 7,
+        "2-3 mm": 6,
+        "3-4 mm": 4,
+        "4-5 mm": 3,
+        "5-6 mm": 9,
+        "6-7 mm": 4,
+        "7-8 mm": 6
+      },
+      "images_per_class": {
+        "0-2 mm": 3,
+        "2-3 mm": 2,
+        "3-4 mm": 2,
+        "4-5 mm": 3,
+        "5-6 mm": 3,
+        "6-7 mm": 2,
+        "7-8 mm": 3
+      }
+    }
+  },
+  "source_groups_total": 175,
+  "augmented_copies_per_group": 2.22,
+  "exact_duplicates": [
+    [
+      "train/images/0-2-mm-1-_JPG.rf.93cc782d19234d2ba7dc37bbf79f1a6d.jpg",
+      "train/images/0-2-mm-1-_JPG.rf.dcf7588318ddef6aae0d4c4d4459d4db.jpg"
+    ],
+    [
+      "train/images/0-2-mm-14-_JPG.rf.45c18264722074e7e3d899dc664429d3.jpg",
+      "train/images/0-2-mm-14-_JPG.rf.d5d08252e2c0b7d25f08812dfc65bdd2.jpg"
+    ],
+    [
+      "train/images/0-2-mm-16-_JPG.rf.2ef3e7ec6b9f1ac064582a1c23c3b8a1.jpg",
+      "train/images/0-2-mm-16-_JPG.rf.93c9fabedeaba476a985c8e78643be96.jpg"
+    ],
+    [
+      "train/images/0-2-mm-17-_JPG.rf.430aefb1e470f217e6e8b69513416cf0.jpg",
+      "train/images/0-2-mm-17-_JPG.rf.c0f16f37a81d510f35a038ffa136bed7.jpg"
+    ],
+    [
+      "train/images/0-2-mm-19-_JPG.rf.b0330d4627f6f30f0df4175bd5683d39.jpg",
+      "train/images/0-2-mm-19-_JPG.rf.baf1b366763ede3b1351f9b30701d4c6.jpg"
+    ],
+    [
+      "train/images/0-2-mm-24-_JPG.rf.d20908ffe5872f38b91db6844c2f432e.jpg",
+      "train/images/0-2-mm-24-_JPG.rf.f604b6a3d1b8fe6c31fc811cf8b48d3b.jpg"
+    ],
+    [
+      "train/images/0-2-mm-25-_JPG.rf.1151752a632c2d191bd27b6f18530606.jpg",
+      "train/images/0-2-mm-25-_JPG.rf.eaa8e24bc683766414fd2bad6d754a81.jpg"
+    ],
+    [
+      "train/images/0-2-mm-5-_JPG.rf.3f9e3302c8ac46c11baa54fc0667ce5d.jpg",
+      "train/images/0-2-mm-5-_JPG.rf.8d1117cad093800ae19a659058994009.jpg"
+    ],
+    [
+      "train/images/0-2-mm-6-_JPG.rf.92f5c929d48901ca7f7e356cc8a7425a.jpg",
+      "train/images/0-2-mm-6-_JPG.rf.cab15b813c8e00342eb8b169fc81c3d1.jpg"
+    ],
+    [
+      "train/images/0-2-mm-7-_JPG.rf.2b4374da5cbe499c53b92a5bcbc10816.jpg",
+      "train/images/0-2-mm-7-_JPG.rf.e62691b406e108443ab456fa61f11b3e.jpg"
+    ],
+    [
+      "train/images/0-2-mm-8-_JPG.rf.bd513f72899ef914fd8cbd4bcb638c24.jpg",
+      "train/images/0-2-mm-8-_JPG.rf.d6968ad4ad4b612c0dcb5b06abac7c82.jpg"
+    ],
+    [
+      "train/images/2-3-mm-12-_JPG.rf.8b9b424c8aae6d172507cd9cc00f89c8.jpg",
+      "train/images/2-3-mm-12-_JPG.rf.c59b075f11e5b2f07663655424fb109e.jpg"
+    ],
+    [
+      "train/images/2-3-mm-22-_JPG.rf.83f968f8c5c59f35f712abfdbe7dcb2b.jpg",
+      "train/images/2-3-mm-22-_JPG.rf.98f1ecdda197dfa3d76492e66194f0b3.jpg"
+    ],
+    [
+      "train/images/3-4-mm-15-_JPG.rf.6272222e2e5cdb72061079e5be11e00a.jpg",
+      "train/images/3-4-mm-15-_JPG.rf.780af689e60ab7e3cee0aad607a2416e.jpg"
+    ],
+    [
+      "train/images/3-4-mm-17-_JPG.rf.0185ec1f8e0497cf02ea5dfd1845e590.jpg",
+      "train/images/3-4-mm-17-_JPG.rf.9bd1504ac4a26c0b677eaf9faad24b40.jpg"
+    ],
+    [
+      "train/images/3-4-mm-18-_JPG.rf.26abb836dd75cac1885fcb08b181a90d.jpg",
+      "train/images/3-4-mm-18-_JPG.rf.4f9649fbce174a565b75eaf62ad0e1ef.jpg"
+    ],
+    [
+      "train/images/3-4-mm-22-_JPG.rf.0d28b1ad5da6931746b1648261680535.jpg",
+      "train/images/3-4-mm-22-_JPG.rf.2f3a040a4f0a0511064c9d2ce63d3725.jpg"
+    ],
+    [
+      "train/images/3-4-mm-27-_JPG.rf.3ae04fc6bab19ee415f51670d2e2322e.jpg",
+      "train/images/3-4-mm-27-_JPG.rf.63c82d26b83328bf206b5ab4d17ce891.jpg"
+    ],
+    [
+      "train/images/3-4-mm-30-_JPG.rf.854034be08b71e72b74da7965806eff8.jpg",
+      "train/images/3-4-mm-30-_JPG.rf.a8845d35982a5bb1d69a509465daf323.jpg"
+    ],
+    [
+      "train/images/3-4-mm-31-_JPG.rf.52ae94caa31701f148482effd177cffd.jpg",
+      "train/images/3-4-mm-31-_JPG.rf.55dedebe4427b6dd83aed573850da731.jpg"
+    ],
+    [
+      "train/images/3-4-mm-32-_JPG.rf.a427a2324e15d165d0ebd511f7a1c5b5.jpg",
+      "train/images/3-4-mm-32-_JPG.rf.b998f61e737804a73f3b87d16d211de4.jpg"
+    ],
+    [
+      "train/images/3-4-mm-33-_JPG.rf.5fad785c42e5d45617f54899ae84cbbe.jpg",
+      "train/images/3-4-mm-33-_JPG.rf.c5f3f023f3dddbbc7095498b5e31c541.jpg"
+    ],
+    [
+      "train/images/3-4-mm-46-_JPG.rf.441446df5c93e0b097f484572b407128.jpg",
+      "train/images/3-4-mm-46-_JPG.rf.7976f382b5ea912056d2b977a2e7e1db.jpg"
+    ],
+    [
+      "train/images/4-5-mm-30-_JPG.rf.46da2697ebc992f0388429640adf9863.jpg",
+      "train/images/4-5-mm-30-_JPG.rf.86643ad4bf70544d876dbcad91360bc9.jpg"
+    ],
+    [
+      "train/images/4-5-mm-39-_JPG.rf.d983daae16ee3cbe335257fa62ab20f9.jpg",
+      "train/images/4-5-mm-39-_JPG.rf.f810b6e36023b3d882e35054d9da41f7.jpg"
+    ],
+    [
+      "train/images/4-5-mm-45-_JPG.rf.653719ad5bdc718318df08e9d001d3b6.jpg",
+      "train/images/4-5-mm-45-_JPG.rf.fecabb5b8211c6c8921e6036d9c1a082.jpg"
+    ],
+    [
+      "train/images/4-5-mm-52-_JPG.rf.c7765f71f86b9f695b25f9ebf399d61d.jpg",
+      "train/images/4-5-mm-52-_JPG.rf.f3777319842785bf964fd205150f6869.jpg"
+    ],
+    [
+      "train/images/4-5-mm-55-_JPG.rf.2023b9760f7af3c8b19268aeafef3e9d.jpg",
+      "train/images/4-5-mm-55-_JPG.rf.b79cd13ef4d2bb32ed2db8a20cc6d13f.jpg"
+    ],
+    [
+      "train/images/4-5-mm-56-_JPG.rf.ce03b8ccae1b2f1f36fa4c156254e83e.jpg",
+      "train/images/4-5-mm-56-_JPG.rf.ed8d73e89932bb7b288bb79b1005f977.jpg"
+    ],
+    [
+      "train/images/4-5-mm-62-_JPG.rf.737417e3f119997907078f1c95952ad9.jpg",
+      "train/images/4-5-mm-62-_JPG.rf.a547fdd58f5590118ee0c61c11767552.jpg"
+    ],
+    [
+      "train/images/5-6-mm-11-_JPG.rf.a6b0c707dcec55aab2e89ce897352855.jpg",
+      "train/images/5-6-mm-11-_JPG.rf.eae354187159497a01cedf4a16a80ca1.jpg"
+    ],
+    [
+      "train/images/5-6-mm-13-_JPG.rf.387e524a633e70331e6447f47c1cb549.jpg",
+      "train/images/5-6-mm-13-_JPG.rf.e29710aa93c030280ba7452112cf122d.jpg"
+    ],
+    [
+      "train/images/5-6-mm-14-_JPG.rf.ceac0b4e8e86fd038e70057ba1f11fa7.jpg",
+      "train/images/5-6-mm-14-_JPG.rf.fa9cc8ffb0e6211752c5564d62760a45.jpg"
+    ],
+    [
+      "train/images/5-6-mm-18-_JPG.rf.4063168675a8b2efec4acc01b58d63c0.jpg",
+      "train/images/5-6-mm-18-_JPG.rf.be499739280b4ef6a0da4f10004be7c0.jpg"
+    ],
+    [
+      "train/images/5-6-mm-22-_JPG.rf.3d4ad43865744e64cc3c9fde0ef68a89.jpg",
+      "train/images/5-6-mm-22-_JPG.rf.591f8e23e7d0b940449f098aec99182f.jpg"
+    ],
+    [
+      "train/images/5-6-mm-32-_JPG.rf.75fee6184c6ef909560f392b10fc5bd2.jpg",
+      "train/images/5-6-mm-32-_JPG.rf.afdb87568bab048fa2e8da2f7b4177de.jpg"
+    ],
+    [
+      "train/images/5-6-mm-35-_JPG.rf.2f88ea2d1655634f0b62b92a1349c5fa.jpg",
+      "train/images/5-6-mm-35-_JPG.rf.c6c54a7c160cd6feeef3f40630357e8b.jpg"
+    ],
+    [
+      "train/images/5-6-mm-36-_JPG.rf.001d1c2ff9f525077f7cacabd5fef7fd.jpg",
+      "train/images/5-6-mm-36-_JPG.rf.a5ffa798b15126198de30037c1bea3c3.jpg"
+    ],
+    [
+      "train/images/5-6-mm-37-_JPG.rf.838cd8f65909c18c8bb62a348282e3ed.jpg",
+      "train/images/5-6-mm-37-_JPG.rf.e2d145f0cd58d571b00f5e04491565f7.jpg"
+    ],
+    [
+      "train/images/6-7-mm-194-_JPG.rf.b9266f7e50ba3b822361d6625d7d8c47.jpg",
+      "train/images/6-7-mm-194-_JPG.rf.e81b78132043d6ed0df6dfaafc27fc83.jpg"
+    ],
+    [
+      "train/images/6-7-mm-197-_JPG.rf.91fa2d8a709aa3d96b9d3dc6a77e5e58.jpg",
+      "train/images/6-7-mm-197-_JPG.rf.eca60798d0e951e1748b7d76f2c9a4cf.jpg"
+    ],
+    [
+      "train/images/6-7-mm-199-_JPG.rf.3f908b9cce7782ecfb9f1225a9cc497d.jpg",
+      "train/images/6-7-mm-199-_JPG.rf.8d9f24eab1a1a601719c79d54eebae24.jpg"
+    ],
+    [
+      "train/images/6-7-mm-201-_JPG.rf.839d368acf8df0f2988c860871d84108.jpg",
+      "train/images/6-7-mm-201-_JPG.rf.c09d7b5648d935177d34b10ea0f68ca5.jpg"
+    ],
+    [
+      "train/images/6-7-mm-202-_JPG.rf.1adfdaac4db39aed09d59c70572ea20d.jpg",
+      "train/images/6-7-mm-202-_JPG.rf.c70264d160e0699c061496366cd7b840.jpg"
+    ],
+    [
+      "train/images/6-7-mm-211-_JPG.rf.40893fe85b158f544b79caaa8ac1e0f8.jpg",
+      "train/images/6-7-mm-211-_JPG.rf.9bc3888048d7544b3e68c338ad396dcd.jpg"
+    ],
+    [
+      "train/images/7-8-mm-26-_JPG.rf.e739070909b4917cd6a8fbe53b50391f.jpg",
+      "train/images/7-8-mm-26-_JPG.rf.eeb77238019ae89825472f245d6e10a0.jpg"
+    ],
+    [
+      "train/images/7-8-mm-31-_JPG.rf.30145770b28b186dc86ad3bc5e6e1cdb.jpg",
+      "train/images/7-8-mm-31-_JPG.rf.d273134ca9c6bc4e555eee347edfd820.jpg"
+    ],
+    [
+      "train/images/7-8-mm-36-_JPG.rf.ea504ad622a967b493006439f4beb233.jpg",
+      "train/images/7-8-mm-36-_JPG.rf.f0612810b27bb2ddef868bff212cef78.jpg"
+    ],
+    [
+      "train/images/7-8-mm-38-_JPG.rf.17b57bf0ef7897964477927ac5bc9da7.jpg",
+      "train/images/7-8-mm-38-_JPG.rf.9a5742c6ecfae5f804230fd77aeb2189.jpg"
+    ],
+    [
+      "train/images/7-8-mm-41-_JPG.rf.8a6811810f48644859014342b391a418.jpg",
+      "train/images/7-8-mm-41-_JPG.rf.a138930773adba587423fe9860b1d436.jpg"
+    ],
+    [
+      "train/images/7-8-mm-44-_JPG.rf.20968eb81301b5eeef8eae360bb904d1.jpg",
+      "train/images/7-8-mm-44-_JPG.rf.c601e9744122e7ef1de46c63c3020bd4.jpg"
+    ],
+    [
+      "train/images/7-8-mm-45-_JPG.rf.471cecea24e5dd4ad6a0121194cc9f1d.jpg",
+      "train/images/7-8-mm-45-_JPG.rf.87e94abc46a7711fad93070805c0e43e.jpg"
+    ],
+    [
+      "train/images/7-8-mm-5-_JPG.rf.16eb06f5f95b74ea100a557366a30893.jpg",
+      "train/images/7-8-mm-5-_JPG.rf.196c4d7e1de9d3bcfe269235813d08fb.jpg"
+    ],
+    [
+      "train/images/7-8-mm-50-_JPG.rf.a349073021440252038e7c9dc77baea4.jpg",
+      "train/images/7-8-mm-50-_JPG.rf.afaab3b36a0fa04a66b0072a98e7feb6.jpg"
+    ],
+    [
+      "train/images/7-8-mm-7-_JPG.rf.0b0fca2b0580b27c97b6e8b89e529621.jpg",
+      "train/images/7-8-mm-7-_JPG.rf.cf04270d57a96299a27b5bf17e99039d.jpg"
+    ]
+  ],
+  "near_duplicate_groups": [],
+  "groups_leaking_across_splits": 0,
+  "leak_examples": {},
+  "files_with_issues": 0,
+  "issues": []
+}

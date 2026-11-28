@@ -1,0 +1,17 @@
+# Model D (experimental) - depth-interval classifier on crops of Dataset C.
+# Output = interval class, never mm.
+name: tread_depth_interval
+base_model: yolo11n-cls.pt
+data: data/processed/tread_depth_crops   # ImageFolder built by train_depth.py --build
+export_as: tread_depth_interval.pt
+device: auto
+imgsz: 224
+epochs: 40
+patience: 10
+batch: 16
+optimizer: AdamW
+lr0: 0.001
+fliplr: 0.5
+degrees: 90                     # source dataset already uses 90 deg rotations
+seed: 42
+plots: true

@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# datasets, private Rodi photos, predictions and training outputs
+data/external/
+data/processed/
+data/raw_zips/
+data/rodi/
+data/ocr_labels/
+data/predictions/
+data/reports/previews/
+runs/
+logs/
+# weights (share via release/LFS, never commit private-data-derived weights to a public repo)
+models/*.pt
+*.pdparams
+*.pt

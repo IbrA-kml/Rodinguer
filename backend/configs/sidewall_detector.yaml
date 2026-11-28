@@ -1,0 +1,20 @@
+# Model A - sidewall region detector (Brand / DOT / Model / Size)
+# Fine-tuning of a COCO-pretrained YOLO11 nano detector on Dataset A.
+name: sidewall_detector
+base_model: yolo11n.pt          # use yolo11s.pt on a GPU machine
+data: data/processed/sidewall_detection/data.yaml   # leak-free split (prepare_datasets.py)
+export_as: sidewall_detector.pt
+device: auto                    # cuda:0 if available, else cpu
+imgsz: 512                      # native resolution of the export (512x512 letterbox)
+epochs: 60
+patience: 15
+batch: 8                        # 16-32 on GPU
+optimizer: AdamW
+lr0: 0.002
+cos_lr: true
+fliplr: 0.0                     # mirrored text is not a real-world sample
+degrees: 15
+mosaic: 1.0
+close_mosaic: 10
+seed: 42
+plots: true

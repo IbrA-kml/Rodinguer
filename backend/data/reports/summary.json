@@ -1,0 +1,83 @@
+{
+  "sidewall_detection": {
+    "report": "/home/makidev/Projects/neumatics-Rodi/backend/data/reports/sidewall_detection.json",
+    "preview": "/home/makidev/Projects/neumatics-Rodi/backend/data/reports/previews/sidewall_detection_contact_sheet.jpg",
+    "split": {
+      "output": "/home/makidev/Projects/neumatics-Rodi/backend/data/processed/sidewall_detection",
+      "seed": 42,
+      "ratios": [
+        0.75,
+        0.15,
+        0.1
+      ],
+      "splits": {
+        "train": {
+          "images": 888,
+          "groups": 148
+        },
+        "test": {
+          "images": 19,
+          "groups": 19
+        },
+        "val": {
+          "images": 29,
+          "groups": 29
+        }
+      }
+    }
+  },
+  "tread_depth_classes": {
+    "report": "/home/makidev/Projects/neumatics-Rodi/backend/data/reports/tread_depth_classes.json",
+    "preview": "/home/makidev/Projects/neumatics-Rodi/backend/data/reports/previews/tread_depth_classes_contact_sheet.jpg",
+    "split": {
+      "output": "/home/makidev/Projects/neumatics-Rodi/backend/data/processed/tread_depth_classes",
+      "seed": 42,
+      "ratios": [
+        0.75,
+        0.15,
+        0.1
+      ],
+      "splits": {
+        "train": {
+          "images": 291,
+          "groups": 132
+        },
+        "val": {
+          "images": 28,
+          "groups": 28
+        },
+        "test": {
+          "images": 15,
+          "groups": 15
+        }
+      }
+    }
+  },
+  "tread_segmentation": {
+    "report": "/home/makidev/Projects/neumatics-Rodi/backend/data/reports/tread_segmentation.json",
+    "preview": "/home/makidev/Projects/neumatics-Rodi/backend/data/reports/previews/tread_segmentation_contact_sheet.jpg",
+    "split": {
+      "output": "/home/makidev/Projects/neumatics-Rodi/backend/data/processed/tread_segmentation",
+      "seed": 42,
+      "ratios": [
+        0.75,
+        0.15,
+        0.1
+      ],
+      "splits": {
+        "train": {
+          "images": 78,
+          "groups": 78
+        },
+        "test": {
+          "images": 10,
+          "groups": 10
+        },
+        "val": {
+          "images": 15,
+          "groups": 15
+        }
+      }
+    }
+  }
+}

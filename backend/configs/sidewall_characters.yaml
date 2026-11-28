@@ -1,0 +1,15 @@
+# Model B experiment - per-character detector (Dataset B, when downloaded)
+name: sidewall_characters
+base_model: yolo11n.pt
+data: data/processed/sidewall_characters/data.yaml
+export_as: sidewall_characters.pt
+device: auto
+imgsz: 640
+epochs: 60
+patience: 15
+batch: 8
+fliplr: 0.0                     # never mirror characters
+degrees: 5
+mosaic: 0.5
+seed: 42
+plots: true

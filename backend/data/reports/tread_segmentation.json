@@ -1,0 +1,51 @@
+{
+  "name": "tread_segmentation",
+  "root": "/home/makidev/Projects/neumatics-Rodi/backend/data/external/tread_segmentation",
+  "classes": [
+    "tread"
+  ],
+  "source": {
+    "url": "https://universe.roboflow.com/tire-grooves/tire-treads/dataset/5",
+    "license": "CC BY 4.0",
+    "workspace": "tire-grooves",
+    "project": "tire-treads",
+    "version": 5
+  },
+  "label_kinds": {
+    "polygon": 399
+  },
+  "task_compatibility": {
+    "detect": true,
+    "segment": true,
+    "note": "all labels are polygons: usable for detection (boxes derived) and instance segmentation"
+  },
+  "image_sizes": {
+    "960x1280": 24,
+    "3060x4080": 24,
+    "899x1599": 24,
+    "1200x1600": 24,
+    "4080x3060": 5,
+    "900x1600": 2
+  },
+  "splits": {
+    "train": {
+      "images": 103,
+      "source_groups": 103,
+      "background_images": 0,
+      "instances": {
+        "tread": 399
+      },
+      "images_per_class": {
+        "tread": 103
+      }
+    }
+  },
+  "source_groups_total": 103,
+  "augmented_copies_per_group": 1.0,
+  "exact_duplicates": [],
+  "near_duplicate_groups": [],
+  "groups_leaking_across_splits": 0,
+  "leak_examples": {},
+  "files_with_issues": 0,
+  "issues": []
+}
