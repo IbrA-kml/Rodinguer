@@ -515,7 +515,8 @@ function renderFicha(id, r){
 const qs = new URLSearchParams(location.search).get("s");
 const prev = qs || store.get("rodi-demo-session");
 if (prev){ setSession(prev); $("#resume").hidden = false; }
-if (qs) openHub(); else show("start");
+const qt = new URLSearchParams(location.search).get("t");
+if (qs) openHub().then(() => { if (qt && TIRES[qt]) openTire(qt); }); else show("start");
 </script>
 </body>
 </html>
