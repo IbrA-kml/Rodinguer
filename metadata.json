@@ -1,0 +1,51 @@
+{
+  "cli_version": "0.13.5",
+  "checkpoint_id": "01M8HBXXN293FDNKFJH13PJAZ7",
+  "strategy": "manual-commit",
+  "branch": "feat/frontend-ui",
+  "checkpoints_count": 7,
+  "files_touched": [
+    "frontend/README.md",
+    "frontend/package-lock.json",
+    "frontend/package.json",
+    "frontend/src/components/layout/AppLayout.tsx",
+    "frontend/src/components/layout/MobileNav.tsx",
+    "frontend/src/features/timamfaya/README.md",
+    "frontend/src/features/timamfaya/VehicleViewer.tsx",
+    "frontend/src/features/timamfaya/VehicleViewer3D.tsx",
+    "frontend/src/features/timamfaya/carModel.ts",
+    "frontend/src/features/timamfaya/modelConfig.ts",
+    "frontend/src/pages/InspectionWizard.tsx",
+    "frontend/src/styles/pages.css"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 150,
+    "cache_creation_tokens": 162855,
+    "cache_read_tokens": 6774900,
+    "output_tokens": 89819,
+    "api_call_count": 69
+  },
+  "redaction": {
+    "replacements": 20,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 20,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
