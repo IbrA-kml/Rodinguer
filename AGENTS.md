@@ -32,7 +32,7 @@ Llegeix aquests fitxers en aquest ordre exacte i **inspecciona el repositori rea
 ## 4. Idioma i estil
 
 - Idioma de treball del projecte i documentació: **català** (respectant el codi i comentaris existents en anglès/castellà on ja siguin coherents).
-- Prioritat absoluta: **demo real integrable + script de correcció offline (`grade_cli.py`)** abans que funcionalitats decoratives.
+- Prioritat absoluta: **funcionament correcte abans que la perfecció** — lliurar una demo real integrable i el script de correcció offline (`grade_cli.py`) que funcionin de cap a cap abans que sobre-enginyerar o polir detalls secundaris.
 
 <!-- entire-agent:begin -->
 Read .entire/agent-guide.md for this repository's workflow, source inspection, and verification guidance.

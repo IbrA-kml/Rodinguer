@@ -9,6 +9,7 @@ Abans d'editar cap fitxer o proposar arquitectura, llegeix en aquest ordre:
 
 ## Regles crítiques (resum de `AGENTS.md`)
 
+- **Funcionament correcte abans que perfecció:** prioritza sempre un flux end-to-end funcional, estable i demostrable abans que polir detalls o sobre-enginyerar.
 - **No assumeixis res implementat ni entrenat:** inspecciona el repo real i distingeix sempre `[IMPLEMENTAT/PROVAT]`, `[EN ENTRENAMENT]`, `[IMPLEMENTAT EN BRANCA NO INTEGRADA]` i `[NO IMPLEMENTAT]`.
 - **Zero invencions:** si falta evidència, retorna `null` + `requires_review: true`. MAI converteixis intervals de profunditat (`3-4 mm`) en `inner_mm`/`center_mm`/`outer_mm`.
 - **Privacitat de Rodi:** MAI pugis dades privades de Rodi (`backend/data/private/`, `backend/data/rodi/`, `videos-360/`, matrícules, PDFs de mostra) a Git ni a APIs externes sense autorització.
