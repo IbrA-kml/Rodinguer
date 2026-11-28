@@ -102,3 +102,16 @@ def test_demo_video_with_fake_damage_ai(client, tmp_path, monkeypatch):
     img = c.get(f"/demo/files/{sid}/{vid}/evidencias/01_capo_recorte.jpg")
     assert img.status_code == 200 and img.content == b"jpg"
     assert c.get(f"/demo/files/{sid}/{vid}/evidencias/..%2Fficha.json").status_code in (404, 422)
+
+
+def test_panel_gap_filter():
+    from app.api.demo import filter_panel_gaps
+    f = {"danos": [
+        {"tipo": "grieta", "zona": "capo", "confianza": 0.6},
+        {"tipo": "grieta", "zona": "porton", "confianza": 0.18},
+        {"tipo": "grieta", "zona": "capo", "confianza": 0.9},
+        {"tipo": "rayada", "zona": "capo", "confianza": 0.4},
+        {"tipo": "grieta", "zona": "paragolpes_trasero_dch", "confianza": 0.5}]}
+    out = filter_panel_gaps(f)
+    assert [(d["zona"], d["confianza"]) for d in out["filtrados"]] == [("capo", 0.6), ("porton", 0.18)]
+    assert len(out["danos"]) == 3

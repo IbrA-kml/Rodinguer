@@ -154,3 +154,11 @@ def test_full_sidewall():
     assert p.model == "Contipremiumcontact 5"
     assert p.dot.week == 12 and p.dot.year == 2022
     assert "tubeless" in p.flags
+
+
+def test_partial_size_without_width():
+    p = parse_tire_text("140R18 92Y", today=TODAY)
+    assert p.width_mm is None and not p.has_size
+    assert (p.aspect_ratio, p.rim_inches, p.load_index, p.speed_rating) == (40, 18.0, 92, "Y")
+    assert p.size_format == "partial" and p.confidence == 0.0
+    assert any("partial" in w for w in p.warnings)

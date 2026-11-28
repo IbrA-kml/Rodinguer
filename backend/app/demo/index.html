@@ -506,6 +506,11 @@ function renderFicha(id, r){
       chips, el("p", { className: "muted small", textContent: d.t_video ? `Vídeo ${d.t_video[0]}–${d.t_video[1]} s` : "" }));
     nodes.push(el("div", { className: "dmg" }, img, txt));
   }
+  if (f.filtrados?.length){
+    const det = el("details", {}, el("summary", { className: "small muted", textContent: `${f.filtrados.length} detecció${f.filtrados.length > 1 ? "ns" : ""} descartada${f.filtrados.length > 1 ? "es" : ""}: probable junta del capó o del portó` }));
+    f.filtrados.forEach(d => det.append(el("p", { className: "small muted", textContent: `${d.descripcion} · ${prettyZone(d.zona)} · ${Math.round(d.confianza * 100)} %` })));
+    nodes.push(det);
+  }
   if (f.zonas_sin_ver?.length) nodes.push(el("p", { className: "review", textContent: "Vistes no cobertes pel vídeo: " + f.zonas_sin_ver.map(prettyZone).join(", ") + ". Torna a gravar passant per aquí." }));
   nodes.push(el("button", { className: "link", textContent: "Veure els fotogrames analitzats", onclick: () => window.open(file("root", "hoja_contactos.jpg"), "_blank") }));
   box.replaceChildren(...nodes);

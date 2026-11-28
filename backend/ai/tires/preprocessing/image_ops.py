@@ -252,8 +252,17 @@ def ocr_variants(img: np.ndarray, box: tuple[float, float, float, float],
             variants.append(("unwrap", strip))
             variants.append(("unwrap_enh", to_bgr(emboss_enhance(strip))))
             variants.append(("unwrap_rot180", cv2.rotate(strip, cv2.ROTATE_180)))
-    crop = crop_box(img, *box)
+    x1, y1, x2, y2 = box
+    bw, bh = x2 - x1, y2 - y1
+    # text continues along the long side: widen the crop there (close-ups cut the first digits)
+    long_pad = 0.2 * max(bw, bh)
+    px, py = (0.08 * bw, long_pad) if bh > bw else (long_pad, 0.08 * bh)
+    h, w = img.shape[:2]
+    crop = img[max(int(y1 - py), 0):min(int(y2 + py), h), max(int(x1 - px), 0):min(int(x2 + px), w)].copy()
     if crop.size:
+        if bh > 1.6 * bw:  # vertical text (close-up of a mounted wheel): read it rotated
+            variants.append(("crop_rot_cw", cv2.rotate(crop, cv2.ROTATE_90_CLOCKWISE)))
+            variants.append(("crop_rot_ccw", cv2.rotate(crop, cv2.ROTATE_90_COUNTERCLOCKWISE)))
         variants.append(("crop", crop))
         variants.append(("crop_enh", to_bgr(emboss_enhance(crop))))
     return variants

@@ -50,6 +50,23 @@ def _ia360_dir() -> Path | None:
     return None
 
 
+# The hood and the tailgate have factory panel gaps that the damage model reads as
+# "grieta / pieza desencajada". There, a crack is only kept when the model is very sure.
+JOINT_ZONES = {"capo", "porton"}
+JOINT_MIN_CONF = 0.8
+
+
+def filter_panel_gaps(ficha: dict) -> dict:
+    """Move probable panel-gap false positives to ficha['filtrados'] (kept for review)."""
+    kept, dropped = [], []
+    for d in ficha.get("danos", []):
+        if d.get("tipo") == "grieta" and d.get("zona") in JOINT_ZONES and d.get("confianza", 0) < JOINT_MIN_CONF:
+            dropped.append({**d, "motivo_filtro": "probable junta de carroceria (capó/portón)"})
+        else:
+            kept.append(d)
+    return {**ficha, "danos": kept, "filtrados": ficha.get("filtrados", []) + dropped}
+
+
 def _run_damage(video_path: Path, out_dir: Path, meta_path: Path) -> None:
     """Background job: rodi_damage.analizar(video) -> ficha.json + evidencias/."""
     global _damage_models
@@ -66,10 +83,14 @@ def _run_damage(video_path: Path, out_dir: Path, meta_path: Path) -> None:
             meta["damage"] = {"status": "running", "started": datetime.now().isoformat()}
             _write_json(meta_path, meta)
             t0 = time.time()
-            ficha = analizar(str(video_path), out_dir, _damage_models, conf=0.15, imgsz=512,
-                             ventana_s=0.5, umbral_final=0.15)
+            raw = analizar(str(video_path), out_dir, _damage_models, conf=0.15, imgsz=512,
+                           ventana_s=0.5, umbral_final=0.15)
+        _write_json(out_dir / "ficha_raw.json", raw)
+        ficha = filter_panel_gaps(raw)
+        _write_json(out_dir / "ficha.json", ficha)
         meta["damage"] = {"status": "done", "seconds": round(time.time() - t0, 1),
-                          "n_damages": len(ficha.get("danos", [])), "dir": out_dir.name}
+                          "n_damages": len(ficha["danos"]), "n_filtered": len(ficha["filtrados"]),
+                          "dir": out_dir.name}
     except Exception as e:  # noqa: BLE001 - report any failure to the page
         meta["damage"] = {"status": "error", "error": f"{type(e).__name__}: {e}"[:500]}
     _write_json(meta_path, meta)
@@ -102,7 +123,10 @@ async def _save_image(upload: UploadFile, dest: Path) -> np.ndarray:
 
 
 def _write_json(path: Path, obj) -> None:
-    path.write_text(json.dumps(obj, indent=2, ensure_ascii=False, default=str))
+    """Atomic write: the page polls these files while a background job updates them."""
+    tmp = path.with_name(f".{path.name}.{threading.get_ident()}.tmp")
+    tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False, default=str))
+    os.replace(tmp, path)
 
 
 def _read_json(path: Path):

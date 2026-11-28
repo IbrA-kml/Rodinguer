@@ -149,6 +149,12 @@ _FLOTATION_RE = re.compile(
     re.VERBOSE,
 )
 
+# Partial size: width cut off (e.g. close-up photo): "40R18 92Y" -> aspect, rim, service.
+_PARTIAL_RE = re.compile(
+    rf"(?<![0-9/])(?P<aspect>[2-9][05])\s?(?P<cons>ZR|R)\s?(?P<rim>1[2-9]|2[0-4])(?![0-9])"
+    rf"(?:\s?(?P<service>{_D}{{2,3}}(?:/{_D}{{2,3}})?\s?(?:\(Y\)|[A-Z])))?"
+)
+
 _SERVICE_RE = re.compile(
     rf"\(?(?P<li>{_D}{{2,3}})(?:/(?P<li2>{_D}{{2,3}}))?\s?(?P<sr>\(Y\)|[A-Z])\)?"
 )
@@ -263,6 +269,17 @@ def _parse_size(text: str, out: ParsedTireCode) -> bool:
         candidates.append((0.9 + (0.1 if c.load_index else 0), c))
 
     if not candidates:
+        m = _PARTIAL_RE.search(text)
+        if m:
+            out.size_text = m.group(0).strip()
+            out.size_format = "partial"
+            out.aspect_ratio = int(m.group("aspect"))
+            out.construction = m.group("cons")
+            out.construction_name = CONSTRUCTION_NAMES[m.group("cons")]
+            out.rim_inches = float(m.group("rim"))
+            if m.group("service"):
+                _parse_service(m.group("service"), out)
+            out.warnings.append("partial size: width not read")
         return False
 
     score, best = max(candidates, key=lambda sc: sc[0])
