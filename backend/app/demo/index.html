@@ -69,6 +69,10 @@ label{font-size:13px;color:var(--muted);display:grid;gap:4px}
 .err{color:var(--bad);font-size:14px}
 .gauge{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 progress{width:100%}
+.dmg{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:start;border-top:1px solid var(--line);padding-top:12px}
+.dmg img{width:96px;height:96px;object-fit:cover;border-radius:8px;background:#000;cursor:zoom-in}
+.sev-alta{border-color:var(--bad);color:var(--bad)} .sev-media{border-color:var(--warn);color:var(--warn)} .sev-baja{border-color:var(--muted);color:var(--muted)}
+.chip.pending{border-style:dashed}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:no-preference){button{transition:transform .08s}button:active{transform:scale(.98)}}
 </style>
@@ -156,7 +160,7 @@ progress{width:100%}
     <button data-shot="video">Gravar o triar vídeo</button>
     <progress id="vid-prog" max="1" value="0" hidden></progress>
     <div id="vid-out"></div>
-    <p class="muted small">La IA de danys encara no està integrada en aquesta demo: el vídeo queda desat per al mòdul de carrosseria.</p>
+    <div id="dmg-out"></div>
   </div>
 </section>
 
@@ -207,7 +211,10 @@ $("#start").onclick = async () => {
 };
 $("#resume").onclick = () => openHub();
 $("#new").onclick = () => { setSession(null); show("start"); $("#resume").hidden = true; };
-$("#go-video").onclick = () => { $("#vid-out").replaceChildren(); show("video"); };
+$("#go-video").onclick = () => {
+  $("#vid-out").replaceChildren(); $("#dmg-out").replaceChildren(); show("video");
+  const last = summary?.videos?.slice(-1)[0]; if (last) pollDamage(last);
+};
 $("#pdf").onclick = () => window.open("/demo/report.pdf?session=" + encodeURIComponent(session), "_blank");
 document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => openHub());
 
@@ -341,10 +348,52 @@ document.querySelector('[data-shot="video"]').onclick = () => pick("video", f =>
     [["Fitxer", m.file], ["Mida", m.size_mb + " MB"], ["Resolució", m.width + "×" + m.height], ["Durada", m.duration_s != null ? m.duration_s + " s" : "?"]]
       .forEach(([k, v]) => kv.append(el("dt", { textContent: k }), el("dd", { textContent: String(v) })));
     out.replaceChildren(el("p", { className: m.readable ? "depth-ok" : "err", textContent: m.readable ? "Vídeo desat." : "Vídeo desat, però no s'ha pogut llegir." }), kv);
+    pollDamage(m.id);
   };
   x.onerror = () => { prog.hidden = true; out.replaceChildren(el("p", { className: "err", textContent: "Error de xarxa pujant el vídeo." })); };
   x.send(fd);
 });
+
+// ---------- 360 damage results ----------
+const SIDE = { izq: "esquerra", dch: "dreta" };
+const prettyZone = z => (z || "").split("_").map(w => SIDE[w] || w).join(" ").replace(/^./, c => c.toUpperCase());
+let pollTimer = null;
+
+async function pollDamage(id){
+  clearTimeout(pollTimer);
+  const box = $("#dmg-out");
+  let r;
+  try { r = await api(`/demo/video/${session}/${id}`); }
+  catch (e) { box.replaceChildren(el("p", { className: "err", textContent: "Error consultant l'anàlisi: " + e.message })); return; }
+  const st = r.damage?.status;
+  if (st === "queued" || st === "running"){
+    box.replaceChildren(el("p", { className: "spinner", textContent: st === "queued" ? "Anàlisi de danys en cua…" : "Analitzant danys (pot trigar un minut o dos)…" }));
+    pollTimer = setTimeout(() => pollDamage(id), 3000); return;
+  }
+  if (st !== "done"){ box.replaceChildren(el("p", { className: "err", textContent: "Anàlisi de danys no disponible: " + (r.damage?.error || st) })); return; }
+  renderFicha(id, r);
+}
+
+function renderFicha(id, r){
+  const f = r.ficha || { danos: [] }, box = $("#dmg-out");
+  const file = (sub, path) => `/demo/files/${session}/${id}/${sub}/${encodeURIComponent(path.split("/").pop())}`;
+  const nodes = [el("h3", { textContent: f.danos.length ? `${f.danos.length} dany${f.danos.length > 1 ? "s" : ""} detectat${f.danos.length > 1 ? "s" : ""}` : "Cap dany detectat" }),
+                 el("p", { className: "muted small", textContent: `Analitzat en ${r.damage.seconds} s · ${f.meta?.keyframes ?? "?"} fotogrames clau. Esquerra/dreta des del seient del conductor.` })];
+  for (const d of f.danos){
+    const img = el("img", { src: file("evidencias", d.recorte), alt: "Retall del dany", onclick: () => window.open(file("evidencias", d.frame), "_blank") });
+    const chips = el("div", { className: "chips" },
+      el("span", { className: "chip sev-" + d.severidad, textContent: "Gravetat " + d.severidad }),
+      el("span", { className: "chip" + (d.estado === "confirmado" ? " done" : " pending"), textContent: d.estado === "confirmado" ? "Confirmat" : "Pendent de verificar" }),
+      el("span", { className: "chip", textContent: Math.round(d.confianza * 100) + " %" }));
+    const txt = el("div", {}, el("strong", { textContent: d.descripcion }),
+      el("p", { className: "small", textContent: prettyZone(d.zona) + (d.grupo ? " · mateix sinistre: " + d.grupo : "") }),
+      chips, el("p", { className: "muted small", textContent: d.t_video ? `Vídeo ${d.t_video[0]}–${d.t_video[1]} s` : "" }));
+    nodes.push(el("div", { className: "dmg" }, img, txt));
+  }
+  if (f.zonas_sin_ver?.length) nodes.push(el("p", { className: "review", textContent: "Vistes no cobertes pel vídeo: " + f.zonas_sin_ver.map(prettyZone).join(", ") + ". Torna a gravar passant per aquí." }));
+  nodes.push(el("button", { className: "link", textContent: "Veure els fotogrames analitzats", onclick: () => window.open(file("root", "hoja_contactos.jpg"), "_blank") }));
+  box.replaceChildren(...nodes);
+}
 
 // ---------- boot ----------
 const prev = store.get("rodi-demo-session");

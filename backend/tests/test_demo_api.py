@@ -49,3 +49,56 @@ def test_demo_rejects_bad_input(client):
     assert c.post("/demo/coin", data={"session": sid, "tire": "front_left", "zone": "center",
                                       "capture": "../session.json"}).status_code == 422
     assert c.post("/demo/truth", json={"session": sid, "tire": "front_left", "gauge": {"inner": 99}}).status_code == 422
+
+
+def _tiny_video(path):
+    import numpy as np
+    w = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 10, (64, 48))
+    for i in range(20):
+        w.write(np.full((48, 64, 3), i * 10, np.uint8))
+    w.release()
+    return path
+
+
+def test_demo_video_without_damage_ai(client, tmp_path, monkeypatch):
+    import app.api.demo as demo
+    monkeypatch.setattr(demo, "_IA360_CANDIDATES", [])
+    c, _ = client
+    sid = c.post("/demo/session").json()["session"]
+    v = _tiny_video(tmp_path / "v.mp4")
+    r = c.post("/demo/video", data={"session": sid}, files={"video": ("v.mp4", v.read_bytes(), "video/mp4")}).json()
+    assert r["readable"] and r["damage"]["status"] == "unavailable"
+    assert c.get(f"/demo/video/{sid}/{r['id']}").json()["ficha"] is None
+
+
+def test_demo_video_with_fake_damage_ai(client, tmp_path, monkeypatch):
+    import time
+    import app.api.demo as demo
+    pkg = tmp_path / "ia360" / "rodi_damage"
+    pkg.mkdir(parents=True)
+    (pkg / "__init__.py").write_text("")
+    (pkg / "pipeline.py").write_text(
+        "import json\n"
+        "class Modelos:\n    def __init__(self, *a): pass\n"
+        "def analizar(fuente, salida, modelos, **kw):\n"
+        "    (salida / 'evidencias').mkdir(parents=True, exist_ok=True)\n"
+        "    (salida / 'evidencias' / '01_capo_recorte.jpg').write_bytes(b'jpg')\n"
+        "    f = {'danos': [{'id': 1, 'zona': 'capo', 'recorte': 'evidencias/01_capo_recorte.jpg'}], 'zonas_sin_ver': []}\n"
+        "    (salida / 'ficha.json').write_text(json.dumps(f))\n"
+        "    return f\n")
+    monkeypatch.setattr(demo, "_IA360_CANDIDATES", [str(tmp_path / "ia360")])
+    monkeypatch.setattr(demo, "_damage_models", None)
+    c, _ = client
+    sid = c.post("/demo/session").json()["session"]
+    v = _tiny_video(tmp_path / "v.mp4")
+    vid = c.post("/demo/video", data={"session": sid}, files={"video": ("v.mp4", v.read_bytes(), "video/mp4")}).json()["id"]
+    for _ in range(50):
+        st = c.get(f"/demo/video/{sid}/{vid}").json()
+        if st["damage"]["status"] in ("done", "error"):
+            break
+        time.sleep(0.1)
+    assert st["damage"]["status"] == "done", st["damage"]
+    assert st["ficha"]["danos"][0]["zona"] == "capo"
+    img = c.get(f"/demo/files/{sid}/{vid}/evidencias/01_capo_recorte.jpg")
+    assert img.status_code == 200 and img.content == b"jpg"
+    assert c.get(f"/demo/files/{sid}/{vid}/evidencias/..%2Fficha.json").status_code in (404, 422)

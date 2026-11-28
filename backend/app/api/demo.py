@@ -8,9 +8,12 @@ so each test at the stand also becomes evaluation data.
 from __future__ import annotations
 
 import json
+import os
 import re
 import secrets
 import shutil
+import sys
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -31,6 +34,45 @@ TIRES = ("front_left", "front_right", "rear_left", "rear_right")
 ZONES = ("inner", "center", "outer")
 _SESSION_RE = re.compile(r"^[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$")
 _FILE_RE = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
+
+# --- 360 damage AI (branch ia-360, package rodi_damage) -------------------------------
+# Looked up in $IA360_DIR, then ../ia360 next to backend/, then ~/rodi/wt-ia360/ia360.
+_IA360_CANDIDATES = [os.environ.get("IA360_DIR"), str(BACKEND_ROOT.parent / "ia360"),
+                     str(Path.home() / "rodi" / "wt-ia360" / "ia360")]
+_damage_lock = threading.Lock()
+_damage_models = None
+
+
+def _ia360_dir() -> Path | None:
+    for c in _IA360_CANDIDATES:
+        if c and (Path(c) / "rodi_damage" / "pipeline.py").exists():
+            return Path(c)
+    return None
+
+
+def _run_damage(video_path: Path, out_dir: Path, meta_path: Path) -> None:
+    """Background job: rodi_damage.analizar(video) -> ficha.json + evidencias/."""
+    global _damage_models
+    meta = _read_json(meta_path) or {}
+    try:
+        root = _ia360_dir()
+        if str(root) not in sys.path:
+            sys.path.insert(0, str(root))
+        from rodi_damage.pipeline import Modelos, analizar
+        with _damage_lock:  # one analysis at a time; models loaded once
+            if _damage_models is None:
+                m = root / "modelos"
+                _damage_models = Modelos(str(m / "vistas.pt"), str(m / "piezas.pt"), str(m / "danos.pt"))
+            meta["damage"] = {"status": "running", "started": datetime.now().isoformat()}
+            _write_json(meta_path, meta)
+            t0 = time.time()
+            ficha = analizar(str(video_path), out_dir, _damage_models, conf=0.15, imgsz=512,
+                             ventana_s=0.5, umbral_final=0.15)
+        meta["damage"] = {"status": "done", "seconds": round(time.time() - t0, 1),
+                          "n_damages": len(ficha.get("danos", [])), "dir": out_dir.name}
+    except Exception as e:  # noqa: BLE001 - report any failure to the page
+        meta["damage"] = {"status": "error", "error": f"{type(e).__name__}: {e}"[:500]}
+    _write_json(meta_path, meta)
 
 
 def _session_dir(session: str) -> Path:
@@ -159,11 +201,46 @@ async def video(session: str = Form(...), video: UploadFile = File(...)):
             "width": int(cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 0),
             "height": int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0),
             "fps": round(fps, 1), "duration_s": round(frames / fps, 1) if fps else None,
-            "readable": cap.isOpened() and frames > 0,
-            "damage_ai": "not implemented yet: video stored for the damage module"}
+            "readable": cap.isOpened() and frames > 0}
     cap.release()
-    _write_json(d / f"{dest.stem}.json", meta)
-    return meta
+    meta_path = d / f"{dest.stem}.json"
+    if not meta["readable"]:
+        meta["damage"] = {"status": "error", "error": "video not readable"}
+    elif _ia360_dir() is None:
+        meta["damage"] = {"status": "unavailable", "error": "damage AI (ia360) not installed on this server"}
+    else:
+        meta["damage"] = {"status": "queued"}
+    _write_json(meta_path, meta)
+    if meta["damage"]["status"] == "queued":
+        threading.Thread(target=_run_damage, args=(dest, d / f"{dest.stem}_ai", meta_path),
+                         daemon=True).start()
+    return {**meta, "id": dest.stem}
+
+
+@router.get("/video/{session}/{video_id}")
+def video_status(session: str, video_id: str) -> dict:
+    d = _session_dir(session)
+    if not _FILE_RE.fullmatch(video_id) or not video_id.startswith("video360_"):
+        raise HTTPException(422, "invalid video id")
+    meta = _read_json(d / f"{video_id}.json")
+    if meta is None:
+        raise HTTPException(404, "video not found")
+    ficha = _read_json(d / f"{video_id}_ai" / "ficha.json")
+    return {**meta, "id": video_id, "ficha": ficha}
+
+
+@router.get("/files/{session}/{video_id}/{sub}/{name}")
+def video_file(session: str, video_id: str, sub: str, name: str):
+    """Evidence images of a damage analysis (evidencias/*.jpg, hoja_contactos.jpg)."""
+    d = _session_dir(session)
+    if not (_FILE_RE.fullmatch(video_id) and video_id.startswith("video360_")
+            and sub in ("evidencias", "root") and _FILE_RE.fullmatch(name) and name.endswith(".jpg")):
+        raise HTTPException(422, "invalid path")
+    base = d / f"{video_id}_ai"
+    f = (base / name) if sub == "root" else (base / sub / name)
+    if not f.exists():
+        raise HTTPException(404, "not found")
+    return FileResponse(f, media_type="image/jpeg")
 
 
 def _tread_for(d: Path) -> TreadDepthResult:
@@ -189,7 +266,7 @@ def summary(session: str) -> dict:
             if td.is_dir() else {},
             "truth": _read_json(td / "truth.json") if td.is_dir() else None,
         }
-    videos = sorted(p.name for p in d.glob("video360_*") if p.suffix != ".json")
+    videos = sorted(p.stem for p in d.glob("video360_*.json"))
     return {"session": _read_json(d / "session.json"), "tires": tires, "videos": videos}
 
 
