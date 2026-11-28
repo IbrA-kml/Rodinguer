@@ -1,0 +1,56 @@
+{
+ "matricula": "8958 NBR",
+ "fuente": "PDF Rodi",
+ "danos": [
+  {
+   "zonas": [
+    "puerta_delantera_izq"
+   ],
+   "estado": "confirmado",
+   "nota": "Puerta del. izq"
+  },
+  {
+   "zonas": [
+    "paragolpes_delantero_izq"
+   ],
+   "estado": "confirmado",
+   "nota": "Paragolpes del. esquina izq"
+  },
+  {
+   "zonas": [
+    "paragolpes_delantero_centro"
+   ],
+   "estado": "pendiente",
+   "nota": "Paragolpes del. frontal"
+  },
+  {
+   "zonas": [
+    "puerta_delantera_dch"
+   ],
+   "estado": "pendiente",
+   "nota": "Puerta del. dcha"
+  },
+  {
+   "zonas": [
+    "estribo_dch",
+    "puerta_trasera_dch"
+   ],
+   "estado": "pendiente",
+   "nota": "Bajo puerta tras. dcha"
+  },
+  {
+   "zonas": [
+    "paragolpes_trasero_dch"
+   ],
+   "estado": "confirmado",
+   "nota": "Paragolpes tras. esquina dcha"
+  },
+  {
+   "zonas": [
+    "paragolpes_trasero_izq"
+   ],
+   "estado": "pendiente",
+   "nota": "Paragolpes tras. lateral izq"
+  }
+ ]
+}

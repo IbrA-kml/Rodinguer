@@ -1,0 +1,78 @@
+{
+ "matricula": "B 7348 TD",
+ "fuente": "PDF Rodi",
+ "danos": [
+  {
+   "zonas": [
+    "techo"
+   ],
+   "estado": "confirmado",
+   "nota": "Techo"
+  },
+  {
+   "zonas": [
+    "llanta_delantera_izq"
+   ],
+   "estado": "confirmado",
+   "nota": "Rueda del. izq (falta tapacubos)"
+  },
+  {
+   "zonas": [
+    "aleta_delantera_izq"
+   ],
+   "estado": "confirmado",
+   "nota": "Aleta del. izq"
+  },
+  {
+   "zonas": [
+    "puerta_trasera_dch"
+   ],
+   "estado": "confirmado",
+   "nota": "Puerta tras. dcha"
+  },
+  {
+   "zonas": [
+    "faro_izq",
+    "faro_dch"
+   ],
+   "estado": "confirmado",
+   "nota": "Faros delanteros"
+  },
+  {
+   "zonas": [
+    "retrovisor_izq",
+    "retrovisor_dch"
+   ],
+   "estado": "confirmado",
+   "nota": "Retrovisores"
+  },
+  {
+   "zonas": [
+    "techo"
+   ],
+   "estado": "pendiente",
+   "nota": "Borde del techo izq"
+  },
+  {
+   "zonas": [
+    "capo"
+   ],
+   "estado": "pendiente",
+   "nota": "Capó zona central dcha"
+  },
+  {
+   "zonas": [
+    "capo"
+   ],
+   "estado": "pendiente",
+   "nota": "Capó"
+  },
+  {
+   "zonas": [
+    "aleta_trasera_dch"
+   ],
+   "estado": "pendiente",
+   "nota": "Aleta tras. dcha, boca combustible"
+  }
+ ]
+}

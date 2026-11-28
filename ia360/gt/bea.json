@@ -1,0 +1,29 @@
+{
+ "matricula": "8333 MPP",
+ "fuente": "PDF Rodi",
+ "danos": [
+  {
+   "zonas": [
+    "puerta_delantera_izq",
+    "aleta_delantera_izq"
+   ],
+   "estado": "pendiente",
+   "nota": "Puerta del. izq junto a la aleta"
+  },
+  {
+   "zonas": [
+    "paragolpes_delantero_dch"
+   ],
+   "estado": "pendiente",
+   "nota": "Paragolpes del. esquina dcha"
+  },
+  {
+   "zonas": [
+    "puerta_trasera_izq",
+    "estribo_izq"
+   ],
+   "estado": "pendiente",
+   "nota": "Puerta tras. izq zona baja"
+  }
+ ]
+}
