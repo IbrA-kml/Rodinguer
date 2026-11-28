@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "Rodi View EPS",
+    "slug": "rodi-view-eps",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "rodiview",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.rodiview.eps"
+    },
+    "android": {
+      "package": "com.rodiview.eps",
+      "adaptiveIcon": {
+        "backgroundColor": "#0b0f17"
+      }
+    },
+    "plugins": [
+      [
+        "react-native-auth0",
+        {
+          "domain": "your-tenant.eu.auth0.com",
+          "customScheme": "rodiview"
+        }
+      ]
+    ]
+  }
+}

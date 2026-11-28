@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Environment variables (never commit real Auth0 or TigerData secrets)
+.env
+.env.local
+.env.*.local
+
+# Build outputs
+dist/
+build/
+.expo/
+.expo-shared/
+web-build/
+*.tsbuildinfo
+
+# Native mobile artifacts
+mobile/ios/
+mobile/android/
+
+# OS & Editor
+.DS_Store
+*.log
+npm-debug.log*
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+.venv/
+*.pyc
