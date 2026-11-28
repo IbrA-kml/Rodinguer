@@ -8,6 +8,7 @@ Examples:
     .venv/bin/python scripts/grade_cli.py sidewall img1.jpg img2.jpg --out sidewall.json
     .venv/bin/python scripts/grade_cli.py tread --inner 5.2 --center 5.5 --outer 5.0
     .venv/bin/python scripts/grade_cli.py tread
+    .venv/bin/python scripts/grade_cli.py report analyses.json --out informe.pdf
 """
 
 from __future__ import annotations
@@ -270,6 +271,49 @@ def cmd_tread(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_report(args: argparse.Namespace) -> int:
+    from app.reports.tire_report import generate_tire_report_pdf, load_analyses_from_json
+
+    t0 = time.perf_counter()
+    in_path = Path(args.analyses)
+    if not in_path.exists():
+        print(f"[grade_cli] error: input file not found: {in_path}", file=sys.stderr)
+        return 2
+
+    try:
+        raw_data = json.loads(in_path.read_text(encoding="utf-8"))
+        slots = load_analyses_from_json(raw_data)
+    except Exception as exc:
+        print(f"[grade_cli] error: invalid analyses JSON ({exc})", file=sys.stderr)
+        return 2
+
+    inspection_id = args.inspection_id
+    vehicle_label = args.vehicle
+    if isinstance(raw_data, dict):
+        if not inspection_id and isinstance(raw_data.get("inspection_id"), str):
+            inspection_id = raw_data["inspection_id"]
+        if not vehicle_label and isinstance(raw_data.get("vehicle"), dict):
+            veh = raw_data["vehicle"]
+            parts = [str(veh[k]) for k in ("make", "model", "reference") if veh.get(k)]
+            if parts:
+                vehicle_label = " ".join(parts)
+
+    pdf_bytes = generate_tire_report_pdf(
+        slots,
+        output_path=args.out,
+        vehicle_label=vehicle_label,
+        inspection_id=inspection_id,
+    )
+    elapsed_ms = int((time.perf_counter() - t0) * 1000)
+    count = sum(1 for v in slots.values() if v is not None)
+    print(
+        f"[grade_cli] report: generated 1-page PDF ({len(pdf_bytes)} bytes, {count}/4 tires) "
+        f"-> {args.out} in {elapsed_ms / 1000:.3f}s",
+        file=sys.stderr,
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     from ai.tires.sidewall_detector.detector import DEFAULT_WEIGHTS
 
@@ -312,6 +356,23 @@ def build_parser() -> argparse.ArgumentParser:
     p_tr.add_argument("--outer", type=float, default=None, help="Outer groove depth in mm (0-25)")
     p_tr.add_argument("--out", type=Path, help="Optional output JSON file path")
     p_tr.set_defaults(func=cmd_tread)
+
+    p_rep = sub.add_parser(
+        "report",
+        help="Generate a 1-page client PDF report from up to 4 TireAnalysis entries.",
+    )
+    p_rep.add_argument(
+        "analyses",
+        type=Path,
+        help=(
+            "JSON file: position dict {front_left: ...}, inspection dict {tires: ...}, "
+            "grade_cli sidewall output {results: [...]}, or list of up to 4 TireAnalysis"
+        ),
+    )
+    p_rep.add_argument("--out", type=Path, required=True, help="Output PDF file path")
+    p_rep.add_argument("--vehicle", default=None, help="Optional vehicle label for the header")
+    p_rep.add_argument("--inspection-id", default=None, help="Optional inspection ID for the header")
+    p_rep.set_defaults(func=cmd_report)
 
     return ap
 
