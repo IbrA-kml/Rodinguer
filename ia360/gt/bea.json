@@ -8,14 +8,37 @@
     "aleta_delantera_izq"
    ],
    "estado": "pendiente",
-   "nota": "Puerta del. izq junto a la aleta"
+   "nota": "Puerta del. izq junto a la aleta",
+   "clase": "picotazo",
+   "tipos": [
+    "rayada",
+    "picotazo",
+    "pintura_deteriorada"
+   ],
+   "t": [
+    [
+     25,
+     27
+    ]
+   ]
   },
   {
    "zonas": [
     "paragolpes_delantero_dch"
    ],
    "estado": "pendiente",
-   "nota": "Paragolpes del. esquina dcha"
+   "nota": "Paragolpes del. esquina dcha",
+   "clase": "rayada",
+   "tipos": [
+    "rayada",
+    "picotazo"
+   ],
+   "t": [
+    [
+     7,
+     8
+    ]
+   ]
   },
   {
    "zonas": [
@@ -23,7 +46,17 @@
     "estribo_izq"
    ],
    "estado": "pendiente",
-   "nota": "Puerta tras. izq zona baja"
+   "nota": "Puerta tras. izq zona baja",
+   "clase": "abolladura",
+   "tipos": [
+    "abolladura"
+   ],
+   "t": [
+    [
+     22,
+     24
+    ]
+   ]
   }
  ]
 }

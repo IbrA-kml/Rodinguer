@@ -7,7 +7,19 @@
     "paragolpes_delantero_izq"
    ],
    "estado": "pendiente",
-   "nota": "Paragolpes del. esquina izq"
+   "nota": "Paragolpes del. esquina izq",
+   "clase": "rayada",
+   "tipos": [
+    "rayada",
+    "picotazo",
+    "pintura_deteriorada"
+   ],
+   "t": [
+    [
+     10,
+     13
+    ]
+   ]
   },
   {
    "zonas": [
@@ -16,7 +28,19 @@
     "porton"
    ],
    "estado": "pendiente",
-   "nota": "Zona tras. dcha junto al piloto"
+   "nota": "Zona tras. dcha junto al piloto",
+   "clase": "rayada",
+   "tipos": [
+    "rayada",
+    "picotazo",
+    "pintura_deteriorada"
+   ],
+   "t": [
+    [
+     25,
+     27
+    ]
+   ]
   }
  ]
 }
