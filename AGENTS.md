@@ -32,3 +32,8 @@ Llegeix aquests fitxers en aquest ordre exacte i **inspecciona el repositori rea
 
 - Idioma de treball del projecte i documentació: **català** (respectant el codi i comentaris existents en anglès/castellà on ja siguin coherents).
 - Prioritat absoluta: **demo real integrable + script de correcció offline (`grade_cli.py`)** abans que funcionalitats decoratives.
+
+<!-- entire-agent:begin -->
+Read .entire/agent-guide.md for this repository's workflow, source inspection, and verification guidance.
+@.entire/agent-guide.md
+<!-- entire-agent:end -->

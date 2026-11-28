@@ -1,0 +1,24 @@
+{
+  "weights": "models/tread_segmentation.pt",
+  "split": "test",
+  "images_dir": "data/processed/tread_segmentation/data.yaml",
+  "metrics": {
+    "metrics/precision(B)": 0.8529308058687439,
+    "metrics/recall(B)": 0.9902853590239942,
+    "metrics/mAP50(B)": 0.9257267238595263,
+    "metrics/mAP50-95(B)": 0.6526437535860026,
+    "metrics/precision(M)": 0.8321886466371984,
+    "metrics/recall(M)": 0.967736545163169,
+    "metrics/mAP50(M)": 0.8804733247666022,
+    "metrics/mAP50-95(M)": 0.5792199377106502,
+    "fitness": 1.2318636912966527
+  },
+  "per_class": {
+    "tread": {
+      "precision": 0.8529308058687439,
+      "recall": 0.9902853590239942,
+      "mAP50": 0.9257267238595263,
+      "mAP50_95": 0.6526437535860026
+    }
+  }
+}
