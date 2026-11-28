@@ -1,0 +1,45 @@
+/* Exportar PDF = imprimir y «Guardar como PDF». Solo se imprime el informe. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  body {
+    background: var(--white);
+  }
+  .sidebar,
+  .header,
+  .mobile-nav,
+  .toasts,
+  .no-print,
+  .wizard-footer {
+    display: none !important;
+  }
+  .app {
+    display: block;
+  }
+  .content {
+    padding: 0;
+    max-width: none;
+  }
+  .report {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    max-width: none;
+  }
+  .report-demo {
+    margin: 0 0 12px;
+    border-radius: 6px;
+  }
+  .badge,
+  .kpi-icon,
+  .report-kpi,
+  .report-demo {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .report-section {
+    break-inside: avoid;
+  }
+}
