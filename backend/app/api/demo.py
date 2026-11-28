@@ -515,15 +515,139 @@ def scan_finish(session: str = Form(...), tire: str = Form(...)) -> dict:
     return {**out, "saved": True, "copied_to": propagate_sidewall(d.parent, tire, out)}
 
 
-@router.post("/scan/video")
-async def scan_video(session: str = Form(...), tire: str = Form(...), video: UploadFile = File(...)):
-    """The clip recorded during the scan (kept as evaluation data, not analysed again)."""
+# --- Deferred scan: record, press save, analyse the whole clip on the server -----------
+# Reading while filming was too slow and only saw a few frames. Now the operator films
+# around the tire (the page still shows the ring), saves, and the server picks the
+# sharpest frame of every 1/SCAN_SAMPLES_PER_S s of the clip and reads them all with the
+# same voting as above. The page polls the job to show progress and the result.
+SCAN_SAMPLES_PER_S = 3
+SCAN_MAX_FRAMES = 90
+SCAN_EXTRA_FRAMES = 10   # after the size is confirmed, frames still read for brand/DOT
+_SCAN_IMAGE_RE = re.compile(r"^scan_[0-9_]+\.jpg$")
+_scan_job_lock = threading.Lock()
+
+
+def pick_frames(video_path: Path, per_s: int = SCAN_SAMPLES_PER_S, max_frames: int = SCAN_MAX_FRAMES) -> list[int]:
+    """Indices of the sharpest frame (variance of the Laplacian) of each 1/per_s s window."""
+    cap = cv2.VideoCapture(str(video_path))
+    fps = cap.get(cv2.CAP_PROP_FPS) or 30
+    win = max(1, int(round(fps / per_s)))
+    picks, best, i = [], None, 0
+    while True:
+        ok, f = cap.read()
+        if not ok:
+            break
+        sharp = cv2.Laplacian(cv2.cvtColor(_fit(f, 640), cv2.COLOR_BGR2GRAY), cv2.CV_64F).var()
+        if best is None or sharp > best[0]:
+            best = (sharp, i)
+        i += 1
+        if i % win == 0:
+            picks.append(best)
+            best = None
+    if best is not None:
+        picks.append(best)
+    cap.release()
+    if len(picks) > max_frames:  # too long a clip: keep the sharpest, in time order
+        picks = sorted(sorted(picks, key=lambda p: -p[0])[:max_frames], key=lambda p: p[1])
+    return [i for _, i in picks]
+
+
+def run_scan_job(video_path: Path, d: Path, tire: str) -> None:
+    """Background job: pick frames, read them, vote, save analysis.json, copy to the other tires."""
+    from app.api.tires import get_pipeline
+
+    job_path = d / "scan_job.json"
+    job = _read_json(job_path) or {}
+    try:
+        with _scan_job_lock:  # one clip at a time
+            job.update(status="selecting")
+            _write_json(job_path, job)
+            wanted = pick_frames(video_path)
+            job.update(status="reading", total=len(wanted), done=0)
+            _write_json(job_path, job)
+            reader = get_pipeline().reader
+            state = _new_scan()
+            todo, cap, i, size_at = set(wanted), cv2.VideoCapture(str(video_path)), 0, None
+            while todo:
+                ok, f = cap.read()
+                if not ok:
+                    break
+                if i in todo:
+                    todo.discard(i)
+                    with _ocr_lock:
+                        t = time.time()
+                        texts = ocr_texts(reader, f, state["frames"])
+                        ms = int((time.time() - t) * 1000)
+                    values = frame_values(texts)
+                    state["frames"] += 1
+                    state["ms_total"] += ms
+                    if values:
+                        name = f"scan_{video_path.stem.split('_')[1]}_{i:05d}.jpg"
+                        cv2.imwrite(str(d / name), _fit(f, 1600), [cv2.IMWRITE_JPEG_QUALITY, 88])
+                        state["reads"][name] = {"texts": texts, "values": values, "frame_index": i}
+                        for k, v in values.items():
+                            state["votes"].setdefault(k, {})
+                            state["votes"][k][v] = state["votes"][k].get(v, 0) + 1
+                    st = scan_status(state)
+                    job.update(done=state["frames"], fields=st["fields"])
+                    _write_json(job_path, job)
+                    if st["size_done"] and size_at is None:
+                        size_at = state["frames"]
+                    # done, or size confirmed and EXTRA_FRAMES more read for brand/DOT: stop early
+                    if st["complete"] or (size_at is not None and state["frames"] - size_at >= SCAN_EXTRA_FRAMES):
+                        break
+                i += 1
+            cap.release()
+            _write_json(d / "scan.json", state)
+            out = build_scan_analysis(tire, state)
+            copied = []
+            if out["sidewall"]:
+                _write_json(d / "analysis.json", out)
+                copied = propagate_sidewall(d.parent, tire, out)
+            job.update(status="done", result={**out, "saved": bool(out["sidewall"]), "copied_to": copied})
+    except Exception as e:  # noqa: BLE001 - report any failure to the page
+        job.update(status="error", error=f"{type(e).__name__}: {e}"[:500])
+    _write_json(job_path, job)
+
+
+@router.post("/scan/upload")
+async def scan_upload(session: str = Form(...), tire: str = Form(...), video: UploadFile = File(...)) -> dict:
+    """The clip the operator saved: stored and analysed in the background."""
     d = _tire_dir(session, tire)
-    ext = Path(video.filename or "v.webm").suffix.lower()
-    dest = d / f"scan_{int(time.time())}{ext if ext in ('.mp4', '.webm', '.mov') else '.webm'}"
+    ext = Path(video.filename or "v.mp4").suffix.lower()
+    dest = d / f"scan_{int(time.time() * 1000)}{ext if ext in ('.mp4', '.webm', '.mov') else '.mp4'}"
     with open(dest, "wb") as f:
         shutil.copyfileobj(video.file, f)
-    return {"file": dest.name, "size_mb": round(dest.stat().st_size / 1e6, 2)}
+    cap = cv2.VideoCapture(str(dest))
+    readable = cap.isOpened() and int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0) > 0
+    cap.release()
+    job = {"video": dest.name, "size_mb": round(dest.stat().st_size / 1e6, 1),
+           "created": datetime.now().isoformat(), "status": "queued" if readable else "error"}
+    if not readable:
+        job["error"] = "video not readable"
+    _write_json(d / "scan_job.json", job)
+    if readable:
+        threading.Thread(target=run_scan_job, args=(dest, d, tire), daemon=True).start()
+    return job
+
+
+@router.get("/scan/job/{session}/{tire}")
+def scan_job(session: str, tire: str) -> dict:
+    job = _read_json(_tire_dir(session, tire) / "scan_job.json")
+    if job is None:
+        raise HTTPException(404, "no scan uploaded for this tire")
+    return job
+
+
+@router.get("/scan/image/{session}/{tire}/{name}")
+def scan_image(session: str, tire: str, name: str):
+    """A frame the analysis kept (shown with the result)."""
+    if not _SCAN_IMAGE_RE.fullmatch(name):
+        raise HTTPException(422, "invalid image name")
+    f = _tire_dir(session, tire) / name
+    if not f.exists():
+        raise HTTPException(404, "not found")
+    return FileResponse(f, media_type="image/jpeg")
 
 
 @router.post("/coin")
