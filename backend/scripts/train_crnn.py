@@ -91,7 +91,7 @@ def evaluate(model, samples, device):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tsv", type=Path, default=ROOT / "data/ocr_labels/labels_todo.tsv")
+    ap.add_argument("--tsv", type=Path, nargs="+", default=[ROOT / "data/ocr_labels/labels_todo.tsv"])
     ap.add_argument("--steps", type=int, default=6000)
     ap.add_argument("--batch", type=int, default=96)
     ap.add_argument("--lr", type=float, default=1e-3)
@@ -116,8 +116,8 @@ def main():
         print(f"fonts: {len(fonts)}; preview -> {p}")
         return
 
-    train_real = load_real(args.tsv, "train")
-    val_real = load_real(args.tsv, "val")
+    train_real = [x for t in args.tsv for x in load_real(t, "train")]
+    val_real = [x for t in args.tsv for x in load_real(t, "val")]
     print(f"real strips: train {len(train_real)}, val {len(val_real)}; fonts {len(available_fonts())}")
     ds = Mixed(train_real, args.real_ratio if train_real else 0.0, 42)
     dl = DataLoader(ds, batch_size=args.batch, num_workers=args.workers, collate_fn=collate)

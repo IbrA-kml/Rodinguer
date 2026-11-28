@@ -165,7 +165,9 @@ class SidewallPipeline:
 
         det_conf = size_r.det.confidence if size_r else 1.0
         # a well-formed size is not a reliable one: weight by how sure the reader was
-        ocr_conf = size_r.ocr_score if size_r else 1.0
+        # size not read from the Size region (another region or full-image fallback): low trust
+        from_size_region = bool(size_r and parsed.size_text and size_text)
+        ocr_conf = size_r.ocr_score if from_size_region else 0.5
         dot = None
         if parsed.dot is not None:
             dot = DotInfo(raw=parsed.dot.raw, plant_code=parsed.dot.plant_code,

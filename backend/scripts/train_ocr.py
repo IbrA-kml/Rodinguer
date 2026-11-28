@@ -101,6 +101,43 @@ def cmd_export(args):
     print(f"{n} strips -> {tsv}. Fill 'transcription' (empty = unreadable).")
 
 
+def cmd_export_detector(args):
+    """Re-export Size/DOT strips the way the pipeline sees them (detector boxes +
+    pipeline circle), reusing transcriptions of the annotated export by (split, tire,
+    label). Aligns the recognizer's training data with inference."""
+    import cv2
+    from ai.tires.pipeline import _estimate_circle
+    from ai.tires.preprocessing.image_ops import ocr_variants
+    from ai.tires.sidewall_detector.detector import SidewallDetector
+
+    src = list(csv.DictReader(open(args.tsv), delimiter="\t"))
+    keyed = {(r["split"], r["group"], r["label"]): r for r in src if r["transcription"].strip()}
+    det = SidewallDetector()
+    root = Path(args.split_root)
+    out_dir = OCR_DIR / "crops_det"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for (split, group, label), r in keyed.items():
+        img = cv2.imread(str(root / split / "images" / r["source_image"]))
+        dets = [d for d in det.detect(img)]
+        circle = _estimate_circle(img, dets)
+        cands = [d for d in dets if d.label == label]
+        if not cands:
+            continue
+        variants = ocr_variants(img, cands[0].box, circle)
+        if not variants or not variants[0][0].startswith("unwrap"):
+            continue
+        name = f"det_{split}_{group}_{label}.png"
+        cv2.imwrite(str(out_dir / name), variants[0][1])
+        rows.append({**r, "crop": f"crops_det/{name}", "source": r.get("source", "") + "+detector"})
+    out = OCR_DIR / "labels_detector.tsv"
+    with open(out, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()), delimiter="\t")
+        w.writeheader()
+        w.writerows(rows)
+    print(f"{len(rows)} detector strips (of {len(keyed)} transcribed) -> {out}")
+
+
 def cmd_paddle_config(args):
     rows = list(csv.DictReader(open(args.tsv), delimiter="\t"))
     rows = [r for r in rows if r.get("transcription", "").strip()]
@@ -160,6 +197,10 @@ b.add_argument("--labels", nargs="*", help="only these region labels (e.g. Size 
 b.add_argument("--height", type=int, default=64)
 b.add_argument("--no-ocr", action="store_true", help="skip the PaddleOCR pre-fill (faster)")
 b.set_defaults(fn=cmd_export)
+d = sub.add_parser("export-detector")
+d.add_argument("--tsv", default=str(OCR_DIR / "labels_todo.tsv"))
+d.add_argument("--split-root", default=str(ROOT / "data/processed/sidewall_detection"))
+d.set_defaults(fn=cmd_export_detector)
 c = sub.add_parser("paddle-config"); c.add_argument("--tsv", required=True); c.set_defaults(fn=cmd_paddle_config)
 args = ap.parse_args()
 args.fn(args)
