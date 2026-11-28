@@ -219,6 +219,55 @@ async def sidewall(session: str = Form(...), tire: str = Form(...), image: Uploa
     return out
 
 
+# --- DOT close-up photo -----------------------------------------------------------------
+# Field test 2026-11-28 (session 1cc7f1): the video confirmed 205/55 R16 94W but the DOT,
+# seen only in 3 s of the clip, was read 2123 / 2125 / 2212 (3 vs 5): never confirmed.
+# A close photo of the DOT oval reads it reliably. Each tire has its own DOT, so this date
+# is saved only on this tire and never copied; the size and the rest stay as they are.
+
+def _dot_info(code: str) -> dict:
+    from datetime import date as _date
+    week, year = int(code[:2]), 2000 + int(code[2:])
+    today = _date.today()
+    age = round((today - _date.fromisocalendar(year, min(week, 52), 1)).days / 365.25, 1)
+    return {"raw": f"DOT {code}", "plant_code": None, "date_code": code, "week": week,
+            "year": year, "age_years": age}
+
+
+def _fast_reader():
+    from app.api.tires import get_pipeline
+    fast = getattr(get_pipeline(), "fast", None)
+    if fast is None:
+        from ai.tires.ocr_reader.sidewall_fast import SidewallReader
+        fast = SidewallReader()
+    return fast
+
+
+@router.post("/dot")
+async def dot_photo(session: str = Form(...), tire: str = Form(...), image: UploadFile = File(...)):
+    d = _tire_dir(session, tire)
+    name = f"dot_{int(time.time())}.jpg"
+    img = await _save_image(image, d / name)
+    with _ocr_lock:
+        o = _fast_reader().read_dot(img)
+    res = {"tire_id": tire, "capture": name, "dot": None, "candidates": o["candidates"],
+           "processing_ms": o["ms"], "saved": False}
+    if not o["dot"]:
+        return res
+    dot = _dot_info(o["dot"])
+    p = d / "analysis.json"
+    a = _read_json(p) or {"tire_id": tire, "sidewall": {"regions": [], "warnings": [], "flags": [],
+                                                        "source": "ai"},
+                          "tread_depth": {"method": "not_measured"}, "requires_review": True,
+                          "review_reasons": ["tire size not read", "tread depth not measured"]}
+    a["sidewall"] = {**(a.get("sidewall") or {}), "dot": dot}
+    a["review_reasons"] = [r for r in a.get("review_reasons", []) if not r.lower().startswith("dot")]
+    a["dot_capture"] = name
+    a.pop("copied_from", None)  # this tire now has a reading of its own
+    _write_json(p, a)
+    return {**res, "dot": dot, "saved": True, "analysis": a}
+
+
 # --- Sidewall data is the same on the 4 tires --------------------------------------
 # One tire read is enough: size, brand, model and DOT are copied to the other tires
 # that have no reading of their own. Tread depth is never copied (measured per tire).
@@ -233,7 +282,11 @@ def propagate_sidewall(session_dir: Path, src: str, analysis: dict) -> list[str]
         if cur and not cur.get("copied_from"):
             continue  # that tire has its own reading: keep it
         p.parent.mkdir(exist_ok=True)
-        _write_json(p, {**analysis, "tire_id": t, "copied_from": src})
+        new = {**analysis, "tire_id": t, "copied_from": src}
+        # the DOT belongs to each tire: never copy it, keep one read from that tire's DOT photo
+        new["sidewall"] = {**(analysis.get("sidewall") or {}), "dot": None}
+        new.pop("dot_capture", None)
+        _write_json(p, new)
         copied.append(t)
     return copied
 

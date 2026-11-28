@@ -251,6 +251,32 @@ class SidewallReader:
         out["ms"] = round((time.perf_counter() - t0) * 1000)
         return out
 
+    def read_dot(self, img: np.ndarray, budget_s: float = 3.0) -> dict:
+        """DOT date from a close-up of the DOT oval: every pass is read (no early stop on the
+        size) until a date is backed by 'DOT' or the oval (weight >= 3). Weight 2 (oval, or the
+        same bare date in two reads) is accepted; one bare 4-digit read alone never is."""
+        t0 = time.perf_counter()
+        votes, raw = Counter(), []
+        h, w = img.shape[:2]
+        passes = [(None, self.det_side)]
+        if max(h, w) > 1.6 * self.det_side:
+            passes.append((None, int(self.det_side * 1.7)))
+        passes.append((cv2.ROTATE_90_CLOCKWISE, self.det_side))
+        for rot, side in passes:
+            im = img if rot is None else cv2.rotate(img, rot)
+            texts = self.read_texts(im, side=side)
+            raw += [t for t, _, _ in texts]
+            for t, sc, _ in texts:
+                if sc >= 0.3:
+                    for d, wgt in dot_candidates(t):
+                        votes[d] += wgt
+            if max(votes.values(), default=0) >= 3 or time.perf_counter() - t0 > budget_s:
+                break
+        ranked = votes.most_common()
+        ok = bool(ranked) and ranked[0][1] >= 2 and (len(ranked) == 1 or ranked[0][1] > ranked[1][1])
+        return {"dot": ranked[0][0] if ok else None, "candidates": ranked[:4], "raw": raw,
+                "ms": round((time.perf_counter() - t0) * 1000)}
+
 
 class FastLineReader:
     """PaddleReader-compatible facade (``read`` -> lines with .text/.score/.polygon) so the

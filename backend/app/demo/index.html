@@ -193,6 +193,9 @@ details[open] summary{margin-bottom:4px}
     <button id="scan-go">Gravar el flanc en vídeo</button>
     <button data-shot="sidewall" class="secondary">Fer una foto del flanc</button>
     <div id="sw-out"></div>
+    <p class="tip">DOT: el vídeo sol llegir la mida però no la data. Fes una foto de prop de l'oval amb els 4 números del final del DOT (p. ex. 2125 = setmana 21 de 2025). Cada roda té el seu DOT: no es copia a les altres.</p>
+    <button data-shot="dot" class="secondary">Fer una foto del DOT</button>
+    <div id="dot-out"></div>
   </div>
 
   <div class="stack card">
@@ -316,6 +319,8 @@ function pick(kind, cb){ pending = cb; const inp = kind === "video" ? $("#file-v
 const GUIDES = {
   sidewall: { title: "Foto del flanc", art: () => document.querySelector("#v-tire .illus").outerHTML,
     steps: ["Acosta't al text de la mida: que ocupi mitja foto.", "Que es vegi la mida sencera, de la primera xifra a la lletra de velocitat.", "Mòbil paral·lel al flanc (no de biaix).", "Llum de costat: llanterna del mòbil o llum rasant.", "Pneumàtic desmuntat? Llavors també serveix la roda sencera."] },
+  dot: { title: "Foto del DOT", art: () => document.querySelector("#v-tire .illus").outerHTML,
+    steps: ["Busca la cara del pneumàtic on hi ha «DOT» seguit de lletres i números (només és en una cara).", "Acosta't a l'oval amb els 4 números del final: que ocupi un terç de la foto.", "Mòbil paral·lel al flanc i llum de costat (llanterna).", "Que no quedi tallat ni mogut."] },
   coin: { title: "Foto de la moneda", art: () => document.querySelectorAll("#v-tire .illus")[1].outerHTML,
     steps: ["Fica la moneda d'1 € dins del solc com en una ranura, dreta i tocant el fons.", "Mòbil de cara a la moneda, a 10–15 cm: la goma n'ha de tapar la part de baix.", "La moneda ha d'ocupar un terç de la foto.", "Darrere de la moneda només goma (ni mà ni terra clar).", "No la posis damunt de les barretes de desgast (TWI)."] },
   video: { title: "Vídeo 360°", art: () => VIDEO_SVG,
@@ -377,7 +382,7 @@ async function openHub(){
 // ---------- tire ----------
 function openTire(t){
   tire = t; $("#tire-title").textContent = TIRES[t];
-  $("#sw-out").replaceChildren();
+  $("#sw-out").replaceChildren(); $("#dot-out").replaceChildren();
   const s = summary.tires[t] || {};
   $("#sw-copied").replaceChildren(...(s.copied_from && s.size_ai ? [el("p", { className: "copied",
     textContent: `Dades del flanc copiades de ${TIRES[s.copied_from]}: ${s.size_ai}. No cal tornar-lo a escanejar; només falta la profunditat d'aquesta roda.` })] : []));
@@ -396,6 +401,25 @@ document.querySelector('[data-shot="sidewall"]').onclick = () => guided("sidewal
   try {
     const r = await api("/demo/sidewall", { method: "POST", body: fd });
     await renderSidewall(r, URL.createObjectURL(blob));
+  } catch (e) { out.replaceChildren(el("p", { className: "err", textContent: "Error: " + e.message })); }
+});
+
+document.querySelector('[data-shot="dot"]').onclick = () => guided("dot", async f => {
+  const out = $("#dot-out"); out.replaceChildren(el("p", { className: "spinner", textContent: "Llegint el DOT…" }));
+  const blob = await shrink(f, 2560);
+  const fd = new FormData(); fd.append("session", session); fd.append("tire", tire); fd.append("image", blob, "dot.jpg");
+  try {
+    const r = await api("/demo/dot", { method: "POST", body: fd });
+    const secs = (r.processing_ms / 1000).toFixed(1) + " s";
+    if (r.dot){
+      out.replaceChildren(el("div", { className: "big", textContent: `DOT ${r.dot.date_code}` }),
+        el("p", { textContent: `Setmana ${r.dot.week} de ${r.dot.year} · ${r.dot.age_years} anys · ${secs}` }));
+      const sw = r.analysis?.sidewall;
+      if (sw && (sw.size_text || sw.aspect_ratio)) await renderSidewall({ ...r.analysis, copied_to: [] }, null);
+    } else {
+      const c = (r.candidates || []).map(([d]) => d).join(", ");
+      out.replaceChildren(el("p", { className: "err", textContent: "No s'ha pogut confirmar el DOT" + (c ? ` (dubte entre: ${c})` : "") + ". Torna-ho a provar més a prop i amb llum de costat." }));
+    }
   } catch (e) { out.replaceChildren(el("p", { className: "err", textContent: "Error: " + e.message })); }
 });
 
