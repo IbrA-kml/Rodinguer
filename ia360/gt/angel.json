@@ -1,0 +1,22 @@
+{
+ "matricula": "1543 LBN",
+ "fuente": "PDF Rodi",
+ "danos": [
+  {
+   "zonas": [
+    "paragolpes_delantero_izq"
+   ],
+   "estado": "pendiente",
+   "nota": "Paragolpes del. esquina izq"
+  },
+  {
+   "zonas": [
+    "paragolpes_trasero_dch",
+    "piloto_dch",
+    "porton"
+   ],
+   "estado": "pendiente",
+   "nota": "Zona tras. dcha junto al piloto"
+  }
+ ]
+}

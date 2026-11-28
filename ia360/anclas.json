@@ -1,0 +1,8 @@
+{
+  "_doc": "Instantes (s) en los que la cámara está claramente en una vista. Entre anclas se interpola el ángulo. 'excluir' = tramos de detalle o sin coche. Vistas: frontal, frontal_izq, lateral_izq, trasera_izq, trasera, trasera_dch, lateral_dch, frontal_dch. Izquierda = lado del conductor.",
+  "bea": {"anclas": [[0, "frontal_izq"], [4.5, "frontal"], [7.5, "frontal_dch"], [12, "lateral_dch"], [16, "trasera_dch"], [19, "trasera"], [21, "trasera_izq"], [25, "lateral_izq"]], "excluir": []},
+  "sergi": {"anclas": [[1, "trasera"], [4.5, "trasera_izq"], [8, "lateral_izq"], [12, "frontal_izq"], [18, "frontal"], [21.5, "frontal_dch"], [26.5, "lateral_dch"], [30, "trasera_dch"], [32.5, "trasera"]], "excluir": []},
+  "angel": {"anclas": [[0, "trasera_izq"], [4, "lateral_izq"], [10, "frontal_izq"], [13.5, "frontal"], [17, "frontal_dch"], [21, "lateral_dch"], [25, "trasera_dch"], [30, "trasera"]], "excluir": []},
+  "elisenda": {"anclas": [[1, "frontal_izq"], [10, "lateral_izq"], [17, "trasera_izq"], [22, "trasera"], [25, "trasera_dch"], [30.5, "lateral_dch"], [37, "frontal_dch"], [40.5, "frontal"]], "excluir": [[41.5, 52]]},
+  "jordi": {"anclas": [[5, "lateral_dch"], [17, "frontal_dch"], [28, "frontal"], [36, "frontal_izq"], [50, "lateral_izq"], [60, "trasera_izq"], [64, "trasera"], [74, "trasera_dch"]], "excluir": []}
+}

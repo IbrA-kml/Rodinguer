@@ -1,0 +1,90 @@
+{
+  "danos_cajas": {
+    "A_cardd": {
+      "mAP50": 0.092,
+      "mAP50-95": 0.046,
+      "precision": 0.398,
+      "recall": 0.148
+    },
+    "B_coco": {
+      "mAP50": 0.056,
+      "mAP50-95": 0.02,
+      "precision": 0.332,
+      "recall": 0.091
+    }
+  },
+  "danos_rodi": {
+    "A_cardd": {
+      "recall_danos": "0/9",
+      "fp_por_frame_limpio": 1.33,
+      "fp_en_frames_con_dano": 6
+    },
+    "B_coco": {
+      "recall_danos": "0/9",
+      "fp_por_frame_limpio": 0.33,
+      "fp_en_frames_con_dano": 1
+    }
+  },
+  "piezas": {
+    "A_captiveon": {
+      "box_mAP50": 0.87,
+      "mask_mAP50": 0.872
+    },
+    "B_propio": {
+      "box_mAP50": 0.596,
+      "mask_mAP50": 0.6
+    }
+  },
+  "extremo_a_extremo": {
+    "danos_A_cardd+piezas_A_captiveon": {
+      "con_lado": "TOTAL  precisión=0.08  recall=0.75  F1=0.15  (tp=6 fp=65 fn=2)",
+      "sin_lado": "TOTAL  precisión=0.10  recall=0.88  F1=0.18  (tp=7 fp=64 fn=1)",
+      "detalle": [
+        "bea        ref= 3 pred=23 aciertos= 2  | no encontrados: Paragolpes del. esquina dcha",
+        "elisenda   ref= 5 pred=48 aciertos= 4  | no encontrados: Aleta tras. dcha"
+      ]
+    },
+    "danos_A_cardd+piezas_B_propio": {
+      "con_lado": "TOTAL  precisión=0.04  recall=0.38  F1=0.07  (tp=3 fp=71 fn=5)",
+      "sin_lado": "TOTAL  precisión=0.07  recall=0.62  F1=0.12  (tp=5 fp=69 fn=3)",
+      "detalle": [
+        "bea        ref= 3 pred=21 aciertos= 1  | no encontrados: Paragolpes del. esquina dcha, Puerta tras. izq zona baja",
+        "elisenda   ref= 5 pred=53 aciertos= 2  | no encontrados: Paragolpes tras. esquina dcha, Paragolpes tras. borde inferior dcho, Llanta del. dcha"
+      ]
+    },
+    "danos_B_coco+piezas_A_captiveon": {
+      "con_lado": "TOTAL  precisión=0.00  recall=0.00  F1=0.00  (tp=0 fp=5 fn=8)",
+      "sin_lado": "TOTAL  precisión=0.20  recall=0.12  F1=0.15  (tp=1 fp=4 fn=7)",
+      "detalle": [
+        "bea        ref= 3 pred= 2 aciertos= 0  | no encontrados: Puerta del. izq junto a la aleta, Paragolpes del. esquina dcha, Puerta tras. izq zona baja",
+        "elisenda   ref= 5 pred= 3 aciertos= 0  | no encontrados: Paragolpes tras. esquina dcha, Paragolpes tras. borde inferior dcho, Aleta tras. dcha, Portón, izq del logo, Llanta del. dcha"
+      ]
+    },
+    "danos_B_coco+piezas_B_propio": {
+      "con_lado": "TOTAL  precisión=0.17  recall=0.12  F1=0.14  (tp=1 fp=5 fn=7)",
+      "sin_lado": "TOTAL  precisión=0.33  recall=0.25  F1=0.29  (tp=2 fp=4 fn=6)",
+      "detalle": [
+        "bea        ref= 3 pred= 2 aciertos= 0  | no encontrados: Puerta del. izq junto a la aleta, Paragolpes del. esquina dcha, Puerta tras. izq zona baja",
+        "elisenda   ref= 5 pred= 4 aciertos= 1  | no encontrados: Paragolpes tras. esquina dcha, Paragolpes tras. borde inferior dcho, Aleta tras. dcha, Llanta del. dcha"
+      ]
+    }
+  },
+  "ronda_2_negativos": {
+    "fuente_negativos": "Stanford Cars (GitHub jhpohovey/StanfordCars-Dataset): 700 en train, 298 de su split de test para medir",
+    "falsos_en_coches_sanos": {
+      "A_cardd": "29 % de coches, 0.38 por coche",
+      "A2_negativos": "2 % de coches, 0.02 por coche",
+      "B_coco": "3 %, 0.03 (pero casi no detecta daños reales)"
+    },
+    "falsos_por_frame_limpio_rodi": {
+      "A_cardd": 1.33,
+      "A2_negativos": 0.67
+    },
+    "vuelta_completa_bea_elisenda": {
+      "A_cardd_umbral_0.3": "5/8 zonas, 21 falsos, F1 0.29",
+      "A2_umbral_0.15": "5/8 zonas, 19 falsos, F1 0.31",
+      "A2_umbral_0.3": "1/8 zonas, 9 falsos"
+    },
+    "aviso": "El umbral 0.15 se eligió mirando bea/elisenda: esa cifra es optimista. El control A3 (mismo tiempo extra sin negativos) se interrumpió y no hay resultado."
+  }
+}

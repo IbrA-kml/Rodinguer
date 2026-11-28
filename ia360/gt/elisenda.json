@@ -1,0 +1,42 @@
+{
+ "matricula": "6494 MGP",
+ "fuente": "PDF Rodi",
+ "danos": [
+  {
+   "zonas": [
+    "paragolpes_trasero_dch"
+   ],
+   "estado": "confirmado",
+   "nota": "Paragolpes tras. esquina dcha"
+  },
+  {
+   "zonas": [
+    "paragolpes_trasero_dch",
+    "paragolpes_trasero_centro"
+   ],
+   "estado": "confirmado",
+   "nota": "Paragolpes tras. borde inferior dcho"
+  },
+  {
+   "zonas": [
+    "aleta_trasera_dch"
+   ],
+   "estado": "confirmado",
+   "nota": "Aleta tras. dcha"
+  },
+  {
+   "zonas": [
+    "porton"
+   ],
+   "estado": "pendiente",
+   "nota": "Portón, izq del logo"
+  },
+  {
+   "zonas": [
+    "llanta_delantera_dch"
+   ],
+   "estado": "pendiente",
+   "nota": "Llanta del. dcha"
+  }
+ ]
+}
