@@ -32,10 +32,13 @@ Qualsevol afirmació en aquesta memòria o en respostes d'agents ha de distingir
 
 ### Branques actives
 
+> **REGRA DE BRANQUES (`[DECISIÓ DE L'EQUIP]`):** **`main` ha d'estar SEMPRE neta i MAI ha de contenir configuracions d'agents** (`.agents/`, `.claude/`, `.codex/`, `.cursor/`, `.github/`, `.entire/agent-guide.md`, `AGENTS.md`, `CLAUDE.md`). Totes les configuracions i hooks d'agents viuen a la branca dedicada **`agents`** i cada branca de funcionalitat s'organitza amb la seva pròpia configuració sense embrutar `main`.
+
 | Branca | Autor / Estat | Contingut real verificat |
 |---|---|---|
-| `main` | Unificada (base `IbrA-kml` + Entire + Memòria compartida) | Configuració Entire multi-agent (`.entire/`, `.claude/`, `.codex/`, `.agents/`, `.cursor/`, `.github/`), `RODI_VISION_CONTEXT_ENTIRE_HACKEPS2026.md`, `AGENTS.md`, `CLAUDE.md`, `docs/`, `.gitignore` blindat, `README.md`. |
-| `rodi-neumatics` | `mtorregrosadev` (Marc) — unificada amb `main` | `backend/` — Mòdul complet de Tire AI (M1–M3), FastAPI `/tires/*`, 57 tests `pytest` PASSING, auditoria/splits sense filtracions dels datasets A/C/D, Models A/C/D entrenats i avaluats en `test`, i reconeixedor CRNN propi (`crnn.py`/`synth.py`/`train_crnn.py`) entrenant-se en MPS per Mida/DOT. |
+| `main` | Branca principal **neta** | Codi de producció / docs del projecte (`README.md`, `.gitignore`, `.entire/settings.json`, `.entire/.gitignore`, `RODI_VISION_CONTEXT_ENTIRE_HACKEPS2026.md`, `docs/`). **MAI conté `.agents/`, `.claude/`, `.codex/`, `.cursor/`, `.github/`, `AGENTS.md` ni `CLAUDE.md`.** |
+| `agents` | Branca dedicada a configuració d'agents | Centralitza els hooks, skills i instruccions multi-agent d'Entire (`.agents/`, `.claude/`, `.codex/`, `.cursor/`, `.github/`, `.entire/agent-guide.md`, `AGENTS.md`, `CLAUDE.md`). Qualsevol branca de feina pot importar-ho d'aquí i organitzar-se, però mai s'ha de pujar a `main`. |
+| `rodi-neumatics` | `mtorregrosadev` (Marc) | `backend/` — Mòdul complet de Tire AI (M1–M3), FastAPI `/tires/*`, 57 tests `pytest` PASSING, auditoria/splits sense filtracions dels datasets A/C/D, Models A/C/D entrenats i avaluats en `test`, i reconeixedor CRNN propi (`crnn.py`/`synth.py`/`train_crnn.py`) entrenant-se en MPS per Mida/DOT. |
 | `feat/frontend-ui` | `IbrA-kml` — `[IMPLEMENTAT EN BRANCA NO INTEGRADA]` (base `main@e62d60a`) | `frontend/` — App web completa React 18 + TS + Vite (71 fitxers): dashboard, `InspectionWizard` en 6 passos, `RodiAI`, `Tires`, `Timamfaya` (`features/timamfaya/VehicleViewer.tsx` preparat per al visor 3D), `Reports`/`ReportView` amb exportació PDF (`print.css`), responsive mòbil i capa `repository.ts` desacoblada (dades demo, sense backend/IA real encara). |
 | `feat/auth0-tigerdata` | `jportabellag` — `[IMPLEMENTAT EN BRANCA NO INTEGRADA]` (base `main@e62d60a`) | `auth0/` (RBAC 3 rols + Auth0 for AI Agents CIBA), `database/` (TigerData PostgreSQL + TimescaleDB + Toolkit + RLS, ja alineat amb `backend/app/schemas/tire.py`), `server/` (Express TS API), `web/` (Vite React + Three.js `TireScene3D.tsx`), `mobile/` (Expo React Native). |
 
@@ -128,6 +131,10 @@ Durant l'auditoria s'ha detectat que coexisteixen dues peces complementàries al
 ---
 
 ## 7. Registre de Sessions / Handoff Log (afegir noves entrades a dalt)
+
+- **2026-11-28 15:42 CET — `main` net + branca dedicada `agents` (`mtorregrosadev` + Antigravity):**
+  - `[DECISIÓ DE L'EQUIP]` Creada la branca dedicada `agents` per a tota la configuració d'agents (`.agents/`, `.claude/`, `.codex/`, `.cursor/`, `.github/`, `.entire/agent-guide.md`, `AGENTS.md`, `CLAUDE.md`) i netejat `main` perquè no contingui mai carpetes ni fitxers d'agents. Cada branca de feina organitza els seus propis fitxers d'agents i els exclou abans de fer merge a `main`.
+  - Actualitzades i sincronitzades les memòries durables d'Entire (`constraints.git.cleanmain`, `workflow.git.agentsbranch`, `project.status.branches`).
 
 - **2026-11-28 15:30 CET — Entire Brain + Entire Memories (núvol) + avaluació Models C/D + inventari `feat/frontend-ui` (`mtorregrosadev` + Antigravity):**
   - Instal·lats plugins oficials `entire-brain` (v0.5.1) i `entire-graph` (v0.6.0), configurat `entire brain setup` + `entire brain connect` contra `gh/ibra-kml/rodi-view-eps` i sincronitzades memòries durables curades a **Entire Memories** (visibles per a tot l'equip a la web d'Entire).

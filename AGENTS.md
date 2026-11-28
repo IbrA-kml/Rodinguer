@@ -24,6 +24,7 @@ Llegeix aquests fitxers en aquest ordre exacte i **inspecciona el repositori rea
 
 ## 3. Flux amb Entire i Git
 
+- **Regla de `main` net + branca `agents`:** **`main` MAI ha de contenir configuracions ni carpetes d'agents** (`.agents/`, `.claude/`, `.codex/`, `.cursor/`, `.github/`, `.entire/agent-guide.md`, `AGENTS.md`, `CLAUDE.md`). Tota la configuració multi-agent viu a la branca dedicada **`agents`** i cada branca de funcionalitat s'organitza amb la seva pròpia configuració; abans de fer merge/PR a `main`, exclou sempre aquests fitxers d'agents.
 - **Treball principal a GitHub:** `origin` apunta a `https://github.com/IbrA-kml/rodi-view-eps.git`. Cada push a GitHub se sincronitza automàticament amb el mirror d'Entire (`/gh/IbrA-kml/rodi-view-eps`).
 - **Ús d'Entire CLI:** consulta sempre `entire agent-help` per a flags reals de la versió instal·lada. Comandes de lectura segures: `entire status`, `entire checkpoint list`, `entire search`, `entire recap`, `entire trail list`. No executis `entire login`/`enable`/`disable` sense petició explícita de l'usuari.
 - **Actualitza la memòria compartida:** quan completis una fita, canviïs un contracte o obtinguis resultats reals de tests/avaluació, afegeix una entrada concisa al **Registre de Sessions / Handoff Log** de [`docs/SHARED_MEMORY.md`](./docs/SHARED_MEMORY.md).

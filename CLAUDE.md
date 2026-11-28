@@ -12,6 +12,7 @@ Abans d'editar cap fitxer o proposar arquitectura, llegeix en aquest ordre:
 - **No assumeixis res implementat ni entrenat:** inspecciona el repo real i distingeix sempre `[IMPLEMENTAT/PROVAT]`, `[EN ENTRENAMENT]`, `[IMPLEMENTAT EN BRANCA NO INTEGRADA]` i `[NO IMPLEMENTAT]`.
 - **Zero invencions:** si falta evidència, retorna `null` + `requires_review: true`. MAI converteixis intervals de profunditat (`3-4 mm`) en `inner_mm`/`center_mm`/`outer_mm`.
 - **Privacitat de Rodi:** MAI pugis dades privades de Rodi (`backend/data/private/`, `backend/data/rodi/`, `videos-360/`, matrícules, PDFs de mostra) a Git ni a APIs externes sense autorització.
+- **Regla de `main` net + branca `agents`:** **`main` MAI ha de contenir `.agents/`, `.claude/`, `.codex/`, `.cursor/`, `.github/`, `.entire/agent-guide.md`, `AGENTS.md` ni `CLAUDE.md`.** Tot el setup d'agents viu a la branca **`agents`** i a cada branca de feina (mai pujar-lo a `main`).
 - **Entire:** aquest repo té Entire habilitat (`.entire/settings.json` + `.claude/settings.json` + skills `.claude/skills/entire/`). Consulta `entire agent-help` per inspeccionar checkpoints/sessions; cada push a GitHub se sincronitza amb `/gh/IbrA-kml/rodi-view-eps`.
 - **Protecció d'entrenaments actius:** comprova `pgrep -fl "train_|queue.sh"` abans de fer `git checkout` o modificar fitxers a `backend/`.
 - **Handoff obligatori:** en acabar una fita o mesurar mètriques reals, actualitza la Secció 7 de [`docs/SHARED_MEMORY.md`](./docs/SHARED_MEMORY.md).
