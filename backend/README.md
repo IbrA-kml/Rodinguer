@@ -13,8 +13,9 @@ ai/tires/
   tread_depth/         Model D: classificador d'intervals (experimental) + triangulació làser
   evaluation/          mètriques (flanc, intervals, MAE en mm — separades)
   pipeline.py          foto -> regions -> preprocés -> OCR -> parser -> JSON
-app/                   FastAPI (/tires/parse, /tires/sidewall, /tires/tread/manual)
-scripts/               prepare / train_* / evaluate / predict
+app/                   FastAPI (/tires/parse, /tires/sidewall, /tires/sidewall/correct, /tires/tread/manual)
+  reports/             generador d'informe PDF d'una pàgina per al client (ReportLab)
+scripts/               prepare / train_* / evaluate / predict / grade_cli
 configs/               hiperparàmetres de cada model
 docs/level3_data_plan.md   dades necessàries per al Nivell 3
 ```
@@ -81,9 +82,40 @@ python scripts/predict_tire.py data/rodi/*.jpg --out-dir data/predictions --vis
 uvicorn app.main:app --reload
 curl -F image=@foto.jpg -F tire_id=front_left localhost:8000/tires/sidewall
 curl -F text="225/45ZR17 94W XL" localhost:8000/tires/parse
+# Pla B (correcció manual del flanc): retorna TireAnalysis amb sidewall.source="manual"
+# (i HTTP 422 amb els warnings del parser si el text no conté cap mida vàlida)
+curl -X POST localhost:8000/tires/sidewall/correct \
+  -H "Content-Type: application/json" \
+  -d '{"text":"205/55 R16 91V","brand":"Michelin","model":"Primacy 4","dot":"2423","tire_id":"front_left"}'
 ```
 
+També accepta opcionalment `"original": <TireAnalysis>` per conservar `tread_depth`, `tire_id`, `regions` i `model_versions` previs i recalcular honestament `requires_review` i `review_reasons`.
+
 Tots els camps poden ser `null`; `requires_review` + `review_reasons` diuen per què.
+
+## CLI offline de correcció i informe PDF
+
+`scripts/grade_cli.py` funciona 100% offline (sense xarxa, Auth0 ni BD) i en CPU per defecte (sense usar MPS/GPU). Es pot executar des de `backend/` o des de l'arrel del repositori:
+
+```bash
+# 1) Lectura de flanc (si falten pesos de models no falla: deixa avís a models_status/warnings i continua)
+.venv/bin/python scripts/grade_cli.py sidewall foto1.jpg foto2.jpg --out sidewall.json
+
+# 2) Registre de profunditat del dibuix (manual_gauge amb valors, not_measured sense valors)
+.venv/bin/python scripts/grade_cli.py tread --inner 5.2 --center 5.4 --outer 5.0 --out tread.json
+.venv/bin/python scripts/grade_cli.py tread
+
+# 3) Informe PDF d'una sola pàgina per al client (fins a 4 pneumàtics)
+.venv/bin/python scripts/grade_cli.py report analyses.json --out informe.pdf --vehicle "Toyota Corolla"
+```
+
+`grade_cli.py report` accepta com a entrada JSON:
+- un objecte per posicions (`{"front_left": ..., "front_right": ..., "rear_left": ..., "rear_right": ...}`),
+- un objecte d'inspecció amb clau `"tires"`,
+- la sortida directa de `grade_cli.py sidewall` (`{"command": "sidewall", "results": [...]}`),
+- o una llista de fins a 4 `TireAnalysis`.
+
+També es pot generar programàticament des de Python amb `app.reports.generate_tire_report_pdf(analyses, output_path="informe.pdf")`. Les recomanacions distingeixen el mínim legal (`< 1,6 mm`: substitució urgent) del llindar preventiu (`1,6–2,9 mm`: canvi preventiu; `>= 3,0 mm`: estat correcte) només quan hi ha lectura real en mm (`manual_gauge`, `calibrated_geometry` o `coin_reference`); si és `null` o `not_measured`, indica explícitament que la profunditat està pendent de verificació amb profundímetre.
 
 ## Avaluació
 
