@@ -100,6 +100,7 @@ def main():
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--out", type=Path, default=DEFAULT_WEIGHTS)
     ap.add_argument("--preview", type=int, default=0)
+    ap.add_argument("--init", type=Path, help="start from these weights (fine-tuning)")
     args = ap.parse_args()
 
     if args.preview:
@@ -123,7 +124,11 @@ def main():
     rng, fonts = random.Random(123), available_fonts()
     synth_val = [(render(t, rng, fonts), normalize_label(t)) for t in (random_text(rng) for _ in range(500))]
 
-    model = CRNN().to(args.device)
+    model = CRNN()
+    if args.init:
+        model.load_state_dict(torch.load(args.init, map_location="cpu"))
+        print(f"init from {args.init}")
+    model = model.to(args.device)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=args.steps)
     ctc = torch.nn.CTCLoss(blank=0, zero_infinity=True)
@@ -143,7 +148,7 @@ def main():
             sv = evaluate(model, synth_val, args.device)
             rv = evaluate(model, val_real, args.device)
             key = rv["exact_match"] if rv else sv["exact_match"]
-            history.append({"step": step, "loss": float(loss), "synth_val": sv["exact_match"],
+            history.append({"step": step, "loss": float(loss.detach()), "synth_val": sv["exact_match"],
                             "real_val": rv["exact_match"] if rv else None})
             print(f"step {step} loss {loss.item():.3f} synth_val {sv['exact_match']:.3f} "
                   f"real_val {rv['exact_match'] if rv else '-'} ({time.time() - t0:.0f}s)", flush=True)
@@ -153,7 +158,7 @@ def main():
             break
     args.out.parent.mkdir(parents=True, exist_ok=True)
     torch.save(best, args.out)
-    meta = {"steps": args.steps, "train_real": len(train_real), "val_real": len(val_real),
+    meta = {"steps": args.steps, "init": str(args.init) if args.init else None, "train_real": len(train_real), "val_real": len(val_real),
             "best_val_exact_match": best_key, "selected_on": "real_val" if val_real else "synth_val",
             "history": history}
     args.out.with_suffix(".json").write_text(json.dumps(meta, indent=2))

@@ -4,6 +4,7 @@
 detector       mAP/precision/recall of Model A on the held-out test split.
 segmentation   mask mAP of Model C on its test split.
 interval       Model D classification metrics on test crops (NOT mm).
+crnn           Size/DOT strip recognizer on transcribed real strips (exact + size fields).
 gt-template    Create a CSV to transcribe ground truth for sidewall photos.
 sidewall       End-to-end reading accuracy vs a ground-truth CSV.
 depth          Depth MAE / within 0.5 mm / within 1 mm vs gauge readings CSV.
@@ -79,6 +80,38 @@ def cmd_interval(a):
     _save("tread_depth_interval", interval_metrics(y_true, y_pred))
 
 
+def cmd_crnn(a):
+    """Size/DOT strip recognition on transcribed real strips of one split."""
+    import cv2
+    from ai.tires.ocr_reader.crnn import CRNNReader, normalize_label
+    from ai.tires.parser.tire_code import parse_tire_text
+    reader = CRNNReader(a.weights)
+    tsv = Path(a.tsv)
+    rows = [r for r in csv.DictReader(open(tsv), delimiter="\t")
+            if r["split"] == a.split and r["label"] in ("Size", "DOT") and r["transcription"].strip()]
+    exact = size_ok = size_n = 0
+    details = []
+    for r in rows:
+        img = cv2.imread(str(tsv.parent / r["crop"]))
+        best = max((reader.recognize_line(v) for v in (img, cv2.rotate(img, cv2.ROTATE_180))),
+                   key=lambda l: l.score)
+        gt = normalize_label(r["transcription"])
+        ok = best.text.replace(" ", "") == gt.replace(" ", "")
+        exact += ok
+        if r["label"] == "Size":
+            g, p = parse_tire_text(gt), parse_tire_text(best.text)
+            size_n += 1
+            size_ok += int(p.has_size and (p.width_mm, p.aspect_ratio, p.rim_inches) ==
+                           (g.width_mm, g.aspect_ratio, g.rim_inches))
+        details.append({"crop": r["crop"], "gt": gt, "pred": best.text, "score": round(best.score, 3)})
+    _save(f"crnn_{a.split}", {
+        "weights": a.weights, "split": a.split, "n": len(rows),
+        "exact_match": exact / len(rows) if rows else None,
+        "size_width_aspect_rim_accuracy": size_ok / size_n if size_n else None,
+        "note": "transcriptions with source=claude_visual were read from the strips by Claude; verify",
+        "details": details})
+
+
 def cmd_gt_template(a):
     imgs = sorted(p for p in Path(a.images).iterdir() if p.suffix.lower() in {".jpg", ".jpeg", ".png"})
     with open(a.out, "w", newline="") as f:
@@ -133,6 +166,9 @@ p = sub.add_parser("segmentation"); p.add_argument("--weights", default=str(ROOT
 p.add_argument("--split", default="test"); p.set_defaults(fn=cmd_segmentation)
 p = sub.add_parser("interval"); p.add_argument("--weights", default=str(ROOT / "models/tread_depth_interval.pt"))
 p.add_argument("--split", default="test"); p.add_argument("--min-conf", type=float, default=0.0); p.set_defaults(fn=cmd_interval)
+p = sub.add_parser("crnn"); p.add_argument("--weights", default=str(ROOT / "models/sidewall_crnn.pt"))
+p.add_argument("--tsv", default=str(ROOT / "data/ocr_labels/labels_todo.tsv")); p.add_argument("--split", default="test")
+p.set_defaults(fn=cmd_crnn)
 p = sub.add_parser("gt-template"); p.add_argument("--images", required=True); p.add_argument("--out", required=True)
 p.set_defaults(fn=cmd_gt_template)
 p = sub.add_parser("sidewall"); p.add_argument("--gt", required=True)
