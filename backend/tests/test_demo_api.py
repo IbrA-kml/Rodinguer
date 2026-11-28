@@ -243,3 +243,55 @@ def test_view_angle_follows_the_phone_around_the_wheel(client):
     c, _ = client
     r = c.post("/demo/scan/angle", files={"image": ("a.jpg", cv2.imencode(".jpg", frame(-300, 0))[1].tobytes(), "image/jpeg")})
     assert abs(r.json()["angle"] - 90) < 15
+
+
+def _tire_clip(path, n=30, fps=10):
+    """A small clip: frames alternate sharp text and a blurred copy."""
+    import numpy as np
+    w = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps, (320, 180))
+    for i in range(n):
+        img = np.full((180, 320, 3), 60, np.uint8)
+        cv2.putText(img, "205/55R16", (20, 100), cv2.FONT_HERSHEY_SIMPLEX, 1.4, (220, 220, 220), 3)
+        w.write(img if i % 3 == 1 else cv2.GaussianBlur(img, (21, 21), 0))
+    w.release()
+    return path
+
+
+def test_pick_frames_takes_the_sharpest_of_each_window(tmp_path):
+    from app.api.demo import pick_frames
+    idx = pick_frames(_tire_clip(tmp_path / "c.mp4"), per_s=3, max_frames=90)   # 10 fps -> windows of 3
+    assert idx and all(i % 3 == 1 for i in idx)
+    assert len(pick_frames(tmp_path / "c.mp4", per_s=10, max_frames=4)) == 4
+
+
+def test_deferred_scan_upload_analyses_and_copies(client, monkeypatch, tmp_path):
+    import time
+    _script(monkeypatch, [["GOODYEAR 205/55R16 94W"], ["205/55 R16 94W", "DOT XK3R 2719"], ["GOODYEAR", "DOT XK3R 2719"]])
+    c, root = client
+    sid = c.post("/demo/session").json()["session"]
+    clip = _tire_clip(tmp_path / "v.mp4")
+    j = c.post("/demo/scan/upload", data={"session": sid, "tire": "front_left"},
+               files={"video": ("flanc.mp4", clip.read_bytes(), "video/mp4")}).json()
+    assert j["status"] == "queued"
+    for _ in range(100):
+        j = c.get(f"/demo/scan/job/{sid}/front_left").json()
+        if j["status"] in ("done", "error"):
+            break
+        time.sleep(0.05)
+    assert j["status"] == "done", j
+    r = j["result"]
+    assert r["saved"] and r["sidewall"]["size_text"].replace(" ", "") == "205/55R1694W"
+    assert r["sidewall"]["brand"] == "Goodyear" and r["sidewall"]["dot"]["week"] == 27
+    assert sorted(r["copied_to"]) == ["front_right", "rear_left", "rear_right"]
+    img = c.get(f"/demo/scan/image/{sid}/front_left/{r['capture']}")
+    assert img.status_code == 200 and img.content[:2] == b"\xff\xd8"
+    assert c.get(f"/demo/scan/image/{sid}/front_left/..%2Fanalysis.json").status_code in (404, 422)
+    assert c.get(f"/demo/session/{sid}").json()["tires"]["rear_right"]["copied_from"] == "front_left"
+
+
+def test_deferred_scan_unreadable_video(client):
+    c, _ = client
+    sid = c.post("/demo/session").json()["session"]
+    j = c.post("/demo/scan/upload", data={"session": sid, "tire": "front_left"},
+               files={"video": ("x.mp4", b"not a video", "video/mp4")}).json()
+    assert j["status"] == "error" and c.get(f"/demo/scan/job/{sid}/front_left").json()["status"] == "error"
