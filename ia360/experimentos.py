@@ -50,11 +50,12 @@ def clave_inf(imgsz, ventana):
 def cmd_cache(a):
     from rodi_damage.pipeline import Modelos, detectar
     m = R / "modelos"
-    modelos = Modelos(str(m / "vistas.pt"), str(m / "piezas.pt"), str(m / "danos.pt"))
-    for imgsz, ventana in INFERENCIA:
+    modelos = Modelos(str(m / "vistas.pt"), str(m / "piezas.pt"), a.danos or str(m / "danos.pt"))
+    inferencia = [tuple(float(x) if "." in x else int(x) for x in a.inferencia.split(":"))] if a.inferencia else INFERENCIA
+    for imgsz, ventana in inferencia:
         d = Path(a.cache) / clave_inf(imgsz, ventana)
         d.mkdir(parents=True, exist_ok=True)
-        for v in VIDEOS:
+        for v in (a.solo or VIDEOS):
             f = d / f"{v}.json"
             if f.exists():
                 continue
@@ -116,16 +117,17 @@ def medir(fs, gt, videos, mostrar=0.0):
 
 def rejilla():
     """Combinaciones de postproceso. Cada palanca tiene su valor de la demo original incluido."""
-    for conf, umbral, (mf, salvo), uab, ugr, uopt, juntas, brillo in itertools.product(
+    for conf, umbral, (mf, salvo), uab, ugr, uopt, juntas, brillo, coh in itertools.product(
             [0.05, 0.1, 0.15], [0.15, 0.2, 0.25, 0.3, 0.4], [(1, 1.0), (2, 0.4), (2, 0.6), (3, 0.6)],
-            [None, 0.1], [None, 0.3, 0.5], [0.7, 0.9, 1.01], list(JUNTAS), [1.0, 0.3, 0.15]):
+            [None, 0.1], [None, 0.3, 0.5], [0.7, 0.9, 1.01], list(JUNTAS), [1.0, 0.3, 0.15], [False, True]):
         uc = {"optica_deteriorada": uopt, "cristal_roto": uopt}
         if uab is not None:
             uc["abolladura"] = uab
         if ugr is not None:
             uc["grieta"] = ugr
         yield {"conf": conf, "umbral_final": umbral, "min_frames": mf, "min_frames_salvo": salvo,
-               "umbral_clase": uc, "juntas_nombre": juntas, "max_brillo": brillo}
+               "umbral_clase": uc, "juntas_nombre": juntas, "max_brillo": brillo,
+               "zona_coherente": coh}
 
 
 def ajustes_de(p, imgsz, ventana):
@@ -194,7 +196,7 @@ def cmd_barrido(a):
 
     def cambios(f):
         d = {"imgsz": 512, "ventana": 0.5, "conf": 0.15, "umbral_final": 0.15, "min_frames": 1,
-             "juntas_nombre": "demo", "max_brillo": 1.0}
+             "juntas_nombre": "demo", "max_brillo": 1.0, "zona_coherente": False}
         n = sum(f[k] != v for k, v in d.items())
         return n + (f["umbral_clase"] != {"optica_deteriorada": 0.7, "cristal_roto": 0.7})
 
@@ -207,7 +209,7 @@ def cmd_barrido(a):
     def busca(**cond):
         base = {"imgsz": 512, "ventana": 0.5, "conf": 0.15, "umbral_final": 0.15, "min_frames": 1,
                 "min_frames_salvo": 1.0, "juntas_nombre": "demo", "max_brillo": 1.0,
-                "umbral_clase": {"optica_deteriorada": 0.7, "cristal_roto": 0.7}}
+                "zona_coherente": False, "umbral_clase": {"optica_deteriorada": 0.7, "cristal_roto": 0.7}}
         base.update(cond)
         for f in filas:
             if all(f[k] == v for k, v in base.items()):
@@ -215,26 +217,32 @@ def cmd_barrido(a):
                         "limpios": agregado(f, LIMPIOS)}
         return None
 
-    palancas = {
-        "demo (referencia, juntas antes de una_por_zona)": busca(),
-        "umbral_final 0.25": busca(umbral_final=0.25),
-        "umbral_final 0.3": busca(umbral_final=0.3),
-        "umbral_final 0.4": busca(umbral_final=0.4),
-        ">=2 fotogramas salvo conf>=0.4": busca(min_frames=2, min_frames_salvo=0.4),
-        ">=2 fotogramas salvo conf>=0.6": busca(min_frames=2, min_frames_salvo=0.6),
-        "juntas ampliadas": busca(juntas_nombre="ampliada"),
-        "sin filtro de juntas": busca(juntas_nombre="ninguna"),
-        "reflejos: max_brillo 0.3": busca(max_brillo=0.3),
-        "reflejos: max_brillo 0.15": busca(max_brillo=0.15),
-        "abolladura umbral 0.1": busca(umbral_clase={"optica_deteriorada": 0.7, "cristal_roto": 0.7, "abolladura": 0.1}),
-        "grieta umbral 0.3": busca(umbral_clase={"optica_deteriorada": 0.7, "cristal_roto": 0.7, "grieta": 0.3}),
-        "óptica/cristal umbral 0.9": busca(umbral_clase={"optica_deteriorada": 0.9, "cristal_roto": 0.9}),
-        "conf por fotograma 0.1": busca(conf=0.1),
-        "imgsz 768": busca(imgsz=768),
-        "imgsz 1024": busca(imgsz=1024),
-        "ventana 0.25 s": busca(ventana=0.25),
-        "imgsz 768 + ventana 0.25 s": busca(imgsz=768, ventana=0.25),
-    }
+    def ablacion(**b):
+        uc = {"optica_deteriorada": 0.7, "cristal_roto": 0.7}
+        return {
+            "referencia": busca(**b),
+            "umbral_final 0.25": busca(**b, umbral_final=0.25),
+            "umbral_final 0.3": busca(**b, umbral_final=0.3),
+            "umbral_final 0.4": busca(**b, umbral_final=0.4),
+            ">=2 fotogramas salvo conf>=0.4": busca(**b, min_frames=2, min_frames_salvo=0.4),
+            ">=2 fotogramas salvo conf>=0.6": busca(**b, min_frames=2, min_frames_salvo=0.6),
+            ">=3 fotogramas salvo conf>=0.6": busca(**b, min_frames=3, min_frames_salvo=0.6),
+            "juntas ampliadas": busca(**b, juntas_nombre="ampliada"),
+            "sin filtro de juntas": busca(**b, juntas_nombre="ninguna"),
+            "reflejos: max_brillo 0.3": busca(**b, max_brillo=0.3),
+            "reflejos: max_brillo 0.15": busca(**b, max_brillo=0.15),
+            "abolladura umbral 0.1": busca(**b, umbral_clase={**uc, "abolladura": 0.1}),
+            "grieta umbral 0.3": busca(**b, umbral_clase={**uc, "grieta": 0.3}),
+            "óptica/cristal umbral 0.9": busca(**b, umbral_clase={"optica_deteriorada": 0.9, "cristal_roto": 0.9}),
+            "conf por fotograma 0.1": busca(**b, conf=0.1),
+            "zona coherente con la vista": busca(**b, zona_coherente=True),
+        }
+
+    palancas = {"sobre la demo (512, 0.5 s)": {**ablacion(), "imgsz 768": busca(imgsz=768),
+                                                "imgsz 1024": busca(imgsz=1024), "ventana 0.25 s": busca(ventana=0.25),
+                                                "imgsz 768 + ventana 0.25 s": busca(imgsz=768, ventana=0.25),
+                                                "imgsz 1024 + ventana 0.25 s": busca(imgsz=1024, ventana=0.25)},
+                "sobre 768 + 0.25 s": ablacion(imgsz=768, ventana=0.25)}
 
     # 5) Dejando un vídeo fuera
     lovo = {}
@@ -248,7 +256,31 @@ def cmd_barrido(a):
         tot = [tot[0] + g["tp"], tot[1] + g["fp"], tot[2] + g["fn"]]
     p, r, f1 = prf(*tot)
     lovo["_total"] = {"tp": tot[0], "fp": tot[1], "fn": tot[2], "p": round(p, 3), "r": round(r, 3), "f1": round(f1, 3)}
-    # baseline medido igual, por vídeo, para comparar con LOVO
+    # 6) LOVO por familias pequeñas (menos opciones = menos sobreajuste al elegir)
+    demo_post = {"conf": 0.15, "umbral_final": 0.15, "min_frames": 1, "juntas_nombre": "demo", "max_brillo": 1.0,
+                 "zona_coherente": False, "umbral_clase": {"optica_deteriorada": 0.7, "cristal_roto": 0.7}}
+    familias = {
+        "solo inferencia (imgsz x ventana, 6)": lambda f: all(f[k] == v for k, v in demo_post.items()),
+        "inferencia + coherencia + óptica 0.9 + conf (72)": lambda f: (
+            f["umbral_final"] == 0.15 and f["min_frames"] == 1 and f["juntas_nombre"] == "demo" and f["max_brillo"] == 1.0
+            and f["umbral_clase"] in ({"optica_deteriorada": 0.7, "cristal_roto": 0.7}, {"optica_deteriorada": 0.9, "cristal_roto": 0.9})),
+        "rejilla completa": lambda f: True,
+    }
+    lovo_fam = {}
+    for nombre, cond in familias.items():
+        sub = [f for f in filas if cond(f)]
+        tot = [0, 0, 0]
+        elegidos = {}
+        for v in VIDEOS:
+            resto = [x for x in VIDEOS if x != v]
+            mejor = max(sub, key=lambda f: puntuacion(f, resto))
+            g = agregado(mejor, [v])
+            tot = [tot[0] + g["tp"], tot[1] + g["fp"], tot[2] + g["fn"]]
+            elegidos[v] = {"fuera": g, "ajustes": {k: mejor[k] for k in mejor if k != "por_video"}}
+        p, r, f1 = prf(*tot)
+        lovo_fam[nombre] = {"n": len(sub), "tp": tot[0], "fp": tot[1], "fn": tot[2], "p": round(p, 3), "r": round(r, 3),
+                            "f1": round(f1, 3), "por_video": elegidos}
+    informe["lovo_familias"] = lovo_fam
     informe.update({"ranking_ajustado_sobre_5": ranking, "palancas": palancas, "lovo": lovo,
                     "n_configuraciones": len(filas)})
     (sal / "barrido.json").write_text(json.dumps(informe, ensure_ascii=False, indent=1))
@@ -262,11 +294,13 @@ def cmd_final(a):
     p = json.loads(a.ajustes)
     imgsz, ventana = p.pop("imgsz"), p.pop("ventana")
     d = Path(a.cache) / clave_inf(imgsz, ventana)
-    cache = {v: json.loads((d / f"{v}.json").read_text()) for v in VIDEOS}
+    vids = a.solo or VIDEOS
+    cache = {v: json.loads((d / f"{v}.json").read_text()) for v in vids}
     aj = ajustes_de(p, imgsz, ventana)
     fs = fichas(cache, aj)
-    out = {"ajustes": asdict(aj), "todos": medir(fs, gt, VIDEOS), "limpios": medir(fs, gt, LIMPIOS),
-           "mostrados_>=0.5": medir(fs, gt, VIDEOS, mostrar=0.5)}
+    limpios = [v for v in LIMPIOS if v in vids]
+    out = {"ajustes": asdict(aj), "todos": medir(fs, gt, vids), "limpios": medir(fs, gt, limpios),
+           "mostrados_>=0.5": medir(fs, gt, vids, mostrar=0.5)}
     Path(a.salida).mkdir(parents=True, exist_ok=True)
     (Path(a.salida) / f"{a.nombre}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1))
     (Path(a.salida) / f"{a.nombre}_fichas.json").write_text(json.dumps(fs, ensure_ascii=False, indent=1))
@@ -280,6 +314,9 @@ def main():
     c = sub.add_parser("cache")
     c.add_argument("--videos", required=True)
     c.add_argument("--cache", required=True)
+    c.add_argument("--danos", help="pesos de daños alternativos (p. ej. danos_v2_bea.pt)")
+    c.add_argument("--solo", nargs="*", help="solo estos vídeos (p. ej. el que se dejó fuera al entrenar)")
+    c.add_argument("--inferencia", help="imgsz:ventana, p. ej. 768:0.25")
     b = sub.add_parser("barrido")
     b.add_argument("--cache", required=True)
     b.add_argument("--salida", default=str(R / "comparativa" / "millores"))
@@ -287,6 +324,7 @@ def main():
     f.add_argument("--cache", required=True)
     f.add_argument("--ajustes", required=True)
     f.add_argument("--nombre", required=True)
+    f.add_argument("--solo", nargs="*", help="evaluar solo estos vídeos")
     f.add_argument("--salida", default=str(R / "comparativa" / "millores"))
     a = ap.parse_args()
     {"cache": cmd_cache, "barrido": cmd_barrido, "final": cmd_final}[a.cmd](a)
