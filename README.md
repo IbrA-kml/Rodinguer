@@ -44,10 +44,14 @@ entire brain memories sync
 
 *(Assegura't d'estar autenticat amb `entire login` perquè `entire brain connect` i `entire brain memories sync` comparteixin les memòries amb tot l'equip a Entire Memories.)*
 
-## Branques i estat actual
+## Branques i política de `main` net
 
-- **`main`**: configuració Entire multi-agent, memòria compartida, contractes i `.gitignore` blindat.
-- **`rodi-neumatics`**: `backend/` Python + FastAPI + Tire AI (M1–M3, 57 tests `pytest` verificant parser/pipeline/datasets/làser sintètic i entrenament local en MPS).
+> **`main` es manté sempre net:** MAI conté carpetes ni configuracions d'agents (`.agents/`, `.claude/`, `.codex/`, `.cursor/`, `.github/`, `.entire/agent-guide.md`, `AGENTS.md`, `CLAUDE.md`). Totes aquestes configuracions viuen a la branca dedicada **`agents`**, i cada branca de feina s'organitza amb la seva configuració d'agents sense embrutar `main`.
+
+- **`main`**: branca principal neta (README, `.gitignore`, `.entire/settings.json`, context mestre i `docs/`).
+- **`agents`**: configuracions, hooks i skills multi-agent d'Entire (Claude Code, Codex, Antigravity, Cursor, Copilot CLI) + `AGENTS.md` / `CLAUDE.md`.
+- **`rodi-neumatics`**: `backend/` Python + FastAPI + Tire AI (M1–M3, 57 tests `pytest`, Models A/C/D avaluats i CRNN Size/DOT).
+- **`feat/frontend-ui`**: `frontend/` React 18 + TS + Vite (wizard 6 passos, Timamfaya placeholder, informes PDF, dades demo).
 - **`feat/auth0-tigerdata`**: `auth0/` (RBAC + AI Agents CIBA), `database/` (TigerData / TimescaleDB + RLS), `server/` (Express TS), `web/` (Vite React + Three.js), `mobile/` (Expo RN).
 
 Consulteu [`docs/SHARED_MEMORY.md`](./docs/SHARED_MEMORY.md) per veure exactament què està implementat, què està en entrenament i què falta integrar.
