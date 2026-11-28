@@ -241,7 +241,8 @@ details[open] summary{margin-bottom:4px}
   <h2>Vídeo 360° del vehicle</h2>
   <div class="stack card">
     <p class="tip">Comença pel davant i fes la volta sencera al cotxe caminant a poc a poc, a uns 1,5 m. Mòbil vertical, 40–60 s, sense zoom. Millor amb resolució 1080p (no 4K) perquè pugi ràpid.</p>
-    <button data-shot="video">Gravar o triar vídeo</button>
+    <button data-shot="video">Gravar vídeo 360°</button>
+    <button id="vid-gallery" class="secondary">Pujar un vídeo de la galeria</button>
     <progress id="vid-prog" max="1" value="0" hidden></progress>
     <div id="vid-out"></div>
     <div id="dmg-out"></div>
@@ -274,6 +275,7 @@ details[open] summary{margin-bottom:4px}
 
 <input id="file-img" type="file" accept="image/*" capture="environment" hidden>
 <input id="file-vid" type="file" accept="video/*" capture="environment" hidden>
+<input id="file-vid-gallery" type="file" accept="video/*" hidden>
 </main>
 
 <script>
@@ -643,7 +645,12 @@ $("#save-truth").onclick = async () => {
 };
 
 // ---------- video ----------
-document.querySelector('[data-shot="video"]').onclick = () => guided("video", f => {
+document.querySelector('[data-shot="video"]').onclick = () => guided("video", f => uploadVideo(f));
+// gallery: no capture attribute, so the phone offers the photo library / files
+$("#vid-gallery").onclick = () => { const inp = $("#file-vid-gallery"); inp.value = ""; inp.click(); };
+$("#file-vid-gallery").addEventListener("change", e => { const f = e.target.files[0]; if (f) uploadVideo(f); });
+
+function uploadVideo(f){
   const prog = $("#vid-prog"), out = $("#vid-out"); prog.hidden = false; prog.value = 0;
   out.replaceChildren(el("p", { className: "spinner", textContent: "Pujant " + (f.size / 1e6).toFixed(0) + " MB…" }));
   const fd = new FormData(); fd.append("session", session); fd.append("video", f, f.name || "video.mp4");
@@ -660,7 +667,7 @@ document.querySelector('[data-shot="video"]').onclick = () => guided("video", f 
   };
   x.onerror = () => { prog.hidden = true; out.replaceChildren(el("p", { className: "err", textContent: "Error de xarxa pujant el vídeo." })); };
   x.send(fd);
-});
+}
 
 // ---------- 360 damage results ----------
 const SIDE = { izq: "esquerra", dch: "dreta" };
