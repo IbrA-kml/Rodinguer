@@ -130,7 +130,40 @@ Durant l'auditoria s'ha detectat que coexisteixen dues peces complementàries al
 
 ---
 
+## 8. On és tot al Mac Mini (demo i proves de camp) — per depurar
+
+Accés (cal ser a la xarxa Tailscale del Marc i tenir la clau SSH autoritzada al Mac):
+
+```bash
+ssh mtorregrosadev@100.110.184.126          # o mtorregrosadev@mac-mini-de-marc amb MagicDNS
+cd ~/rodi/rodi-view-eps                     # clon del repo, branca `demo`
+```
+
+| Què | On (al Mac) |
+|---|---|
+| Codi de la demo | `backend/app/api/demo.py` (API) i `backend/app/demo/index.html` (pàgina) |
+| Captures de les proves | `backend/data/rodi/captures/<sessió>/` (gitignored, MAI a git). El codi de sessió és el que surt a dalt a la dreta de la demo (els 6 últims caràcters) |
+| Per roda | `<sessió>/<front_left…rear_right>/`: `sidewall_*.jpg` + `analysis.json` (resultat IA del flanc), `coin_<zona>_*.jpg` + `coin_<zona>.json` (moneda), `truth.json` (mida real + profundímetre escrits per l'operari) |
+| Escaneig de flanc en vídeo (Jordi) | dins la mateixa sessió; vegeu `demo.py` (`/demo/scan/*`) |
+| Vídeos 360° | `<sessió>/video360_*.mp4|mov` + `video360_*.json` (metadades i estat de l'anàlisi) |
+| Resultat IA de danys | `<sessió>/video360_*_ai/ficha.json` (filtrada), `ficha_raw.json` (sortida original del model), `evidencias/*.jpg`, `hoja_contactos.jpg` |
+| Resum ràpid de totes les sessions | `cd backend && .venv/bin/python scripts/demo_captures.py --last 3` (o amb un codi de sessió) |
+| Log del servidor | `backend/logs/demo_server.log` |
+| Models | `backend/models/*.pt` (pneumàtics, també a git) · `~/rodi/wt-ia360/ia360/modelos/` (danys, worktree de `ia-360`) |
+| Reiniciar la demo | `bash ~/rodi/restart.sh` (fa `git pull` del bundle de `demo` i reinicia uvicorn a `127.0.0.1:18800`) |
+| URL pública dins Tailscale | `https://mac-mini-de-marc.tail29a4b0.ts.net:8444/demo` (proxy de `tailscale serve` cap al 18800) |
+
+Atenció:
+- No tocar `~/.colima` ni els altres serveis de Tailscale (ports 5001, 8081 i 8443 són d'altres coses).
+- El disc del Mac va just: no copiar-hi datasets grans ni deixar-hi vídeos de prova duplicats.
+- No entrenar res mentre la demo s'està fent servir (comparteixen la GPU).
+- Les captures poden contenir matrícules i fotos de cotxes reals: no pujar-les a git ni enviar-les a serveis externs.
+
+---
+
 ## 7. Registre de Sessions / Handoff Log (afegir noves entrades a dalt)
+
+- **2026-11-28 19:00 CET — On mirar les proves de la demo al Mac (per al Jordi):** afegida la Secció 8 (accés SSH, carpetes de captures, resultats de cada IA, logs, reinici) i `backend/scripts/demo_captures.py` per resumir les sessions.
 
 - **2026-11-28 17:40 CET — Integració sessions Antigravity + paquet per al Jordi:**
   - `[IMPLEMENTAT/PROVAT]` `feat/tires-correction-report` integrada (correcció manual `POST /tires/sidewall/correct`, `grade_cli.py` sidewall/tread/report, informe PDF d'una pàgina) + CORS per a Vite. 87 tests passen. Pujat a `profunditat-rodi` (`0fdfc1b`).
