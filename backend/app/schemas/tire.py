@@ -63,7 +63,21 @@ TreadMethod = Literal[
     "manual_gauge",            # typed in from a depth gauge
     "interval_classifier",     # experimental model, interval only, never mm
     "calibrated_geometry",     # measured with a calibrated setup (future)
+    "coin_reference",          # 1 EUR coin in the groove as metric reference (photo)
 ]
+
+
+class CoinZoneResult(BaseModel):
+    """One zone measured with a 1 EUR coin photo."""
+    zone: Literal["inner", "center", "outer"] | None = None
+    depth_mm: float | None = None
+    confidence: float = Field(0.0, ge=0, le=1)
+    coin: list[float] | None = Field(None, description="cx, cy, r in px")
+    tread_line_y: float | None = None
+    line_source: Literal["auto", "manual"] | None = None
+    mm_per_px: float | None = None
+    method: TreadMethod = "coin_reference"
+    warnings: list[str] = []
 
 
 class DepthInterval(BaseModel):

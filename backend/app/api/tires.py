@@ -9,7 +9,7 @@ import numpy as np
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from ai.tires.parser.tire_code import parse_tire_text
-from app.schemas.tire import TireAnalysis, TreadDepthResult
+from app.schemas.tire import CoinZoneResult, TireAnalysis, TreadDepthResult
 
 router = APIRouter(prefix="/tires", tags=["tires"])
 
@@ -46,3 +46,23 @@ def manual_tread(inner_mm: float | None = Form(None), center_mm: float | None = 
     measured = any(v is not None for v in (inner_mm, center_mm, outer_mm))
     return TreadDepthResult(inner_mm=inner_mm, center_mm=center_mm, outer_mm=outer_mm,
                             method="manual_gauge" if measured else "not_measured")
+
+
+@router.post("/tread/coin", response_model=CoinZoneResult)
+async def coin_tread(image: UploadFile = File(...), zone: str | None = Form(None),
+                     tread_line_y: float | None = Form(None)):
+    """Level 3 MVP: photo of a 1 EUR coin standing in the groove -> depth in mm.
+
+    ``tread_line_y`` (px, original image) lets the mechanic correct the tread surface
+    line by tapping on the photo when the automatic one is wrong.
+    """
+    from ai.tires.tread_depth.coin_gauge import measure_coin_depth
+    if zone not in (None, "inner", "center", "outer"):
+        raise HTTPException(422, "zone must be inner, center or outer")
+    img = cv2.imdecode(np.frombuffer(await image.read(), np.uint8), cv2.IMREAD_COLOR)
+    if img is None:
+        raise HTTPException(400, "unreadable image")
+    m = measure_coin_depth(img, tread_line_y=tread_line_y)
+    return CoinZoneResult(zone=zone, depth_mm=m.depth_mm, confidence=m.confidence,
+                          coin=list(m.coin) if m.coin else None, tread_line_y=m.tread_line_y,
+                          line_source=m.line_source, mm_per_px=m.mm_per_px, warnings=m.warnings)

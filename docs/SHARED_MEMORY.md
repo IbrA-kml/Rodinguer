@@ -132,6 +132,11 @@ Durant l'auditoria s'ha detectat que coexisteixen dues peces complementàries al
 
 ## 7. Registre de Sessions / Handoff Log (afegir noves entrades a dalt)
 
+- **2026-11-28 16:45 CET — Tire AI: Nivell 3 amb moneda d'1 € (`mtorregrosadev` + Claude Code):**
+  - `[REQUISIT DEL REPTE]` Rodi confirma: no hi haurà imatges de test; es valora una demo en directe amb els pneumàtics de l'estand, la idea/originalitat i la UX per al mecànic a la recepció. MVP.
+  - `[IMPLEMENTAT/PROVAT]` (sintètic) `POST /tires/tread/coin` (imatge + `zone` + `tread_line_y` opcional): moneda d'1 € (23,25 mm) dreta dins del solc → profunditat = D·(1 − alçada visible/diàmetre). Línia de la goma automàtica o marcada pel mecànic tocant la foto. Retorna `null` + avís si la moneda no és dins del solc, es veu de biaix o és massa petita. `scripts/predict_tread_coin.py` per provar fotos amb superposició.
+  - Pendent: validar amb fotos reals de l'estand contra el profundímetre (`evaluate.py depth`).
+
 - **2026-11-28 15:42 CET — `main` net + branca dedicada `agents` (`mtorregrosadev` + Antigravity):**
   - `[DECISIÓ DE L'EQUIP]` Creada la branca dedicada `agents` per a tota la configuració d'agents (`.agents/`, `.claude/`, `.codex/`, `.cursor/`, `.github/`, `.entire/agent-guide.md`, `AGENTS.md`, `CLAUDE.md`) i netejat `main` perquè no contingui mai carpetes ni fitxers d'agents. Cada branca de feina organitza els seus propis fitxers d'agents i els exclou abans de fer merge a `main`.
   - Actualitzades i sincronitzades les memòries durables d'Entire (`constraints.git.cleanmain`, `workflow.git.agentsbranch`, `project.status.branches`).
