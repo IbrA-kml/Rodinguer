@@ -28,3 +28,23 @@ Size-strip recognition sweep (count of strips giving a parseable size, not accur
 
 Conclusion: pretrained OCR is not usable on these photos; the recognizer must be fine-tuned on
 tire sidewall strips. No end-to-end accuracy on real Rodi photos has been measured yet.
+
+## Update — own CRNN recognizer for Size/DOT (2026-11-28 17:00)
+
+Recognizer: CRNN + CTC (`ai/tires/ocr_reader/crnn.py`), trained 6000 steps on synthetic embossed
+strips, then fine-tuned 2000 steps on 39 transcribed real train strips (annotated-polygon strips +
+the same tires re-exported through the detector, so training matches inference).
+Transcriptions were read from the strips by Claude (`source=claude_visual` in the TSV) and must be
+verified by the team.
+
+Full pipeline (detector -> ring-fit centre -> polar unwrap -> CRNN -> parser) on the 7 test tires
+that have a transcribed size (test tires never used in training):
+
+| reader | size (width/aspect/rim) correct | size read | time/photo (M4) |
+|---|---|---|---|
+| pretrained PaddleOCR | 0/7 | 2/7 | ~1.3 s |
+| CRNN synthetic + real fine-tune | **5/7** | 7/7 | ~0.9 s |
+
+Caveats: 7 tires only, mostly 195/55 R15 / 185/xx R15 Continental (class bias); the two errors have
+high confidence (0.90, 0.96), so confidence is not yet a reliable filter; speed/load symbols are
+not evaluated here.

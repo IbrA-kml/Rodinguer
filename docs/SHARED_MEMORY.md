@@ -132,6 +132,10 @@ Durant l'auditoria s'ha detectat que coexisteixen dues peces complementàries al
 
 ## 7. Registre de Sessions / Handoff Log (afegir noves entrades a dalt)
 
+- **2026-11-28 17:00 CET — Tire AI: CRNN propi llegeix la mida (`mtorregrosadev` + Claude Code):**
+  - `[IMPLEMENTAT/PROVAT]` Pipeline complet amb CRNN (sintètic + 39 tires reals): mida correcta en **5/7** pneumàtics de test transcrits (abans 0/7 amb PaddleOCR), 0,9 s/foto. Mostra petita i esbiaixada; la confiança encara no filtra errors. Detall: `backend/data/reports/eval/sidewall_e2e_baseline.md`.
+  - Pesos al Mac: `backend/models/sidewall_crnn.pt` (= `sidewall_crnn_ft2.pt`; `_synth` i `_ft1` com a referència). No a git.
+
 - **2026-11-28 16:45 CET — Tire AI: Nivell 3 amb moneda d'1 € (`mtorregrosadev` + Claude Code):**
   - `[REQUISIT DEL REPTE]` Rodi confirma: no hi haurà imatges de test; es valora una demo en directe amb els pneumàtics de l'estand, la idea/originalitat i la UX per al mecànic a la recepció. MVP.
   - `[IMPLEMENTAT/PROVAT]` (sintètic) `POST /tires/tread/coin` (imatge + `zone` + `tread_line_y` opcional): moneda d'1 € (23,25 mm) dreta dins del solc → profunditat = D·(1 − alçada visible/diàmetre). Línia de la goma automàtica o marcada pel mecànic tocant la foto. Retorna `null` + avís si la moneda no és dins del solc, es veu de biaix o és massa petita. `scripts/predict_tread_coin.py` per provar fotos amb superposició.
