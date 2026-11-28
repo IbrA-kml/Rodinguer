@@ -5,13 +5,14 @@ Sub-commands
 ------------
 chars           Train the per-character detector on Dataset B (sidewall_characters),
                 once it is downloaded and prepared with prepare_datasets.py.
-export-crops    Run Model A on photos, unwrap every region and save the strips
-                plus a TSV pre-filled with the PaddleOCR baseline reading. A
-                person corrects the TSV -> real transcriptions.
-paddle-config   Validate a corrected TSV, split it train/val *by tire photo* and
+export-crops    One photo per physical tire from the leak-free split: unwrap every
+                annotated region and save the strips plus a TSV pre-filled with
+                the PaddleOCR baseline. People correct the TSV -> transcriptions.
+paddle-config   Validate a corrected TSV, keep the detector's train/val split (test
+                tires are never used) and
                 write the PaddleOCR recognition fine-tuning config + command.
 
-    python scripts/train_ocr.py export-crops --images data/external/sidewall_detection/test/images
+    python scripts/train_ocr.py export-crops --labels Size DOT Model
     python scripts/train_ocr.py paddle-config --tsv data/ocr_labels/labels.tsv
     python scripts/train_ocr.py chars --epochs 60
 """
@@ -19,7 +20,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import random
 import sys
 from pathlib import Path
 
@@ -41,35 +41,59 @@ def cmd_chars(args):
 
 
 def cmd_export(args):
+    """One image per physical tire (source group) from the leak-free split; strips are
+    generated from the annotated regions, so detector errors do not leak into labels."""
     import cv2
+    import numpy as np
+    from ai.tires.datasets.yolo_io import parse_label_line, source_group
     from ai.tires.ocr_reader.paddle_reader import PaddleReader
-    from ai.tires.pipeline import _estimate_circle
-    from ai.tires.preprocessing.image_ops import ocr_variants
-    from ai.tires.sidewall_detector.detector import SidewallDetector
+    from ai.tires.preprocessing.image_ops import fit_circle, ocr_variants
+    import yaml
 
-    det = SidewallDetector(args.weights) if args.weights else SidewallDetector()
+    root = Path(args.split_root)
+    names = yaml.safe_load((root / "data.yaml").read_text())["names"]
+    # provenance "group" = physical tire (photo bursts merged by pHash in prepare_datasets)
+    tire_of = {r["file"]: r["group"] for r in csv.DictReader(open(root / "provenance.csv"))}
     reader = PaddleReader()
     out_img = OCR_DIR / "crops"
     out_img.mkdir(parents=True, exist_ok=True)
     tsv = OCR_DIR / "labels_todo.tsv"
-    paths = sorted(p for p in Path(args.images).iterdir() if p.suffix.lower() in {".jpg", ".jpeg", ".png"})
+    n = 0
     with open(tsv, "w", newline="") as f:
         w = csv.writer(f, delimiter="\t")
-        w.writerow(["crop", "source_image", "label", "ocr_baseline", "ocr_score", "transcription"])
-        for p in paths[: args.limit]:
-            img = cv2.imread(str(p))
-            dets = det.detect(img)
-            circle = _estimate_circle(img, dets)
-            for i, d in enumerate(dets):
-                variants = ocr_variants(img, d.box, circle)
-                if not variants:
+        w.writerow(["crop", "split", "group", "source_image", "label", "ocr_baseline",
+                    "ocr_score", "transcription"])
+        for split in ("train", "val", "test"):
+            seen = set()
+            for p in sorted((root / split / "images").iterdir()):
+                g = tire_of.get(p.name, source_group(p))
+                if g in seen:
                     continue
-                name, strip = variants[0]
-                line = reader.recognize_line(strip)
-                crop_name = f"{p.stem}_{i}_{d.label}.png"
-                cv2.imwrite(str(out_img / crop_name), strip)
-                w.writerow([f"crops/{crop_name}", p.name, d.label, line.text, f"{line.score:.3f}", ""])
-    print(f"wrote {tsv} - fill the 'transcription' column (leave empty = unreadable)")
+                seen.add(g)
+                img = cv2.imread(str(p))
+                h, wd = img.shape[:2]
+                lbl = root / split / "labels" / f"{p.stem}.txt"
+                anns = [a for a, _ in map(parse_label_line, lbl.read_text().splitlines()) if a]
+                boxes = []
+                for a in anns:
+                    x1, y1, x2, y2 = a.bbox_xyxy()
+                    boxes.append((names[a.cls], (x1 * wd, y1 * h, x2 * wd, y2 * h)))
+                centers = np.array([((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) for _, b in boxes])
+                circle = fit_circle(centers) if len(centers) >= 3 else None
+                for i, (label, box) in enumerate(boxes):
+                    if args.labels and label not in args.labels:
+                        continue
+                    variants = ocr_variants(img, box, circle, line_height=args.height)
+                    if not variants:
+                        continue
+                    _, strip = variants[0]
+                    line = reader.recognize_line(strip)
+                    crop_name = f"{split}_{g}_{i}_{label}.png"
+                    cv2.imwrite(str(out_img / crop_name), strip)
+                    w.writerow([f"crops/{crop_name}", split, g, p.name, label, line.text,
+                                f"{line.score:.3f}", ""])
+                    n += 1
+    print(f"{n} strips -> {tsv}. Fill 'transcription' (empty = unreadable).")
 
 
 def cmd_paddle_config(args):
@@ -77,12 +101,10 @@ def cmd_paddle_config(args):
     rows = [r for r in rows if r.get("transcription", "").strip()]
     if len(rows) < 50:
         print(f"WARNING: only {len(rows)} transcribed crops; fine-tuning needs hundreds")
-    groups = sorted({r["source_image"].split("_jpg")[0] for r in rows})
-    random.Random(42).shuffle(groups)
-    val_groups = set(groups[: max(1, len(groups) // 6)])
     base = Path(args.tsv).parent
+    # test tires are reserved for end-to-end evaluation and never used here
     for split in ("train", "val"):
-        sel = [r for r in rows if (r["source_image"].split("_jpg")[0] in val_groups) == (split == "val")]
+        sel = [r for r in rows if r["split"] == split]
         with open(base / f"rec_gt_{split}.txt", "w") as f:
             for r in sel:
                 f.write(f"{r['crop']}\t{r['transcription'].strip()}\n")
@@ -127,8 +149,10 @@ Use:     PaddleReader(rec_model_dir='<exported dir>')""")
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 sub = ap.add_subparsers(dest="cmd", required=True)
 a = sub.add_parser("chars"); a.add_argument("--epochs", type=int); a.add_argument("--device"); a.set_defaults(fn=cmd_chars)
-b = sub.add_parser("export-crops"); b.add_argument("--images", required=True); b.add_argument("--weights")
-b.add_argument("--limit", type=int, default=10**9); b.set_defaults(fn=cmd_export)
+b = sub.add_parser("export-crops")
+b.add_argument("--split-root", default=str(ROOT / "data/processed/sidewall_detection"))
+b.add_argument("--labels", nargs="*", help="only these region labels (e.g. Size DOT Model)")
+b.add_argument("--height", type=int, default=64); b.set_defaults(fn=cmd_export)
 c = sub.add_parser("paddle-config"); c.add_argument("--tsv", required=True); c.set_defaults(fn=cmd_paddle_config)
 args = ap.parse_args()
 args.fn(args)
