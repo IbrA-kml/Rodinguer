@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Rodi Vision · Captura ràpida</title>
+<style>
+/* Same tokens as the guided demo (index.html). The camera view is always dark. */
+:root{
+  --bg:#f3f4f2; --surface:#ffffff; --ink:#1c2126; --muted:#5d6670; --line:#d9dcd8;
+  --accent:#d9940b; --accent-ink:#1c2126;
+  --ok:#1f8a4c; --warn:#c96a00; --bad:#c62f2f;
+  --radius:12px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  /* camera overlay (dark in both themes) */
+  --c-ok:#3fbf73; --c-acc:#f0ad25; --c-bad:#f05a5a; --c-dim:rgba(255,255,255,.55); --c-glass:rgba(0,0,0,.45);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#15181b; --surface:#1e2226; --ink:#eef0ee; --muted:#9aa3ab; --line:#30363c;
+  --accent:#f0ad25; --accent-ink:#15181b; --ok:#3fbf73; --warn:#f08c1f; --bad:#f05a5a; color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font);-webkit-tap-highlight-color:transparent}
+.page{max-width:640px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+h1{font-size:24px;margin:8px 0 4px;text-wrap:balance}
+h2{font-size:18px;margin:20px 0 8px}
+p{margin:6px 0}
+.muted{color:var(--muted)} .small{font-size:13px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:grid;gap:12px}
+.stack{display:grid;gap:12px;margin-top:12px}
+button,.btn{appearance:none;border:0;border-radius:10px;padding:14px 16px;font:600 16px var(--font);
+  background:var(--accent);color:var(--accent-ink);cursor:pointer;text-align:center;width:100%;text-decoration:none;display:block}
+button.secondary,.btn.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.link{background:none;color:var(--muted);padding:8px 0;width:auto;font-weight:500;text-decoration:underline}
+button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input[type=text]{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:16px var(--font)}
+label{font-size:13px;color:var(--muted);display:grid;gap:4px}
+.steps{margin:0;padding-left:20px;display:grid;gap:4px;color:var(--muted);font-size:15px}
+.err{color:var(--bad);font-size:14px}
+[hidden]{display:none!important}
+
+/* ---------- camera ---------- */
+#v-cam{position:fixed;inset:0;background:#000;color:#fff;overflow:hidden;user-select:none;-webkit-user-select:none}
+#v-cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nocam{position:absolute;inset:0;display:grid;place-content:center;gap:12px;padding:24px;text-align:center}
+.nocam p{color:var(--c-dim);max-width:340px}
+.nocam button{background:var(--c-acc);color:#15181b}
+.nocam button.secondary{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+.flash.on{opacity:.55;transition:none}
+.top{position:absolute;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 18px max(12px,env(safe-area-inset-left));
+  background:linear-gradient(rgba(0,0,0,.7),rgba(0,0,0,0));display:grid;gap:6px}
+.toprow{display:flex;gap:6px;align-items:center}
+.check{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0}
+.chk{font:600 13px var(--font);padding:5px 10px;border-radius:99px;border:1px solid rgba(255,255,255,.35);color:#d6dbe0;background:var(--c-glass);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;width:auto}
+.chk.done{border-color:var(--c-ok);color:var(--c-ok)}
+.chk b{font-weight:700;color:#fff;margin-left:4px}
+.chk.done b{color:#fff}
+.done-btn{width:auto;flex:none;padding:8px 14px;font-size:15px;background:var(--c-glass);color:#fff;border:1px solid rgba(255,255,255,.5)}
+.done-btn.ready{background:var(--c-ok);border-color:var(--c-ok);color:#0d1f14}
+.hint{font:600 14px var(--font);text-shadow:0 1px 3px #000;color:#fff}
+.hint em{font-style:normal;color:var(--c-acc)}
+.toast{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(0,0,0,.78);color:#fff;padding:10px 16px;border-radius:12px;
+  font:600 15px var(--font);max-width:86vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}
+.toast.on{opacity:1}
+.bottom{position:absolute;left:0;right:0;bottom:0;padding:24px max(12px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.75));display:grid;gap:12px}
+.strip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;min-height:76px;padding:2px}
+.strip::-webkit-scrollbar{display:none}
+.th{flex:none;width:64px;height:72px;border-radius:10px;overflow:hidden;position:relative;padding:0;background:#222;border:2px solid rgba(255,255,255,.25)}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th span{position:absolute;left:0;right:0;bottom:0;font:700 10px/1.2 var(--font);padding:3px 2px;background:rgba(0,0,0,.72);color:#fff;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th.ok{border-color:var(--c-ok)} .th.ok span{color:var(--c-ok)}
+.th.failed{border-color:var(--c-bad)} .th.failed span{color:var(--c-bad)}
+.th.unused{opacity:.7} .th.unused span{color:#bbb}
+.th.wait span{color:var(--c-acc)}
+.th.wait::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.25);animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{from{opacity:.2}to{opacity:.8}}
+.controls{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
+/* wheel strip: the car seen from above, front on top; 3 dots = inner / center / outer */
+.car{display:grid;grid-template-columns:repeat(2,52px);gap:6px;justify-self:start;position:relative;padding-top:14px}
+.car::before{content:"▲ davant";position:absolute;top:0;left:0;right:0;text-align:center;font:600 10px var(--font);color:var(--c-dim);letter-spacing:.06em}
+.wh{width:52px;height:40px;padding:0;border-radius:9px;background:var(--c-glass);border:2px solid rgba(255,255,255,.3);display:grid;gap:2px;place-content:center;color:#fff}
+.wh .lb{font:700 10px var(--font);letter-spacing:.04em}
+.wh .dots{display:flex;gap:4px;justify-content:center}
+.wh .dots i{width:8px;height:8px;border-radius:50%;border:1.5px solid rgba(255,255,255,.6)}
+.wh .dots i.on{background:var(--c-ok);border-color:var(--c-ok)}
+.wh .dots i.next{border-color:var(--c-acc)}
+.wh.active{border-color:var(--c-acc);background:rgba(240,173,37,.18)}
+.wh.complete{border-color:var(--c-ok)}
+.wh.active.complete{border-color:var(--c-acc)}
+.shutter{width:78px;height:78px;border-radius:50%;padding:0;background:#fff;border:5px solid rgba(255,255,255,.45);background-clip:padding-box;box-shadow:0 0 0 2px rgba(0,0,0,.25)}
+.shutter:active{transform:scale(.92);background:#e8e8e8;background-clip:padding-box}
+.side{justify-self:end;display:grid;gap:8px;justify-items:end}
+.icon{width:auto;padding:8px 12px;font-size:13px;background:var(--c-glass);color:#fff;border:1px solid rgba(255,255,255,.4)}
+.icon.on{background:var(--c-acc);color:#15181b;border-color:var(--c-acc)}
+.queue{font:600 12px var(--font);color:var(--c-dim);text-align:right;min-height:16px}
+.queue.warn{color:var(--c-acc)}
+
+/* ---------- photo sheet ---------- */
+.sheet-bg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6);display:grid;place-items:end center}
+.sheet{background:var(--surface);color:var(--ink);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;
+  padding:16px max(16px,env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:grid;gap:12px}
+.sheet img{width:100%;max-height:44vh;object-fit:contain;background:#000;border-radius:10px}
+.sheet h3{margin:0;font-size:17px}
+.seg{display:grid;gap:6px}
+.seg.c4{grid-template-columns:repeat(2,1fr)} .seg.c3{grid-template-columns:repeat(3,1fr)}
+.seg button{padding:10px 6px;font-size:14px;background:transparent;color:var(--ink);border:1px solid var(--line)}
+.seg button.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+
+/* ---------- summary ---------- */
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:15px;align-items:baseline}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;font-size:15px}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.d-ok{color:var(--ok)} .d-warn{color:var(--warn)} .d-bad{color:var(--bad)} .d-none{color:var(--muted)}
+.okmark{color:var(--ok);font-weight:700}
+</style>
+</head>
+<body>
+
+<!-- START -->
+<section id="v-start" class="page">
+  <h1>Captura ràpida</h1>
+  <p class="muted">Fes totes les fotos seguides, en l'ordre que vulguis. El servidor reconeix cada foto i la col·loca sola.</p>
+  <ol class="steps">
+    <li>Flanc: primer pla de la mida, el DOT i la marca (n'hi ha prou amb una roda).</li>
+    <li>Moneda d'1 € dins el solc: interior, central i exterior de cada roda, en aquest ordre.</li>
+    <li>Quan una roda té les 3 monedes, passa sola a la següent (DE → DD → RD → RE).</li>
+  </ol>
+  <div class="stack card">
+    <label for="vehicle">Vehicle (opcional)
+      <input id="vehicle" type="text" maxlength="80" autocomplete="off" placeholder="p. ex. Roda estand 1">
+    </label>
+    <button id="start">Començar a fer fotos</button>
+    <button id="resume" class="secondary" hidden>Continuar la sessió anterior</button>
+    <p id="start-err" class="err" hidden></p>
+  </div>
+  <p class="small muted" style="margin-top:16px"><a href="/demo">Demo guiada (pas a pas)</a></p>
+</section>
+
+<!-- CAMERA -->
+<section id="v-cam" hidden>
+  <video id="video" playsinline muted autoplay></video>
+  <div id="nocam" class="nocam" hidden>
+    <p id="nocam-msg">La càmera en directe necessita HTTPS. Pots fer les fotos amb la càmera del mòbil.</p>
+    <button id="pick-cam">Fer una foto</button>
+    <button id="pick-many" class="secondary">Triar fotos de la galeria</button>
+  </div>
+  <input id="file-cam" type="file" accept="image/*" capture="environment" hidden>
+  <input id="file-many" type="file" accept="image/*" multiple hidden>
+  <div id="flash" class="flash"></div>
+  <div class="top">
+    <div class="toprow">
+      <div class="check" id="check" aria-live="polite"></div>
+      <button id="finish" class="done-btn">Acabar</button>
+    </div>
+    <div class="hint" id="hint"></div>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <div class="bottom">
+    <div class="strip" id="strip" aria-label="Fotos fetes"></div>
+    <div class="controls">
+      <div class="car" id="car" role="group" aria-label="Roda activa"></div>
+      <button id="shutter" class="shutter" aria-label="Fer foto"></button>
+      <div class="side">
+        <button id="torch" class="icon" hidden>Llanterna</button>
+        <div class="queue" id="queue"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PHOTO SHEET -->
+<div id="sheet-bg" class="sheet-bg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title">
+    <img id="sh-img" alt="">
+    <h3 id="sh-title"></h3>
+    <p id="sh-info" class="small muted"></p>
+    <div id="sh-edit" class="stack" style="margin:0">
+      <p class="small muted" style="margin:0">Si no és correcte, digues què és:</p>
+      <div class="seg c3" id="sh-kind">
+        <button data-kind="coin">Moneda</button>
+        <button data-kind="sidewall_other">Flanc</button>
+        <button data-kind="other">Una altra cosa</button>
+      </div>
+      <div id="sh-coin" class="stack" style="margin:0" hidden>
+        <div class="seg c4" id="sh-tire"></div>
+        <div class="seg c3" id="sh-zone"></div>
+      </div>
+      <div class="row2">
+        <button id="sh-save">Desar</button>
+        <button id="sh-auto" class="secondary">Automàtic</button>
+      </div>
+      <button id="sh-del" class="danger">Descartar la foto</button>
+    </div>
+    <button id="sh-close" class="secondary">Tancar</button>
+  </div>
+</div>
+
+<!-- SUMMARY -->
+<section id="v-sum" class="page" hidden>
+  <button class="link" id="back-cam">← Tornar a la càmera</button>
+  <h1>Resum</h1>
+  <p id="sum-pending" class="err" hidden></p>
+  <h2>Flanc (igual a les 4 rodes)</h2>
+  <div class="card">
+    <label>Mida <input id="m-size" type="text" autocomplete="off" placeholder="205/55 R16 91V"></label>
+    <label>Marca <input id="m-brand" type="text" autocomplete="off"></label>
+    <label>DOT (setmana i any) <input id="m-dot" type="text" autocomplete="off" inputmode="numeric" placeholder="2319"></label>
+    <p class="small muted" style="margin:0">Llegit de les fotos; si alguna dada no és bona, corregeix-la aquí.</p>
+    <button id="m-save" class="secondary">Desar les correccions</button>
+    <p id="m-err" class="err" hidden></p>
+  </div>
+  <h2>Profunditat amb moneda (mm)</h2>
+  <div class="card" style="padding:8px 16px">
+    <table><thead><tr><th>Roda</th><th>Int.</th><th>Cen.</th><th>Ext.</th></tr></thead><tbody id="sum-tires"></tbody></table>
+  </div>
+  <div class="stack">
+    <a id="pdf" class="btn" target="_blank" rel="noopener">Informe PDF</a>
+    <a id="full" class="btn secondary">Obrir a la demo guiada</a>
+    <button id="new" class="link">Nova sessió</button>
+  </div>
+</section>
+
+<script>
+const TIRES = {front_left:"Davant esquerra", front_right:"Davant dreta", rear_left:"Darrere esquerra", rear_right:"Darrere dreta"};
+const SHORT = {front_left:"DE", front_right:"DD", rear_left:"RE", rear_right:"RD"};
+const WALK = ["front_left","front_right","rear_right","rear_left"];
+const GRID = ["front_left","front_right","rear_left","rear_right"];  // car seen from above
+const ZONES = {inner:"interior", center:"central", outer:"exterior"};
+const ZSHORT = {inner:"int", center:"cen", outer:"ext"};
+const MAX_IN_FLIGHT = 3, JPEG_Q = 0.9;
+
+const $ = s => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); Object.assign(e, props); kids.forEach(k => e.append(k)); return e; };
+const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} } };
+
+let session = null, state = null, active = "front_left";
+const local = new Map();     // id -> {id, thumb, status: encoding|queued|uploading|error, tries}
+const queue = [];            // ids waiting to upload
+let inFlight = 0, stream = null, track = null, wakeLock = null;
+
+function show(v){ for (const id of ["start","cam","sum"]) $("#v-"+id).hidden = id !== v; }
+function setSession(s){ session = s; store.set("rodi-rapid-session", s || ""); if (s) store.set("rodi-demo-session", s); }
+const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => (b % 36).toString(36)).join("");
+
+async function api(path, opts = {}){
+  const r = await fetch(path, opts);
+  if (!r.ok){ let m = r.status + ""; try { const j = await r.json(); m = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); } catch {} const e = new Error(m); e.status = r.status; throw e; }
+  return r.json();
+}
+const postJSON = (path, body) => api(path, { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body) });
+
+let toastT = null;
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 1800); }
+
+// ---------- camera ----------
+async function startCamera(){
+  if (!navigator.mediaDevices?.getUserMedia){ noCamera("La càmera en directe necessita HTTPS. Pots fer les fotos amb la càmera del mòbil."); return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: {
+      facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } } });
+  } catch (e) {
+    noCamera("No s'ha pogut obrir la càmera (" + (e.name || e.message) + "). Pots fer les fotos amb la càmera del mòbil.");
+    return;
+  }
+  track = stream.getVideoTracks()[0];
+  const v = $("#video"); v.srcObject = stream; v.hidden = false; $("#nocam").hidden = true;
+  await v.play().catch(() => {});
+  try {  // continuous focus where the browser lets us choose
+    const caps = track.getCapabilities?.() || {};
+    if (caps.focusMode?.includes("continuous")) await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] });
+    $("#torch").hidden = !caps.torch;
+  } catch {}
+  try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {}
+}
+function stopCamera(){ stream?.getTracks().forEach(t => t.stop()); stream = null; track = null; wakeLock?.release?.().catch(() => {}); wakeLock = null; }
+function noCamera(msg){ $("#video").hidden = true; $("#nocam").hidden = false; $("#nocam-msg").textContent = msg; $("#shutter").hidden = true; }
+
+let torchOn = false;
+$("#torch").onclick = async () => {
+  torchOn = !torchOn;
+  try { await track.applyConstraints({ advanced: [{ torch: torchOn }] }); } catch { torchOn = false; }
+  $("#torch").classList.toggle("on", torchOn);
+};
+
+// ---------- shooting: never waits for the network ----------
+function makeThumb(src, w, h){
+  const s = 160 / Math.max(w, h), c = el("canvas", { width: Math.round(w * s), height: Math.round(h * s) });
+  c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.7);
+}
+let encodeChain = Promise.resolve();   // full-size JPEGs are encoded one at a time (memory on phones)
+
+async function shoot(){
+  const v = $("#video");
+  if (!session || !v.videoWidth) return;
+  const flash = $("#flash"); flash.classList.add("on"); requestAnimationFrame(() => requestAnimationFrame(() => flash.classList.remove("on")));
+  navigator.vibrate?.(25);
+  const id = rid(), shot_at = Date.now(), tire = active;
+  let frame;
+  try { frame = await createImageBitmap(v); } catch { frame = null; }
+  const w = v.videoWidth, h = v.videoHeight;
+  const src = frame || (() => { const c = el("canvas", { width: w, height: h }); c.getContext("2d").drawImage(v, 0, 0, w, h); return c; })();
+  local.set(id, { id, shot_at, tire, thumb: makeThumb(src, w, h), status: "encoding", tries: 0 });
+  render();
+  encodeChain = encodeChain.then(async () => {
+    const c = el("canvas", { width: w, height: h });
+    c.getContext("2d").drawImage(src, 0, 0, w, h);
+    frame?.close?.();
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", JPEG_Q));
+    enqueue(id, blob);
+  });
+}
+
+async function addFiles(files){
+  for (const f of files){
+    const id = rid(), shot_at = Date.now(), tire = active;
+    let thumb = "";
+    try { const b = await createImageBitmap(f); thumb = makeThumb(b, b.width, b.height); b.close?.(); } catch {}
+    local.set(id, { id, shot_at, tire, thumb, status: "encoding", tries: 0 });
+    enqueue(id, f);   // the original file: full resolution, EXIF orientation applied by the server
+    await new Promise(r => setTimeout(r, 2));  // distinct shot_at, keeps the order
+  }
+  render();
+}
+
+function enqueue(id, blob){ const p = local.get(id); p.blob = blob; p.status = "queued"; queue.push(id); pump(); render(); }
+
+function pump(){
+  while (inFlight < MAX_IN_FLIGHT && queue.length){
+    const id = queue.shift(); inFlight++;
+    upload(id).finally(() => { inFlight--; pump(); render(); });
+  }
+}
+
+async function upload(id){
+  const p = local.get(id); if (!p) return;
+  p.status = "uploading"; render();
+  const fd = new FormData();
+  fd.append("session", session); fd.append("id", id); fd.append("tire", p.tire); fd.append("shot_at", p.shot_at);
+  fd.append("image", p.blob, id + ".jpg");
+  try {
+    const res = await api("/demo/rapid/photo", { method: "POST", body: fd });
+    local.delete(id);
+    applyState(res, id);
+  } catch (e) {
+    p.tries++;
+    if (e.status && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429){
+      p.status = "error"; p.error = e.message; return;   // will never work: keep it visible, stop retrying
+    }
+    p.status = "queued";
+    setTimeout(() => { queue.push(id); pump(); }, Math.min(15000, 1000 * 2 ** Math.min(p.tries, 4)));
+  }
+}
+
+// ---------- server state ----------
+function slotOf(ph){ return ph && ph.slot || ""; }
+
+function applyState(s, justId){
+  const before = state;
+  state = s;
+  // auto-advance: a coin just completed the active tire -> next tire of the walk still missing coins
+  const ph = justId && s.photos.find(p => p.id === justId);
+  if (ph && slotOf(ph).startsWith("coin:")){
+    const t = slotOf(ph).split(":")[1];
+    const wasComplete = before?.tires?.[t]?.complete;
+    if (s.tires[t].complete && !wasComplete && (t === active || s.tires[active].complete)){
+      const i = WALK.indexOf(t);
+      const nxt = [...WALK.slice(i + 1), ...WALK.slice(0, i)].find(x => !s.tires[x].complete);
+      if (nxt){ active = nxt; toast(`${TIRES[t]} feta ✓ · ara ${TIRES[nxt]}`); }
+      else toast("Les 4 rodes tenen les 3 monedes ✓");
+    }
+  }
+  render();
+  if (!$("#v-sum").hidden) renderSummary();
+}
+
+function nextZone(t){
+  const z = state?.tires?.[t]?.zones; if (!z) return "inner";
+  return Object.keys(ZONES).find(k => !z[k]) || null;
+}
+
+function label(ph){
+  const s = slotOf(ph);
+  if (s.startsWith("coin:")){ const [, t, z] = s.split(":"); return `${SHORT[t]} · ${ZSHORT[z]}`; }
+  if (s.startsWith("sidewall:")) return s.slice(9).split(",").map(f => ({size:"Mida", dot:"DOT", brand:"Marca"})[f]).join("+");
+  if (ph.status === "failed") return "Moneda ✗";
+  return ({coin:"Moneda", tread:"Banda", other:"?"})[ph.kind] || "Flanc";
+}
+
+function render(){
+  // checklist
+  const sw = state?.sidewall || {};
+  const chk = (name, val) => el("button", { className: "chk" + (val ? " done" : ""), onclick: openSummary },
+    (val ? "✓ " : "") + name, ...(val ? [el("b", { textContent: val })] : []));
+  const dot = sw.dot ? `${String(sw.dot.week).padStart(2,"0")}/${sw.dot.year}` : null;
+  $("#check").replaceChildren(chk("Mida", sw.size?.text), chk("Marca", sw.brand?.value), chk("DOT", dot));
+  const ready = state?.complete;
+  $("#finish").classList.toggle("ready", !!ready);
+  $("#finish").textContent = ready ? "Acabar ✓" : "Acabar";
+
+  // wheel strip
+  $("#car").replaceChildren(...GRID.map(t => {
+    const z = state?.tires?.[t]?.zones || {}, nz = nextZone(t);
+    const b = el("button", { className: "wh" + (t === active ? " active" : "") + (state?.tires?.[t]?.complete ? " complete" : ""),
+      ariaLabel: TIRES[t], title: TIRES[t], onclick: () => pickTire(t) },
+      el("span", { className: "lb", textContent: SHORT[t] }),
+      el("span", { className: "dots" }, ...Object.keys(ZONES).map(k => el("i", { className: z[k] ? "on" : (t === active && k === nz ? "next" : "") }))));
+    return b;
+  }));
+
+  // hint: what the next coin will be
+  const nz = nextZone(active);
+  $("#hint").replaceChildren(nz
+    ? el("span", {}, "Pròxima moneda: ", el("em", { textContent: `${TIRES[active]} · ${ZONES[nz]}` }))
+    : el("span", { textContent: `${TIRES[active]}: 3 monedes ✓` }));
+
+  // thumbnails, newest first: local (pending) then server
+  const pend = [...local.values()].sort((a, b) => b.shot_at - a.shot_at).map(p =>
+    el("button", { className: "th " + (p.status === "error" ? "failed" : "wait"), onclick: () => p.status === "error" && toast("No s'ha pogut pujar: " + p.error) },
+      el("img", { src: p.thumb, alt: "" }), el("span", { textContent: p.status === "error" ? "Error" : (p.status === "uploading" ? "Llegint…" : "En cua") })));
+  const done = (state?.photos || []).slice().reverse().map(ph =>
+    el("button", { className: "th " + (ph.status || ""), onclick: () => openSheet(ph.id), ariaLabel: "Foto: " + label(ph) },
+      el("img", { src: ph.thumb, alt: "", loading: "lazy" }), el("span", { textContent: label(ph) })));
+  $("#strip").replaceChildren(...pend, ...done);
+
+  // queue
+  const n = [...local.values()].filter(p => p.status !== "error").length;
+  const q = $("#queue");
+  q.textContent = n ? `${n} pujant…` : (state ? `${state.photos.length} fotos` : "");
+  q.classList.toggle("warn", n > 0 && [...local.values()].some(p => p.tries > 0));
+}
+
+function pickTire(t){
+  active = t;
+  if (state?.tires?.[t]?.complete) toast(`${TIRES[t]} ja té les 3 monedes. Toca una miniatura per canviar-ne una.`);
+  render();
+}
+
+// ---------- photo sheet: see, reassign, discard ----------
+let sheet = null;
+function openSheet(id){
+  const ph = state.photos.find(p => p.id === id); if (!ph) return;
+  const [, ct, cz] = slotOf(ph).startsWith("coin:") ? slotOf(ph).split(":") : [];
+  sheet = { id, kind: ph.kind === "coin" ? "coin" : (ph.kind.startsWith("sidewall") ? "sidewall_other" : "other"),
+            tire: ct || ph.override?.tire || ph.tire_hint, zone: cz || ph.override?.zone || null };
+  $("#sh-img").src = ph.image;
+  $("#sh-title").textContent = describe(ph);
+  const bits = [];
+  if (ph.coin?.depth_mm != null) bits.push(`Profunditat ${ph.coin.depth_mm.toFixed(1)} mm`);
+  if (ph.coin?.warnings?.length) bits.push(ph.coin.warnings.join("; "));
+  if (ph.size) bits.push("Mida " + ph.size);
+  if (ph.brand) bits.push("Marca " + ph.brand);
+  if (ph.dot?.week) bits.push(`DOT ${String(ph.dot.week).padStart(2,"0")}/${ph.dot.year}`);
+  if (ph.why) bits.push(ph.why);
+  bits.push(`confiança ${Math.round((ph.confidence || 0) * 100)} % · ${ph.reader === "photo_reader" ? "lector entrenat" : "lector provisional"}${ph.override ? " · corregida a mà" : ""}`);
+  $("#sh-info").textContent = bits.join(" · ");
+  renderSheet();
+  $("#sheet-bg").hidden = false;
+}
+function describe(ph){
+  const s = slotOf(ph);
+  if (s.startsWith("coin:")){ const [, t, z] = s.split(":"); return `Moneda · ${TIRES[t]} · ${ZONES[z]}`; }
+  if (s.startsWith("sidewall:")) return "Flanc · " + label(ph);
+  if (ph.status === "failed") return "Moneda sense mesura";
+  return ({coin:"Moneda (no utilitzada)", tread:"Banda de rodolament", other:"No reconeguda"})[ph.kind] || "Flanc (no utilitzat)";
+}
+function renderSheet(){
+  document.querySelectorAll("#sh-kind button").forEach(b => b.classList.toggle("sel", b.dataset.kind === sheet.kind));
+  $("#sh-coin").hidden = sheet.kind !== "coin";
+  $("#sh-tire").replaceChildren(...GRID.map(t => el("button", { className: t === sheet.tire ? "sel" : "", textContent: TIRES[t], onclick: () => { sheet.tire = t; renderSheet(); } })));
+  $("#sh-zone").replaceChildren(...Object.keys(ZONES).map(z => el("button", { className: z === sheet.zone ? "sel" : "", textContent: ZONES[z], onclick: () => { sheet.zone = z; renderSheet(); } })));
+}
+document.querySelectorAll("#sh-kind button").forEach(b => b.onclick = () => { sheet.kind = b.dataset.kind; renderSheet(); });
+const closeSheet = () => { $("#sheet-bg").hidden = true; sheet = null; };
+$("#sh-close").onclick = closeSheet;
+$("#sheet-bg").onclick = e => { if (e.target === $("#sheet-bg")) closeSheet(); };
+async function correct(body){
+  try { applyState(await postJSON(`/demo/rapid/photo/${session}/${sheet.id}`, body)); closeSheet(); }
+  catch (e) { toast("Error: " + e.message); }
+}
+$("#sh-save").onclick = () => correct(sheet.kind === "coin" ? { kind: "coin", tire: sheet.tire, zone: sheet.zone } : { kind: sheet.kind });
+$("#sh-auto").onclick = () => correct({ reset: true });
+$("#sh-del").onclick = () => correct({ deleted: true });
+
+// ---------- summary ----------
+function depthCell(v){
+  if (v == null) return el("td", { className: "d-none", textContent: "—" });
+  return el("td", { className: v < 1.6 ? "d-bad" : v < 3 ? "d-warn" : "d-ok", textContent: v.toFixed(1) });
+}
+function renderSummary(){
+  const sw = state?.sidewall || {};
+  const pend = local.size;
+  $("#sum-pending").hidden = !pend;
+  $("#sum-pending").textContent = `Encara hi ha ${pend} foto(s) pujant. Espera abans de tancar la pàgina.`;
+  for (const [id, val] of [["#m-size", sw.size?.text], ["#m-brand", sw.brand?.value],
+                           ["#m-dot", sw.dot ? `${String(sw.dot.week).padStart(2,"0")}${String(sw.dot.year).slice(-2)}` : ""]]){
+    if (document.activeElement !== $(id)) $(id).value = val || "";
+  }
+  $("#sum-tires").replaceChildren(...GRID.map(t => {
+    const z = state?.tires?.[t]?.zones || {};
+    return el("tr", {}, el("td", { textContent: TIRES[t] }), ...Object.keys(ZONES).map(k => depthCell(z[k]?.depth_mm)));
+  }));
+  $("#pdf").href = "/demo/report.pdf?session=" + encodeURIComponent(session);
+  $("#full").href = "/demo?s=" + encodeURIComponent(session);
+}
+function openSummary(){ renderSummary(); show("sum"); window.scrollTo(0, 0); }
+$("#finish").onclick = openSummary;
+$("#back-cam").onclick = async () => { show("cam"); if (!stream && $("#nocam").hidden) await startCamera(); };
+$("#m-save").onclick = async () => {
+  $("#m-err").hidden = true;
+  // only what the mechanic changed becomes a typed value: the rest keeps following the photos
+  const sw = state?.sidewall || {}, body = {};
+  const cur = { size: sw.size?.text || "", brand: sw.brand?.value || "",
+                dot: sw.dot ? `${String(sw.dot.week).padStart(2,"0")}${String(sw.dot.year).slice(-2)}` : "" };
+  for (const k of ["size","brand","dot"]){ const v = $("#m-" + k).value.trim(); if (v !== cur[k]) body[k] = v; }
+  if (!Object.keys(body).length){ toast("Res a canviar"); return; }
+  try {
+    applyState(await postJSON(`/demo/rapid/manual/${session}`, body));
+    toast("Desat");
+  } catch (e) { $("#m-err").textContent = e.message; $("#m-err").hidden = false; }
+};
+$("#new").onclick = () => { if (local.size && !confirm("Hi ha fotos pujant. Començar igualment?")) return; stopCamera(); setSession(null); state = null; show("start"); };
+
+// ---------- wiring ----------
+$("#shutter").onclick = shoot;
+document.addEventListener("keydown", e => { if (!$("#v-cam").hidden && $("#sheet-bg").hidden && (e.code === "Space" || e.code === "Enter")){ e.preventDefault(); shoot(); } });
+$("#pick-cam").onclick = () => $("#file-cam").click();
+$("#pick-many").onclick = () => $("#file-many").click();
+for (const id of ["#file-cam", "#file-many"]) $(id).onchange = e => { addFiles([...e.target.files]); e.target.value = ""; };
+window.addEventListener("beforeunload", e => { if (local.size){ e.preventDefault(); e.returnValue = ""; } });
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState === "visible" && session){
+    try { applyState(await api(`/demo/rapid/state/${session}`)); } catch {}
+    if (!$("#v-cam").hidden && stream && !wakeLock) try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {}
+  }
+});
+
+async function openCam(){
+  show("cam"); render();
+  await startCamera();
+}
+async function resume(sid){
+  try { state = await api(`/demo/rapid/state/${sid}`); }
+  catch (e) { $("#start-err").textContent = "No s'ha pogut obrir la sessió: " + e.message; $("#start-err").hidden = false; return; }
+  setSession(sid);
+  active = WALK.find(t => !state.tires[t].complete) || "front_left";
+  await openCam();
+}
+$("#start").onclick = async () => {
+  $("#start").disabled = true;
+  try {
+    const fd = new FormData(); fd.append("vehicle", $("#vehicle").value.trim());
+    const r = await api("/demo/rapid/session", { method: "POST", body: fd });
+    setSession(r.session); state = null; active = "front_left";
+    state = await api(`/demo/rapid/state/${r.session}`);
+    await openCam();
+  } catch (e) { $("#start-err").textContent = "Error: " + e.message; $("#start-err").hidden = false; }
+  $("#start").disabled = false;
+};
+$("#resume").onclick = () => resume(store.get("rodi-rapid-session"));
+
+const qs = new URLSearchParams(location.search).get("s");
+if (qs) resume(qs);
+else { if (store.get("rodi-rapid-session")) $("#resume").hidden = false; show("start"); }
+</script>
+</body>
+</html>

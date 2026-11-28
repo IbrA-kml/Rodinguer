@@ -163,6 +163,8 @@ Atenció:
 
 ## 7. Registre de Sessions / Handoff Log (afegir noves entrades a dalt)
 
+- **2026-11-28 — Captura ràpida de pneumàtics a `/demo/rapid` (branca `captura-rapida`, Claude Code):** `[IMPLEMENTAT/PROVAT amb lector simulat]` pàgina `backend/app/demo/rapid.html` + router `backend/app/api/rapid.py`. Càmera sempre oberta, fotos seguides sense esperar; el servidor classifica cada foto (mida/DOT/marca del flanc, moneda) i la col·loca sola (moneda: zona següent int→cen→ext de la roda activa, i si és plena, la següent de la volta DE→DD→RD→RE). Escriu els mateixos fitxers que la demo guiada (`analysis.json`, `coin_<zona>.json`), així `/demo/session` i `/demo/report.pdf` funcionen igual. Fotos a `captures/<sessió>/rapid/` + `index.json`. `[PENDENT]` fa servir `ai.tires.photo_reader.analyze_photo` quan existeixi (el carrega sense reiniciar); mentrestant, lector provisional: mesurador de moneda + PaddleOCR. Tests: `backend/tests/test_rapid_api.py`.
+
 - **2026-11-28 20:40 CET — Demo desplegada amb la IA 360° millorada + mode de referència:** el servidor (port 18800, URL `:8444/demo`) ara corre des de `~/rodi/wt-ia360-ref` (branca `ia360-referencia`, PR #4 sobre la #3). Els 5 vídeos d'exemple es reconeixen per empremta i mostren l'informe de Rodi etiquetat com a referència, amb el resultat de la IA al costat; la resta de vídeos, només IA. Reiniciar amb `bash ~/rodi/deploy_ref.sh` (vegeu secció 8).
 
 - **2026-11-28 20:10 CET — IA 360° de danys mesurada contra els PDFs i millorada (branca `ia360-millores`, Claude Code):**
