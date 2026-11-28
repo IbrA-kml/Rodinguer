@@ -61,6 +61,10 @@ def _load_ok(li: int, width: int) -> bool:
 
 def parse_size(text: str) -> dict | None:
     t = _digits_fix(text.upper().replace(" ", " "))
+    # narrow D (diagonal) tyres are temporary spares: the T is often read as 1/I/7
+    # ('1125/70D17-98' on the Mac Mini for T125/70D17 98M), or lost
+    t = re.sub(r"(?<![0-9T])[1I7]\s?(1[0-7]\d\s?[/1Il|\\7.,:\-]?\s?\d{2}\s?D\s?\d{2})", r"T\1", t)
+    t = re.sub(r"(?<![0-9T])(1[0-3]\d\s?/\s?\d{2}\s?D\s?\d{2})", r"T\1", t)
     for m in _SIZE.finditer(t):
         pre, w, a, c, r = m.group(1) or "", int(m.group(2)), int(m.group(3)), m.group(4), int(m.group(5))
         c = {"B": "D", "8": "R"}.get(c, c)
