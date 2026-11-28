@@ -427,12 +427,16 @@ function sizeLabel(sw){
 }
 
 // ---------- live sidewall scan (video) ----------
-// The phone films around the tire; a frame goes to the server whenever the previous one
-// is answered. Each field must be read the same way twice; then the camera stops by itself.
-// Ring: the phone's roll (gravity) tells where around the wheel we are, like Face ID enrolment.
+// The operator moves the phone around the tire without turning it. Two loops run:
+// - ring: a small frame every ~250 ms -> /demo/scan/angle finds the wheel circle and says
+//   where around the wheel we are; those ticks turn green (like Face ID enrolment),
+//   only when moving slowly enough for sharp frames;
+// - reading: a big frame whenever the previous one is answered -> /demo/scan/frame votes
+//   the fields; when size, brand and DOT are confirmed the camera stops by itself.
 const TICKS = 60, FIELD_NAMES = { size: "Mida", brand: "Marca", dot: "DOT", model: "Model", service: "Càrrega/vel." };
+const MAX_DEG_S = 40;   // ~25-30 s per turn is ~12-15 deg/s; faster blurs the embossed text
 const scan = { active: false, stream: null, rec: null, chunks: [], covered: new Array(TICKS).fill(false), here: -1,
-               motion: false, angle: null, rate: 0, frames: {}, lastFrame: null, status: null, busy: false };
+               ringOk: false, angle: null, angleT: 0, speed: 0, frames: {}, status: null };
 
 function buildRing(){
   const ns = "http://www.w3.org/2000/svg", svg = $("#scan-ring"); svg.replaceChildren();
@@ -445,15 +449,15 @@ function buildRing(){
   const t = document.createElementNS(ns, "text"); t.setAttribute("x", 100); t.setAttribute("y", 105); t.id = "scan-pct"; svg.append(t);
 }
 function coverage(){
-  if (scan.motion) return scan.covered.filter(Boolean).length / TICKS;
-  const f = scan.status?.fields; if (!f) return 0;   // no motion sensor: ring = required fields read
+  if (scan.ringOk) return scan.covered.filter(Boolean).length / TICKS;
+  const f = scan.status?.fields; if (!f) return 0;   // wheel not found yet: ring = required fields read
   return ["size", "brand", "dot"].reduce((s, k) => s + (f[k].done ? 1 : f[k].votes ? 0.5 : 0), 0) / 3;
 }
 function drawRing(){
   const lines = $("#scan-ring").querySelectorAll("line"), cov = coverage();
   lines.forEach((l, i) => {
-    const on = scan.motion ? scan.covered[i] : i < Math.round(cov * TICKS);
-    l.classList.toggle("on", on); l.classList.toggle("here", scan.motion && i === scan.here && !on);
+    const on = scan.ringOk ? scan.covered[i] : i < Math.round(cov * TICKS);
+    l.classList.toggle("on", on); l.classList.toggle("here", scan.ringOk && i === scan.here && !on);
   });
   $("#scan-pct").textContent = Math.round(cov * 100) + " %";
 }
@@ -461,56 +465,65 @@ function drawFields(){
   const f = scan.status?.fields || {};
   $("#scan-fields").replaceChildren(...Object.keys(FIELD_NAMES).map(k => {
     const s = f[k] || { votes: 0, done: false, required: ["size", "brand", "dot"].includes(k) };
-    const label = FIELD_NAMES[k] + (s.done ? " ✓ " + s.value : s.votes ? " " + s.votes + "/2" : "");
-    return el("span", { className: "chip" + (s.done ? " done" : s.votes ? " half" : "") + (s.required ? "" : " opt"), textContent: label });
+    const label = FIELD_NAMES[k] + (s.done ? " ✓ " + s.value : s.value ? " " + s.value + " ?" : "");
+    return el("span", { className: "chip" + (s.done ? " done" : s.value ? " half" : "") + (s.required ? "" : " opt"), textContent: label });
   }));
 }
-function onMotion(e){
-  const g = e.accelerationIncludingGravity; if (!g || g.x == null) return;
-  const r = e.rotationRate; scan.rate = r ? Math.hypot(r.alpha || 0, r.beta || 0, r.gamma || 0) : 0;
-  if (Math.hypot(g.x, g.y) < 4) return;            // phone held flat: roll is meaningless
-  scan.motion = true;
-  scan.angle = (Math.atan2(g.x, g.y) * 180 / Math.PI + 360) % 360;
-  scan.here = Math.floor(scan.angle / 360 * TICKS) % TICKS;
-  if (scan.active && scan.rate < 60){                // only count steady stretches (sharp frames)
-    for (const d of [-1, 0, 1]) scan.covered[(scan.here + d + TICKS) % TICKS] = true;
-  }
-  const hint = $("#scan-hint");
-  if (scan.active){
-    hint.classList.toggle("fast", scan.rate > 90);
-    if (scan.rate > 90) hint.textContent = "Més a poc a poc: el text surt mogut";
-  }
-}
-async function askMotion(){
-  try { if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function"
-            && await DeviceMotionEvent.requestPermission() !== "granted") return; } catch { return; }
-  window.addEventListener("devicemotion", onMotion);
+const angDiff = (a, b) => ((b - a + 540) % 360) - 180;   // signed, -180..180
+function onAngle(a){
+  const now = performance.now();
+  if (a == null){ scan.here = -1; return; }
+  const tick = Math.floor(a / 360 * TICKS) % TICKS;
+  if (scan.angle != null && now - scan.angleT < 2000){
+    const d = angDiff(scan.angle, a);
+    if (Math.abs(d) > 60) return;                          // jump: probably a wrong circle, ignore it
+    scan.speed = 0.6 * scan.speed + 0.4 * Math.abs(d) / ((now - scan.angleT) / 1000);
+    if (scan.speed <= MAX_DEG_S){                            // fill the arc walked since the last sample
+      const from = Math.floor(scan.angle / 360 * TICKS), steps = Math.round(d / 360 * TICKS);
+      for (let i = 0; i <= Math.abs(steps); i++) scan.covered[(from + Math.sign(steps) * i + TICKS) % TICKS] = true;
+    }
+  } else scan.covered[tick] = true;
+  scan.ringOk = true; scan.angle = a; scan.angleT = now; scan.here = tick;
+  const fast = scan.speed > MAX_DEG_S, hint = $("#scan-hint");
+  hint.classList.toggle("fast", fast);
+  if (fast) hint.textContent = "Més a poc a poc: el text surt mogut";
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function grabFrame(){
+async function grabFrame(max, q = 0.9){
   const v = $("#scan-video"), W = v.videoWidth, H = v.videoHeight; if (!W || !H) return null;
-  const s = Math.min(1, 1600 / Math.max(W, H)), c = el("canvas", { width: Math.round(W * s), height: Math.round(H * s) });
+  const s = Math.min(1, max / Math.max(W, H)), c = el("canvas", { width: Math.round(W * s), height: Math.round(H * s) });
   c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
-  return await new Promise(res => c.toBlob(res, "image/jpeg", 0.88));
+  return await new Promise(res => c.toBlob(res, "image/jpeg", q));
+}
+async function ringLoop(){
+  while (scan.active){
+    const t = performance.now(), blob = await grabFrame(480, 0.7);
+    if (blob){
+      const fd = new FormData(); fd.append("image", blob, "a.jpg");
+      try { const r = await api("/demo/scan/angle", { method: "POST", body: fd }); if (scan.active) onAngle(r.angle); } catch {}
+    }
+    await sleep(Math.max(0, 250 - (performance.now() - t)));
+  }
 }
 
 $("#scan-go").onclick = async () => {
   if (!navigator.mediaDevices?.getUserMedia){ alert("La càmera en directe necessita HTTPS. Fes servir «Fer una foto del flanc»."); return; }
-  await askMotion();   // must run inside the tap (iOS permission)
-  try {
+  try {   // as much resolution as the phone gives: the text is small
     scan.stream = await navigator.mediaDevices.getUserMedia({ audio: false,
-      video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } } });
   } catch (e) { alert("No s'ha pogut obrir la càmera: " + e.message); return; }
-  Object.assign(scan, { active: true, covered: new Array(TICKS).fill(false), frames: {}, lastFrame: null, status: null, chunks: [], fullSince: null });
+  Object.assign(scan, { active: true, covered: new Array(TICKS).fill(false), here: -1, ringOk: false, angle: null,
+                        speed: 0, frames: {}, status: null, chunks: [], fullSince: null });
   const v = $("#scan-video"); v.srcObject = scan.stream; await v.play().catch(() => {});
   const track = scan.stream.getVideoTracks()[0], caps = track.getCapabilities?.() || {};
   $("#scan-torch").hidden = !caps.torch; let torch = false;
   $("#scan-torch").onclick = () => { torch = !torch; track.applyConstraints({ advanced: [{ torch }] }).catch(() => {}); };
   try { scan.rec = new MediaRecorder(scan.stream); scan.rec.ondataavailable = e => e.data.size && scan.chunks.push(e.data); scan.rec.start(1000); } catch { scan.rec = null; }
   buildRing(); drawRing(); drawFields(); $("#scan").hidden = false;
-  $("#scan-hint").textContent = "Apunta al flanc i fes la volta a la roda a poc a poc";
+  $("#scan-hint").textContent = "Apunta al flanc i mou el mòbil al voltant de la roda, a poc a poc";
   try { scan.status = await api("/demo/scan/start", { method: "POST", body: form({ session, tire }) }); } catch {}
   const ringTimer = setInterval(drawRing, 120);
+  ringLoop();
   scanLoop().finally(() => clearInterval(ringTimer));
 };
 $("#scan-stop").onclick = () => finishScan("manual");
@@ -518,20 +531,21 @@ function form(o){ const fd = new FormData(); Object.entries(o).forEach(([k, v]) 
 
 async function scanLoop(){
   while (scan.active){
-    if (scan.motion && scan.rate > 120){ await sleep(120); continue; }   // moving too fast: frame would be blurred
-    const blob = await grabFrame(); if (!blob){ await sleep(200); continue; }
+    if (scan.speed > MAX_DEG_S * 1.5){ await sleep(150); continue; }   // moving too fast: frame would be blurred
+    const blob = await grabFrame(2048); if (!blob){ await sleep(200); continue; }
     const fd = form({ session, tire }); fd.append("image", blob, "frame.jpg");
     try {
       const r = await api("/demo/scan/frame", { method: "POST", body: fd });
       if (!scan.active) break;
       scan.status = r; drawFields();
-      if (r.frame){ scan.frames[r.frame] = URL.createObjectURL(blob); scan.lastFrame = r.frame; }
-      const read = Object.entries(r.read || {}).map(([k, v]) => FIELD_NAMES[k] + " " + v);
+      if (r.frame) scan.frames[r.frame] = URL.createObjectURL(blob);
+      const read = Object.entries(r.read || {}).filter(([k]) => FIELD_NAMES[k]).map(([k, v]) => FIELD_NAMES[k] + " " + v);
+      if (r.read?.aspect || r.read?.rim) read.unshift("Mida " + (r.read.width || "…") + "/" + (r.read.aspect || "…") + " R" + (r.read.rim || "…"));
       if (!$("#scan-hint").classList.contains("fast"))
         $("#scan-hint").textContent = read.length ? "Llegit: " + read.join(" · ") : "Buscant text… acosta't i il·lumina de costat";
       if (r.complete){ navigator.vibrate?.(120); await finishScan("complete"); break; }
-      // full turn done (ring complete) and still missing something: one more pass, then stop
-      if (scan.motion && coverage() >= 0.95){ scan.fullSince ??= Date.now(); if (Date.now() - scan.fullSince > 6000){ await finishScan("turn"); break; } }
+      // full turn done (ring complete) and still missing something: a few more seconds, then stop
+      if (scan.ringOk && coverage() >= 0.95){ scan.fullSince ??= Date.now(); if (Date.now() - scan.fullSince > 6000){ await finishScan("turn"); break; } }
     } catch (e) { $("#scan-hint").textContent = "Error: " + e.message; await sleep(800); }
   }
 }

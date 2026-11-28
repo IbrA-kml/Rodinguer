@@ -184,53 +184,142 @@ def propagate_sidewall(session_dir: Path, src: str, analysis: dict) -> list[str]
 
 
 # --- Live sidewall scan (phone video) ------------------------------------------------
-# The page sends frames while the operator films around the tire. Every field is voted
-# across frames; the scan is complete (and the page stops the camera) when each required
-# field has been read the same way in MIN_VOTES frames.
+# The page sends frames while the operator moves the phone around the tire. Each frame is
+# read twice: the sidewall pipeline (regions) and PaddleOCR on the whole frame, which reads
+# close-ups of the size much better than the size reader (field test 2026-11-28, 205/55R16:
+# Paddle '205/55R16', '205155R16', '5155R16' vs CRNN '275/55 R15', '175/75 R17'), so CRNN
+# texts are not voted. The size is voted per part (width / aspect ratio / rim) and only
+# values that exist count (width ending in 5, aspect multiple of 5, rim 12-24). A field is
+# confirmed with MIN_VOTES votes and more votes than the runner-up; the scan is complete
+# (the page stops the camera) when size, brand and DOT are confirmed.
 SCAN_REQUIRED = ("size", "brand", "dot")
 SCAN_OPTIONAL = ("model", "service")
+SIZE_PARTS = ("width", "aspect", "rim")
 MIN_VOTES = 2
 _scan_lock = threading.Lock()
 
+_SIZE_FULL = re.compile(r"(\d{3})[/1IL|\\]?(\d{2})Z?R(\d{2})")
+_SIZE_PART = re.compile(r"(\d{2})Z?R(\d{2})")
+_SERVICE = re.compile(r"R\d{2}(\d{2,3})([HJKLMNPQRSTUVWY])")
 
-def scan_values(sw: dict) -> dict:
-    """Comparable values of one frame reading (only well-formed fields)."""
+
+def size_parts(text: str) -> dict:
+    """Width / aspect / rim / service from noisy OCR text (a slash read as 1, I or L is ok)."""
+    t = re.sub(r"\s+", "", (text or "").upper()).replace("O", "0")
     out = {}
-    if sw.get("size_text") and sw.get("width_mm") and sw.get("rim_inches"):
-        out["size"] = f"{sw['width_mm']}/{sw.get('aspect_ratio') or ''} R{sw['rim_inches']:g}"
-    if sw.get("brand"):
-        out["brand"] = str(sw["brand"]).strip().upper()
-    dot = sw.get("dot") or {}
-    if dot.get("week") and dot.get("year"):
-        out["dot"] = f"{int(dot['week']):02d}/{int(dot['year'])}"
-    if sw.get("model"):
-        out["model"] = str(sw["model"]).strip().upper()
-    if sw.get("load_index") and sw.get("speed_rating"):
-        out["service"] = f"{sw['load_index']}{sw['speed_rating']}"
+    m = _SIZE_FULL.search(t)
+    if m:
+        w, a, r = int(m[1]), int(m[2]), int(m[3])
+        if 125 <= w <= 355 and w % 10 == 5:
+            out["width"] = str(w)
+    else:
+        m = _SIZE_PART.search(t)
+        if not m:
+            return out
+        a, r = int(m[1]), int(m[2])
+    if 25 <= a <= 85 and a % 5 == 0:
+        out["aspect"] = str(a)
+    if 12 <= r <= 24:
+        out["rim"] = str(r)
+    s = _SERVICE.search(t)
+    if s and 60 <= int(s[1]) <= 125:
+        out["service"] = f"{int(s[1])}{s[2]}"
     return out
 
 
+def frame_values(sw: dict, full_text: str) -> dict:
+    """Votable values of one frame: size parts, brand, DOT date, model, load/speed."""
+    from ai.tires.parser.tire_code import match_brand, parse_dot
+
+    texts = [full_text or ""] + [r.get("text") or "" for r in sw.get("regions") or []
+                                 if r.get("text") and "crnn" not in (r.get("variant") or "")]
+    out = {}
+    for t in texts:
+        for k, v in size_parts(t).items():
+            out.setdefault(k, v)
+    joined = " ".join(texts)
+    brand = sw.get("brand") or match_brand(joined)
+    if brand:
+        out["brand"] = str(brand).strip().upper()
+    dot = parse_dot(joined)
+    if dot and dot.week and dot.year:
+        out["dot"] = f"{int(dot.week):02d}/{int(dot.year)}"
+    if sw.get("model"):
+        out["model"] = str(sw["model"]).strip().upper()
+    return out
+
+
+def _leader(votes: dict) -> tuple[str | None, int, bool]:
+    if not votes:
+        return None, 0, False
+    ranked = sorted(votes.items(), key=lambda kv: -kv[1])
+    value, n = ranked[0]
+    runner_up = ranked[1][1] if len(ranked) > 1 else 0
+    return value, n, n >= MIN_VOTES and n > runner_up
+
+
 def scan_status(state: dict) -> dict:
-    fields = {}
-    for f in SCAN_REQUIRED + SCAN_OPTIONAL:
-        votes = state["votes"].get(f, {})
-        if votes:
-            value, n = max(votes.items(), key=lambda kv: kv[1])
-            fields[f] = {"value": value, "votes": n, "done": n >= MIN_VOTES,
-                         "required": f in SCAN_REQUIRED}
-        else:
-            fields[f] = {"value": None, "votes": 0, "done": False, "required": f in SCAN_REQUIRED}
+    votes = state["votes"]
+    parts = {p: _leader(votes.get(p, {})) for p in SIZE_PARTS}
+    w, a, r = (parts[p][0] for p in SIZE_PARTS)
+    fields = {"size": {
+        "value": f"{w or '…'}/{a or '…'} R{r or '…'}" if (a or r) else None,
+        "votes": min(parts[p][1] for p in SIZE_PARTS),
+        "done": all(parts[p][2] for p in SIZE_PARTS), "required": True,
+        "parts": {p: {"value": v, "votes": n, "done": ok} for p, (v, n, ok) in parts.items()}}}
+    for f in ("brand", "dot") + SCAN_OPTIONAL:
+        v, n, ok = _leader(votes.get(f, {}))
+        fields[f] = {"value": v, "votes": n, "done": ok, "required": f in SCAN_REQUIRED}
     return {"frames": state["frames"], "fields": fields,
             "complete": all(fields[f]["done"] for f in SCAN_REQUIRED)}
+
+
+def view_angle(img: np.ndarray) -> float | None:
+    """Where around the wheel the phone is (0 = top, clockwise), from the wheel circle.
+
+    The operator moves the phone around the tire without rotating it, so the wheel centre
+    moves the other way in the frame: angle of (frame centre - wheel centre). None when no
+    circle is found or the whole wheel is centred in the frame.
+    """
+    h, w = img.shape[:2]
+    s = 270 / min(h, w)
+    small = cv2.resize(img, (max(1, int(w * s)), max(1, int(h * s))))
+    g = cv2.medianBlur(cv2.cvtColor(small, cv2.COLOR_BGR2GRAY), 5)
+    H, W = g.shape
+    cs = cv2.HoughCircles(g, cv2.HOUGH_GRADIENT, dp=1.5, minDist=W, param1=120, param2=40,
+                          minRadius=int(0.35 * min(H, W)), maxRadius=int(2.0 * max(H, W)))
+    if cs is None:
+        return None
+    x, y, _ = cs[0][0]
+    if abs(x - W / 2) < 0.12 * W and abs(y - H / 2) < 0.12 * H:
+        return None
+    return float((np.degrees(np.arctan2(W / 2 - x, y - H / 2)) + 360) % 360)
+
+
+@router.post("/scan/angle")
+async def scan_angle(image: UploadFile = File(...)) -> dict:
+    """Cheap and fast (small frame, a few ms): drives the Face ID style ring."""
+    data = await image.read()
+    if len(data) > 2_000_000:
+        raise HTTPException(413, "send a small frame")
+    img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+    if img is None:
+        raise HTTPException(400, "unreadable image")
+    a = view_angle(img)
+    return {"angle": None if a is None else round(a, 1)}
 
 
 def _scan_path(session: str, tire: str) -> Path:
     return _tire_dir(session, tire) / "scan.json"
 
 
+def _new_scan() -> dict:
+    return {"started": datetime.now().isoformat(), "frames": 0, "ms_total": 0, "votes": {}, "reads": {}}
+
+
 @router.post("/scan/start")
 def scan_start(session: str = Form(...), tire: str = Form(...)) -> dict:
-    state = {"started": datetime.now().isoformat(), "frames": 0, "votes": {}, "reads": {}}
+    state = _new_scan()
     _write_json(_scan_path(session, tire), state)
     return scan_status(state)
 
@@ -247,51 +336,79 @@ async def scan_frame(session: str = Form(...), tire: str = Form(...), image: Upl
     if img is None:
         raise HTTPException(400, "unreadable image")
     t0 = time.time()
-    res = await run_in_threadpool(get_pipeline().analyze, img, tire)
-    sw = json.loads(res.model_dump_json()).get("sidewall") or {}
-    values = scan_values(sw)
+    pipe = get_pipeline()
+
+    def read():
+        res = pipe.analyze(img, tire_id=tire)
+        reader = getattr(pipe, "reader", None)
+        full = " ".join(line.text for line in reader.read(img)) if reader is not None else ""
+        return json.loads(res.model_dump_json()).get("sidewall") or {}, full
+
+    sw, full = await run_in_threadpool(read)
+    values = frame_values(sw, full)
+    ms = int((time.time() - t0) * 1000)
     with _scan_lock:
-        state = _read_json(d / "scan.json") or {"frames": 0, "votes": {}, "reads": {}}
+        state = _read_json(d / "scan.json") or _new_scan()
         state["frames"] += 1
+        state["ms_total"] = state.get("ms_total", 0) + ms
         name = None
         if values:  # keep only useful frames: evidence + evaluation data
             name = f"scan_{int(time.time() * 1000)}.jpg"
             (d / name).write_bytes(data)
-            state["reads"][name] = sw
+            state["reads"][name] = {"sidewall": sw, "full_text": full, "values": values}
             for f, v in values.items():
                 state["votes"].setdefault(f, {})
                 state["votes"][f][v] = state["votes"][f].get(v, 0) + 1
         _write_json(d / "scan.json", state)
-    return {**scan_status(state), "frame": name, "read": values,
-            "regions": sw.get("regions", []), "frame_ms": int((time.time() - t0) * 1000)}
+    return {**scan_status(state), "frame": name, "read": values, "full_text": full,
+            "regions": sw.get("regions", []), "frame_ms": ms}
 
 
 def build_scan_analysis(tire: str, state: dict) -> dict:
-    """Merge the frame readings: every field comes from a frame that read the voted value."""
+    """One sidewall result from the votes (never a value no frame read)."""
+    from ai.tires.parser.tire_code import parse_dot, parse_tire_text
+
     st = scan_status(state)
     reads = state.get("reads", {})
-
-    def frame_with(field):
-        v = st["fields"][field]["value"]
-        return next((n for n, sw in reads.items() if v and scan_values(sw).get(field) == v), None)
-
-    size_frame = frame_with("size") or max(reads, key=lambda n: len(scan_values(reads[n])), default=None)
-    sw = dict(reads[size_frame]) if size_frame else {}
-    for field, keys in (("brand", ["brand"]), ("model", ["model"]), ("dot", ["dot"]),
-                        ("service", ["load_index", "load_index_dual", "load_kg", "speed_rating", "speed_kmh"])):
-        n = frame_with(field)
-        if n:
-            for k in keys:
-                sw[k] = reads[n].get(k)
-    if sw:
-        sw["warnings"] = list(sw.get("warnings") or []) + [f"merged from {st['frames']} video frames"]
-    reasons = [f"{f} not confirmed in {MIN_VOTES} frames" for f in SCAN_REQUIRED if not st["fields"][f]["done"]]
+    if not reads:
+        return {"tire_id": tire, "sidewall": None, "scan": st, "capture": None,
+                "requires_review": True, "review_reasons": ["nothing read"]}
+    F = st["fields"]
+    # photo shown with the result: the frame that read the most of the voted values
+    voted = {k: F[k]["value"] for k in ("brand", "dot", "model", "service")}
+    voted.update({p: F["size"]["parts"][p]["value"] for p in SIZE_PARTS})
+    capture = max(reads, key=lambda n: sum(1 for k, v in reads[n]["values"].items() if voted.get(k) == v))
+    base = reads[capture]["sidewall"]
+    sw = {"regions": base.get("regions", []), "raw_text": reads[capture]["full_text"] or base.get("raw_text"),
+          "warnings": [f"merged from {st['frames']} video frames"], "flags": [], "source": "ai"}
+    parts = {p: F["size"]["parts"][p]["value"] for p in SIZE_PARTS}
+    if all(parts.values()):
+        text = f"{parts['width']}/{parts['aspect']} R{parts['rim']}" + (f" {F['service']['value']}" if F["service"]["value"] else "")
+        p = parse_tire_text(text)
+        sw.update(size_text=p.size_text, width_mm=p.width_mm, aspect_ratio=p.aspect_ratio,
+                  construction=p.construction, rim_inches=p.rim_inches, load_index=p.load_index,
+                  load_kg=p.load_kg, speed_rating=p.speed_rating, speed_kmh=p.speed_kmh)
+    else:  # partial size: shown as partial by the page, never completed by guessing
+        sw.update(aspect_ratio=int(parts["aspect"]) if parts["aspect"] else None,
+                  rim_inches=float(parts["rim"]) if parts["rim"] else None)
+    if F["brand"]["value"]:
+        sw["brand"] = F["brand"]["value"].title()
+    if F["model"]["value"]:
+        sw["model"] = F["model"]["value"]
+    if F["dot"]["value"]:
+        n = next(n for n, r in reads.items() if r["values"].get("dot") == F["dot"]["value"])
+        dot = parse_dot(" ".join([reads[n]["full_text"]] + [r.get("text") or "" for r in reads[n]["sidewall"].get("regions") or []]))
+        if dot:
+            sw["dot"] = {"raw": dot.raw, "plant_code": dot.plant_code, "date_code": dot.date_code,
+                         "week": dot.week, "year": dot.year, "age_years": dot.age_years}
+    confirmed = sum(F[f]["done"] for f in SCAN_REQUIRED)
+    sw["confidence"] = round(confirmed / len(SCAN_REQUIRED), 2)
+    reasons = [f"{f} not confirmed in {MIN_VOTES} frames" for f in SCAN_REQUIRED if not F[f]["done"]]
     reasons.append("tread depth not measured")
-    return {"tire_id": tire, "sidewall": sw or None,
-            "tread_depth": {"method": "not_measured"},
+    return {"tire_id": tire, "sidewall": sw, "tread_depth": {"method": "not_measured"},
             "requires_review": bool(reasons), "review_reasons": reasons,
-            "model_versions": {}, "processing_ms": None,
-            "capture": size_frame, "scan": st}
+            "model_versions": {}, "processing_ms": state.get("ms_total"),
+            "capture": capture, "scan": st}
 
 
 @router.post("/scan/finish")
