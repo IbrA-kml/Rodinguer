@@ -115,3 +115,72 @@ def test_panel_gap_filter():
     out = filter_panel_gaps(f)
     assert [(d["zona"], d["confianza"]) for d in out["filtrados"]] == [("capo", 0.6), ("porton", 0.18)]
     assert len(out["danos"]) == 3
+
+
+class _FakePipeline:
+    """Returns a scripted sidewall reading per call (frame)."""
+
+    def __init__(self, readings):
+        self.readings = list(readings)
+
+    def analyze(self, img, tire_id=None):
+        from app.schemas.tire import DotInfo, SidewallResult, TireAnalysis
+        r = self.readings.pop(0) if self.readings else {}
+        sw = SidewallResult(
+            size_text=r.get("size"), width_mm=205 if r.get("size") else None,
+            aspect_ratio=55 if r.get("size") else None, rim_inches=16 if r.get("size") else None,
+            load_index=91 if r.get("size") else None, speed_rating="V" if r.get("size") else None,
+            brand=r.get("brand"),
+            dot=DotInfo(raw="DOT 2719", week=27, year=2019) if r.get("dot") else None)
+        return TireAnalysis(tire_id=tire_id, sidewall=sw)
+
+
+def _jpg():
+    import numpy as np
+    return cv2.imencode(".jpg", np.full((40, 40, 3), 90, np.uint8))[1].tobytes()
+
+
+def test_scan_votes_stops_and_copies_to_all_tires(client, monkeypatch):
+    import app.api.tires as tires_api
+    fake = _FakePipeline([
+        {},                                             # blurred frame: nothing read
+        {"size": "205/55 R16 91V", "brand": "GOODYEAR"},
+        {"size": "205/55 R16 91V", "dot": True},
+        {"brand": "GOODYEAR", "dot": True},
+    ])
+    monkeypatch.setattr(tires_api, "get_pipeline", lambda: fake)
+    c, root = client
+    sid = c.post("/demo/session").json()["session"]
+    # the rear tire was read on its own before: it must not be overwritten
+    (root / sid / "rear_left").mkdir()
+    (root / sid / "rear_left" / "analysis.json").write_text('{"sidewall": {"size_text": "OWN"}}')
+    assert c.post("/demo/scan/start", data={"session": sid, "tire": "front_left"}).json()["complete"] is False
+    states = []
+    for _ in range(4):
+        states.append(c.post("/demo/scan/frame", data={"session": sid, "tire": "front_left"},
+                             files={"image": ("f.jpg", _jpg(), "image/jpeg")}).json())
+    assert states[0]["frame"] is None and states[0]["read"] == {}
+    assert states[1]["fields"]["size"]["votes"] == 1 and not states[1]["complete"]
+    assert states[2]["fields"]["size"]["done"] and not states[2]["complete"]
+    assert states[3]["complete"]
+    assert states[3]["fields"]["dot"]["value"] == "27/2019"
+    fin = c.post("/demo/scan/finish", data={"session": sid, "tire": "front_left"}).json()
+    assert fin["saved"] and fin["sidewall"]["size_text"] == "205/55 R16 91V"
+    assert fin["sidewall"]["brand"] == "GOODYEAR" and fin["sidewall"]["dot"]["week"] == 27
+    assert sorted(fin["copied_to"]) == ["front_right", "rear_right"]
+    s = c.get(f"/demo/session/{sid}").json()["tires"]
+    assert s["front_right"]["size_ai"] == "205/55 R16 91V" and s["front_right"]["copied_from"] == "front_left"
+    assert s["rear_left"]["size_ai"] == "OWN" and s["rear_left"]["copied_from"] is None
+    assert s["front_right"]["coin"] == {"inner": None, "center": None, "outer": None}  # depth never copied
+    assert c.get(f"/demo/report.pdf?session={sid}").status_code == 200
+
+
+def test_scan_finish_without_readings_saves_nothing(client, monkeypatch):
+    import app.api.tires as tires_api
+    monkeypatch.setattr(tires_api, "get_pipeline", lambda: _FakePipeline([{}]))
+    c, root = client
+    sid = c.post("/demo/session").json()["session"]
+    c.post("/demo/scan/start", data={"session": sid, "tire": "front_left"})
+    c.post("/demo/scan/frame", data={"session": sid, "tire": "front_left"}, files={"image": ("f.jpg", _jpg(), "image/jpeg")})
+    fin = c.post("/demo/scan/finish", data={"session": sid, "tire": "front_left"}).json()
+    assert fin["saved"] is False and not (root / sid / "front_right" / "analysis.json").exists()
