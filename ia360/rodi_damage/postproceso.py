@@ -90,3 +90,33 @@ def filtrar_juntas(danos: list[dict], juntas: dict) -> tuple[list[dict], list[di
         else:
             kept.append(d)
     return kept, fuera
+
+
+# Piezas (sin lado) que se pueden ver desde cada vista. Si el segmentador de piezas pone una
+# zona imposible para la vista (p. ej. "portón" mirando un lateral), se usa el reparto geométrico.
+_DELANTE = {"capo", "luna_delantera", "paragolpes_delantero", "paragolpes_delantero_centro", "faro",
+            "aleta_delantera", "retrovisor", "techo", "llanta_delantera"}
+_DETRAS = {"porton", "luna_trasera", "paragolpes_trasero", "paragolpes_trasero_centro", "piloto",
+           "aleta_trasera", "techo", "llanta_trasera"}
+_LADO = {"aleta_delantera", "aleta_trasera", "puerta_delantera", "puerta_trasera", "estribo", "retrovisor",
+         "llanta_delantera", "llanta_trasera", "techo", "paragolpes_delantero", "paragolpes_trasero", "faro", "piloto"}
+PLAUSIBLES = {
+    "frontal": _DELANTE,
+    "frontal_izq": _DELANTE | {"puerta_delantera", "estribo"}, "frontal_dch": _DELANTE | {"puerta_delantera", "estribo"},
+    "lateral_izq": _LADO, "lateral_dch": _LADO,
+    "trasera_izq": _DETRAS | {"puerta_trasera", "estribo"}, "trasera_dch": _DETRAS | {"puerta_trasera", "estribo"},
+    "trasera": _DETRAS,
+}
+
+
+def coherencia_vista(crudos: list[dict]) -> list[dict]:
+    from .geometria import fallback_geometrico
+    from .zonas import sin_lado
+    out = []
+    for d in crudos:
+        ok = PLAUSIBLES.get(d.get("vista"))
+        if ok is not None and sin_lado(d["zona"]) not in ok:
+            x, y, w, h = d["bbox"]
+            d = {**d, "zona": fallback_geometrico(d["vista"], x + w / 2, y + h / 2), "metodo_zona": "geometria_vista"}
+        out.append(d)
+    return out

@@ -90,6 +90,7 @@ class Ajustes:
     min_frames_salvo: float = 1.0      # ...salvo si su confianza ya llega a esto
     juntas: dict = field(default_factory=dict)   # {tipo: {"zonas": [...], "min_conf": x}} -> a "filtrados"
     max_brillo: float = 1.0            # fracción máxima de píxeles casi blancos (reflejo) en la caja
+    zona_coherente: bool = False       # zona imposible para la vista -> reparto geométrico
 
 
 def _rasgos(img, bbox) -> dict:
@@ -137,6 +138,8 @@ def postprocesar(crudos: list[dict], aj: "Ajustes") -> tuple[list[dict], list[di
     crudos = [{**d, "severidad": SEVERIDAD_BASE.get(d["tipo"], "media"),
                "descripcion": TEXTO.get(d["tipo"], d["tipo"]), "_score": d["confianza"]}
               for d in crudos if d["confianza"] >= aj.conf and d.get("brillo", 0) <= aj.max_brillo]
+    if aj.zona_coherente:
+        crudos = P.coherencia_vista(crudos)
     danos = P.deduplicar(crudos)
     # umbral propio de la clase si lo tiene (más alto o más bajo), si no el general
     danos = [d for d in danos if d["confianza"] >= aj.umbral_clase.get(d["tipo"], aj.umbral_final)]
