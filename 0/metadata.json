@@ -1,0 +1,78 @@
+{
+  "cli_version": "0.13.5",
+  "checkpoint_id": "01M8HDZJHZA7MQSWF5GN0VY8K9",
+  "session_id": "d5325e22-69ae-4ead-8553-a9be9209a2b1",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-28T15:57:04.489791709Z",
+  "branch": "feat/frontend-ui",
+  "checkpoints_count": 3,
+  "save_step_count": 3,
+  "files_touched": [
+    "frontend/package-lock.json",
+    "frontend/package.json",
+    "frontend/src/data/demo.ts",
+    "frontend/src/data/labels.ts",
+    "frontend/src/data/types.ts",
+    "frontend/src/features/timamfaya/VehicleViewer.tsx",
+    "frontend/src/features/timamfaya/VehicleViewer3D.tsx",
+    "frontend/src/features/timamfaya/carModel.ts",
+    "frontend/src/features/timamfaya/markers.ts",
+    "frontend/src/features/timamfaya/modelConfig.ts",
+    "frontend/src/features/timamfaya/partLayout.ts",
+    "frontend/src/features/timamfaya/types.ts",
+    "frontend/src/main.tsx",
+    "frontend/src/pages/Timamfaya.tsx",
+    "frontend/src/styles/pages.css"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "9e919907f233",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 178,
+    "cache_creation_tokens": 172584,
+    "cache_read_tokens": 22867599,
+    "output_tokens": 95804,
+    "api_call_count": 80,
+    "subagent_tokens": {
+      "input_tokens": 10,
+      "cache_creation_tokens": 35412,
+      "cache_read_tokens": 27308,
+      "output_tokens": 3652,
+      "api_call_count": 5
+    },
+    "subagent_tokens_complete": true
+  },
+  "session_token_usage": {
+    "input_tokens": 328,
+    "cache_creation_tokens": 335439,
+    "cache_read_tokens": 29642499,
+    "output_tokens": 185623,
+    "api_call_count": 149,
+    "subagent_tokens": {
+      "input_tokens": 10,
+      "cache_creation_tokens": 35412,
+      "cache_read_tokens": 27308,
+      "output_tokens": 3652,
+      "api_call_count": 5
+    },
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 49,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 49,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 10
+  }
+}
