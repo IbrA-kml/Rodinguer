@@ -1,0 +1,46 @@
+{
+  "cli_version": "0.13.5",
+  "checkpoint_id": "01M8J3TTSM6MWK20PG3Z0BVJYT",
+  "strategy": "manual-commit",
+  "branch": "feat/frontend-ui",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "frontend/CLAUDE.md",
+    "frontend/README.md",
+    "frontend/src/components/panel/AppHeader.tsx",
+    "frontend/src/components/panel/TireReviewSheet.tsx",
+    "frontend/src/components/panel/WorkshopCard.tsx",
+    "frontend/src/pages/Panel.tsx",
+    "frontend/src/styles/panel.css"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 64,
+    "cache_creation_tokens": 102269,
+    "cache_read_tokens": 2524556,
+    "output_tokens": 24098,
+    "api_call_count": 29
+  },
+  "redaction": {
+    "replacements": 10,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 10,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
