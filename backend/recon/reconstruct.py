@@ -186,7 +186,7 @@ def run_sfm(work: Path, threads: int, preview: Path) -> dict:
     db.unlink(missing_ok=True)
     shutil.rmtree(sp, ignore_errors=True)
     sp.mkdir()
-    eo = pycolmap.FeatureExtractionOptions(); eo.num_threads = threads; eo.use_gpu = False; eo.max_image_size = 1600
+    eo = pycolmap.FeatureExtractionOptions(); eo.num_threads = threads; eo.use_gpu = False; eo.max_image_size = 1024  # enough for SfM, ~2x faster than 1600
     ro = pycolmap.ImageReaderOptions(); ro.camera_model = "SIMPLE_RADIAL"
     pycolmap.extract_features(str(db), str(img), camera_mode=pycolmap.CameraMode.SINGLE,
                               reader_options=ro, extraction_options=eo, device=pycolmap.Device.cpu)
@@ -347,9 +347,9 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("video", type=Path)
     ap.add_argument("out", type=Path)
-    ap.add_argument("--iters", type=int, default=3000)
-    ap.add_argument("--frames", type=int, default=150)
-    ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--iters", type=int, default=2000)
+    ap.add_argument("--frames", type=int, default=120)
+    ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--downscale", type=int, default=0, help="OpenSplat image downscale (0 = auto: 2 if long side > 900 px)")
     ap.add_argument("--opensplat", default=os.environ.get("OPENSPLAT_BIN", "opensplat"))
     ap.add_argument("--keep-work", action="store_true", help="keep frames/database (debug)")
