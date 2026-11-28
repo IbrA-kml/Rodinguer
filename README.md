@@ -1,19 +1,50 @@
-# rodi-view-eps
+# Rodi Vision — `rodi-view-eps` (HackEPS 2026)
 
-Proyecto para la HackEPS.
+Sistema d'inspecció digital assistida per IA per al repte **Rodi Motor Services — Rodi Vision (HackEPS 2026)**: lectura de pneumàtics (codi, OCR de flanc, experiment calibrat de dibuix), detecció de danys en vídeo 360°, Digital Twin 3D interactiu (**Timamfaya**), checklist de taller, informe PDF i script autònom de correcció JSON.
 
-## Equipo
+> **Privacitat obligatòria:** les dades privades facilitades per Rodi (fotos, vídeos 360°, informes de mostra i matrícules) **NO es poden pujar a Git ni enviar a serveis externs**. Comproveu sempre `.gitignore`.
+
+## Equip
 
 - [IbrA-kml](https://github.com/IbrA-kml)
 - [mtorregrosadev](https://github.com/mtorregrosadev)
 - [jportabellag](https://github.com/jportabellag)
 
-## Cómo empezar
+## Memòria compartida i context mestre (lectura obligatòria)
+
+Tots els desenvolupadors i agents IA (Claude Code, Codex, Antigravity, Cursor, Copilot) parteixen dels mateixos fitxers de memòria compartida:
+
+- [`RODI_VISION_CONTEXT_ENTIRE_HACKEPS2026.md`](./RODI_VISION_CONTEXT_ENTIRE_HACKEPS2026.md) — Context mestre de producte, puntuació (5 nivells, 1.200 pts) i decisions tècniques.
+- [`docs/SHARED_MEMORY.md`](./docs/SHARED_MEMORY.md) — Estat real verificat del repositori, branques, entrenaments i conciliació arquitectònica.
+- [`docs/CONTRACTS.md`](./docs/CONTRACTS.md) — Esquemes JSON congelats (`TireAnalysis`, `Damage`, 22 `VehiclePart`, convenció `left/right` del conductor i endpoints).
+- [`docs/MODULAR_PLAN_4_DEVS.md`](./docs/MODULAR_PLAN_4_DEVS.md) — Pla de treball paral·lel per a les 4 persones i fites P0/P1/P2.
+- [`AGENTS.md`](./AGENTS.md) / [`CLAUDE.md`](./CLAUDE.md) / [`.github/copilot-instructions.md`](./.github/copilot-instructions.md) — Regles automàtiques per a agents.
+
+## Com començar (GitHub + Entire)
 
 ```bash
 git clone https://github.com/IbrA-kml/rodi-view-eps.git
 cd rodi-view-eps
 ```
 
-Trabajamos en GitHub: cada push a GitHub se sincroniza automáticamente con el
-mirror de Entire (`/gh/IbrA-kml/rodi-view-eps`).
+Treballem a GitHub: cada `git push` a GitHub se sincronitza automàticament amb el mirror d'**Entire** (`/gh/IbrA-kml/rodi-view-eps`).
+
+### Activar Entire localment en un nou clon
+
+El repositori ja inclou la configuració compartida d'Entire (`.entire/settings.json`) i hooks/skills per a **Claude Code, Codex, Antigravity, Cursor i Copilot CLI**. En fer un clon nou, instal·la els git hooks locals amb:
+
+```bash
+entire configure --force
+entire status
+entire doctor
+```
+
+*(Si vols utilitzar comandes de núvol com `entire trail` o `entire search`, inicia sessió prèviament amb `entire login`.)*
+
+## Branques i estat actual
+
+- **`main`**: configuració Entire multi-agent, memòria compartida, contractes i `.gitignore` blindat.
+- **`rodi-neumatics`**: `backend/` Python + FastAPI + Tire AI (M1–M3, 57 tests `pytest` verificant parser/pipeline/datasets/làser sintètic i entrenament local en MPS).
+- **`feat/auth0-tigerdata`**: `auth0/` (RBAC + AI Agents CIBA), `database/` (TigerData / TimescaleDB + RLS), `server/` (Express TS), `web/` (Vite React + Three.js), `mobile/` (Expo RN).
+
+Consulteu [`docs/SHARED_MEMORY.md`](./docs/SHARED_MEMORY.md) per veure exactament què està implementat, què està en entrenament i què falta integrar.
