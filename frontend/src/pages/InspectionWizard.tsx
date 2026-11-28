@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/layout/AppLayout';
 import { Button, EmptyState, LinkButton, Skeleton, SkeletonCard, Stepper, useToast } from '@/components/ui';
 import { INSPECTION_TYPE_LABEL, REQUIRED_EXTERIOR_ANGLES } from '@/data/labels';
 import type { Inspection, InspectionMedia, InspectionPatch, Tire } from '@/data/types';
+import { isTireSimulated } from '@/lib/tires';
 import { repository } from '@/services/repository';
 import { useAsync } from '@/services/useAsync';
 import { StepCapture } from './inspection/StepCapture';
@@ -73,7 +74,18 @@ export default function InspectionWizard() {
       {
         label: 'Neumáticos medidos',
         ok: tiresMeasured(draft.tires),
-        detail: tiresMeasured(draft.tires) ? 'Cuatro posiciones con medida y profundidades' : 'Faltan medidas',
+        detail: (() => {
+          const withSize = draft.tires.filter((t) => Boolean(t.size)).length;
+          const reviewCount = draft.tires.filter((t) => t.analysis?.requiresReview).length;
+          const simCount = draft.tires.filter((t) => isTireSimulated(t)).length;
+          const base = tiresMeasured(draft.tires)
+            ? 'Cuatro posiciones con medida y profundidades'
+            : `${withSize} de 4 con medida · faltan lecturas o profundidades`;
+          const extras: string[] = [];
+          if (reviewCount > 0) extras.push(`${reviewCount} amb revisió pendent`);
+          if (simCount > 0) extras.push(`${simCount} en mode simulat`);
+          return extras.length ? `${base} · ${extras.join(' · ')}` : base;
+        })(),
       },
       {
         label: 'Daños revisados',
@@ -111,12 +123,10 @@ export default function InspectionWizard() {
     switch (step) {
       case 0:
         return autoChecks[0]!.ok ? null : 'Completa las comprobaciones obligatorias.';
-      case 2:
-        return autoChecks[2]!.ok ? null : 'Introduce la medida y las tres profundidades de cada neumático.';
       case 3:
         return autoChecks[3]!.ok ? null : 'Confirma o descarta todas las detecciones pendientes.';
       case 4:
-        if (!autoChecks[0]!.ok || !autoChecks[2]!.ok || !autoChecks[3]!.ok) return 'Hay pasos anteriores incompletos.';
+        if (!autoChecks[0]!.ok || !autoChecks[3]!.ok) return 'Hay pasos anteriores incompletos.';
         if (!draft.validation.clientInformed) return 'Confirma que has informado al cliente.';
         if (!draft.validation.technician.trim()) return 'Indica el técnico que valida.';
         return null;
@@ -140,6 +150,13 @@ export default function InspectionWizard() {
         (a) => !draft.media.some((m) => m.kind === 'foto' && m.angle === a),
       ).length;
       if (missing > 0) toast.show({ title: `Faltan ${missing} fotografía(s)`, description: 'Puedes completarlas más tarde.', tone: 'warning' });
+    }
+    if (step === 2 && !tiresMeasured(draft.tires)) {
+      toast.show({
+        title: 'Pneumàtics incomplets',
+        description: 'Alguns camps queden com a "No llegit" o "No mesurat". Pots completar-los més tard.',
+        tone: 'warning',
+      });
     }
     const next = step + 1;
     setSaving(true);
@@ -235,7 +252,15 @@ export default function InspectionWizard() {
           />
         )}
         {step === 1 && <StepCapture media={draft.media} onChange={(media) => setDraft({ ...draft, media })} />}
-        {step === 2 && <StepTires tires={draft.tires} onChange={(tires) => setDraft({ ...draft, tires })} />}
+        {step === 2 && (
+          <StepTires
+            tires={draft.tires}
+            inspectionCode={ins.code}
+            onChange={(updater) =>
+              setDraft((prev) => (prev ? { ...prev, tires: updater(prev.tires) } : prev))
+            }
+          />
+        )}
         {step === 3 && <StepDamages inspection={ins} />}
         {step === 4 && (
           <StepValidation

@@ -13,7 +13,10 @@ import { matchesQuery } from './Inspections';
 
 function IncidentsCell({ ins }: { ins: Inspection }) {
   const damages = ins.damages.filter((d) => d.status !== 'descartada').length;
-  const tires = ins.tires.filter((t) => tireStatus(t) !== 'correcto').length;
+  const tires = ins.tires.filter((t) => {
+    const s = tireStatus(t);
+    return (s !== null && s !== 'correcto') || Boolean(t.analysis?.requiresReview);
+  }).length;
   if (!damages && !tires) return <span className="subtle">Ninguna</span>;
   return (
     <span className="row" style={{ gap: 6 }}>

@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, CircleDot, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleDot, FlaskConical, ShieldAlert, ShieldCheck } from 'lucide-react';
 import {
   DAMAGE_TYPE_LABEL,
   INSPECTION_TYPE_LABEL,
@@ -6,8 +6,20 @@ import {
   VEHICLE_PART_LABEL,
 } from '@/data/labels';
 import type { Inspection } from '@/data/types';
-import { formatDate, formatDateTime, formatKm, formatMm } from '@/lib/format';
-import { minDepth, tireStatus } from '@/lib/tires';
+import { formatDate, formatDateTime, formatKm } from '@/lib/format';
+import {
+  formatLoadSpeedCompact,
+  formatSidewallValue,
+  formatTireBrandModel,
+  formatTreadDepth,
+  formatTreadMethod,
+  isMeasuredValue,
+  isTireSimulated,
+  minDepth,
+  NOT_MEASURED_LABEL,
+  tireStatus,
+} from '@/lib/tires';
+import { Badge } from '../ui';
 import { Logo } from '../layout/Logo';
 import { InspectionStatusBadge, ReviewBadge, SeverityBadge, SourceBadge, TireStatusBadge } from './StatusBadges';
 
@@ -21,12 +33,19 @@ export function ReportView({ inspection: ins, isDemo }: { inspection: Inspection
   const pending = ins.damages.filter((d) => d.status === 'pendiente').length;
   const tiresToReplace = ins.tires.filter((t) => tireStatus(t) === 'sustituir').length;
   const tiresWarn = ins.tires.filter((t) => tireStatus(t) === 'atencion').length;
+  const tiresCorrect = ins.tires.filter((t) => tireStatus(t) === 'correcto').length;
+  const simulatedTires = ins.tires.filter((t) => isTireSimulated(t)).length;
+  const reviewTires = ins.tires.filter((t) => t.analysis?.requiresReview).length;
   const v = ins.vehicle;
 
   return (
     <article className="report" aria-label={`Informe ${ins.code}`}>
-      {isDemo && (
-        <div className="report-demo">Documento generado con datos de demostración. No tiene validez.</div>
+      {(isDemo || simulatedTires > 0) && (
+        <div className="report-demo">
+          {simulatedTires > 0
+            ? `Mode simulat (backend no disponible): ${simulatedTires} pneumàtic(s) contenen dades simulades de demostració.`
+            : 'Documento generado con datos de demostración. No tiene validez.'}
+        </div>
       )}
 
       <header className="report-head">
@@ -96,12 +115,12 @@ export function ReportView({ inspection: ins, isDemo }: { inspection: Inspection
           </div>
         </div>
         <div className="report-kpi">
-          <span className={tiresToReplace ? 'kpi-icon bad' : tiresWarn ? 'kpi-icon warn' : 'kpi-icon ok'}>
+          <span className={tiresToReplace ? 'kpi-icon bad' : tiresWarn || reviewTires ? 'kpi-icon warn' : 'kpi-icon ok'}>
             <CircleDot />
           </span>
           <div>
             <strong className="mono">
-              {ins.tires.length ? `${ins.tires.length - tiresToReplace - tiresWarn}/${ins.tires.length}` : '—'}
+              {ins.tires.length ? `${tiresCorrect}/${ins.tires.length}` : '—'}
             </strong>
             <span>Neumáticos correctos</span>
           </div>
@@ -164,44 +183,76 @@ export function ReportView({ inspection: ins, isDemo }: { inspection: Inspection
       </section>
 
       <section className="report-section">
-        <h3 className="report-h">Neumáticos</h3>
+        <h3 className="report-h">
+          Neumáticos
+          {simulatedTires > 0 && <span className="muted"> · Inclou {simulatedTires} pneumàtic(s) simulats</span>}
+        </h3>
         {ins.tires.length === 0 ? (
           <p className="muted">Sin datos de neumáticos.</p>
         ) : (
-          <table className="table report-table">
-            <thead>
-              <tr>
-                <th>Posición</th>
-                <th>Medida</th>
-                <th>Carga / Vel.</th>
-                <th className="align-right">Int.</th>
-                <th className="align-right">Cen.</th>
-                <th className="align-right">Ext.</th>
-                <th>Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ins.tires.map((t) => (
-                <tr key={t.position}>
-                  <td>
-                    <strong>{TIRE_POSITION_LABEL[t.position]}</strong>
-                    <div className="muted" style={{ fontSize: 12 }}>{t.brand}</div>
-                  </td>
-                  <td className="mono">{t.size}</td>
-                  <td className="mono">
-                    {t.loadIndex} {t.speedCode}
-                  </td>
-                  <td className="align-right mono">{formatMm(t.depth.inner)}</td>
-                  <td className="align-right mono">{formatMm(t.depth.center)}</td>
-                  <td className="align-right mono">{formatMm(t.depth.outer)}</td>
-                  <td>
-                    <TireStatusBadge status={tireStatus(t)} />
-                    <div className="subtle" style={{ fontSize: 11 }}>mín. {formatMm(minDepth(t.depth))}</div>
-                  </td>
+          <>
+            <table className="table report-table">
+              <thead>
+                <tr>
+                  <th>Posición</th>
+                  <th>Medida</th>
+                  <th>Carga / Vel.</th>
+                  <th className="align-right">Int.</th>
+                  <th className="align-right">Cen.</th>
+                  <th className="align-right">Ext.</th>
+                  <th>Estado</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {ins.tires.map((t) => {
+                  const status = tireStatus(t);
+                  const min = minDepth(t.depth);
+                  return (
+                    <tr key={t.position}>
+                      <td>
+                        <strong>{TIRE_POSITION_LABEL[t.position]}</strong>
+                        <div className="muted" style={{ fontSize: 12 }}>
+                          {formatTireBrandModel(t)}
+                        </div>
+                        <div className="row wrap" style={{ gap: 4, marginTop: 4 }}>
+                          {isTireSimulated(t) && (
+                            <Badge tone="warning" icon={<FlaskConical size={11} />}>
+                              Dades simulades
+                            </Badge>
+                          )}
+                          {t.analysis?.requiresReview && (
+                            <Badge tone="danger" icon={<ShieldAlert size={11} />}>
+                              Requereix revisió
+                            </Badge>
+                          )}
+                        </div>
+                      </td>
+                      <td className="mono">{formatSidewallValue(t.size)}</td>
+                      <td className="mono">{formatLoadSpeedCompact(t)}</td>
+                      <td className="align-right mono">{formatTreadDepth(t.depth.inner)}</td>
+                      <td className="align-right mono">{formatTreadDepth(t.depth.center)}</td>
+                      <td className="align-right mono">{formatTreadDepth(t.depth.outer)}</td>
+                      <td>
+                        {status ? (
+                          <TireStatusBadge status={status} />
+                        ) : (
+                          <Badge tone="outline">{NOT_MEASURED_LABEL}</Badge>
+                        )}
+                        <div className="subtle" style={{ fontSize: 11 }}>
+                          {isMeasuredValue(min) ? `mín. ${formatTreadDepth(min)}` : formatTreadMethod(t.depth.method)}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {reviewTires > 0 && (
+              <p className="report-warn">
+                <ShieldAlert size={14} aria-hidden /> {reviewTires} pneumàtic(s) marcats amb revisió pendent (requires_review).
+              </p>
+            )}
+          </>
         )}
       </section>
 

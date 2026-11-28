@@ -444,6 +444,423 @@ a.activity-item:hover {
   grid-template-columns: 2fr 1.2fr 1fr 1fr;
   gap: var(--s-4);
 }
+.tread-unmeasured {
+  font-size: var(--fs-xs);
+  font-weight: 520;
+}
+
+/* ---------- Captura de pneumàtics (API + Moneda 1 €) ---------- */
+.tires-step-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  flex-wrap: wrap;
+}
+.tire-capture-card.is-review {
+  border-color: #f0b4b4;
+}
+.tire-capture-card.is-simulated {
+  border-color: #f0c97d;
+}
+.tire-subblock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--border);
+}
+.tire-subblock-title {
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 650;
+  color: var(--gray-600);
+}
+.tire-sidewall-grid {
+  display: grid;
+  grid-template-columns: 108px 1fr;
+  gap: var(--s-4);
+  align-items: start;
+}
+.tire-specs-detailed {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-2) var(--s-3);
+}
+.tire-raw-ocr {
+  font-size: 11px;
+  color: var(--gray-600);
+  background: var(--gray-50);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  overflow-wrap: anywhere;
+}
+.tire-raw-ocr span {
+  font-weight: 650;
+  color: var(--text-muted);
+}
+.tire-alert {
+  display: flex;
+  gap: var(--s-2);
+  align-items: flex-start;
+  padding: var(--s-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  border: 1px solid var(--border);
+}
+.tire-alert svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.tire-alert strong {
+  display: block;
+  font-weight: 640;
+  margin-bottom: 2px;
+}
+.tire-alert p {
+  margin: 0;
+}
+.tire-alert-list {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tire-alert.is-review,
+.tire-alert.is-error {
+  background: var(--danger-soft);
+  border-color: #f3c2c2;
+  color: var(--danger);
+}
+.tire-alert.is-warning,
+.tire-alert.is-simulated {
+  background: var(--warning-soft);
+  border-color: #f3d29b;
+  color: var(--warning);
+}
+.tire-manual-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  border-radius: var(--radius-sm);
+  background: var(--gray-50);
+  border: 1px solid var(--border);
+}
+.tire-manual-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.tire-manual-row {
+  display: flex;
+  gap: var(--s-2);
+  align-items: center;
+}
+.tire-manual-row .input {
+  height: 36px;
+  font-size: var(--fs-sm);
+}
+.tire-inline-ok {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  color: var(--success);
+  font-weight: 560;
+}
+.tire-mode-switch button {
+  height: 28px;
+  font-size: var(--fs-xs);
+  padding: 0 10px;
+}
+.tread-result-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--s-3);
+  border-radius: var(--radius-sm);
+  background: var(--gray-50);
+  border: 1px solid var(--border);
+}
+.tread-values-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px var(--s-3);
+  font-size: var(--fs-xs);
+}
+.tread-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ---------- Moneda d'1 € (Nivell 3) ---------- */
+.coin-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.coin-guide {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--radius-sm);
+  background: var(--yellow-soft);
+  border: 1px solid #f2e29a;
+}
+.coin-guide-svg {
+  flex-shrink: 0;
+  border-radius: 6px;
+  background: var(--white);
+  border: 1px solid #ecd982;
+}
+.coin-guide-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--fs-xs);
+  color: var(--yellow-ink);
+}
+.coin-guide-text strong {
+  color: var(--black);
+  font-size: var(--fs-sm);
+}
+.coin-zones-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-2);
+}
+.coin-zone-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--white);
+  text-align: left;
+  transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease), background 0.15s var(--ease);
+}
+.coin-zone-tab:hover {
+  border-color: var(--gray-400);
+}
+.coin-zone-tab.is-active {
+  border-color: var(--black);
+  box-shadow: 0 0 0 1px var(--black);
+}
+.coin-zone-tab-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 560;
+  color: var(--text-muted);
+}
+.coin-zone-tab strong {
+  font-size: var(--fs-sm);
+  font-weight: 680;
+}
+.coin-zone-tab.tone-danger strong {
+  color: var(--danger);
+}
+.coin-zone-tab.tone-warning strong {
+  color: var(--warning);
+}
+.coin-zone-tab.tone-success strong {
+  color: var(--success);
+}
+.coin-zone-tab.tone-neutral strong {
+  color: var(--text-muted);
+  font-weight: 540;
+}
+.coin-zone-sim {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--warning);
+}
+.coin-active-zone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-3);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--white);
+}
+.coin-depth-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--gray-50);
+}
+.coin-depth-hero.tone-danger {
+  background: var(--danger-soft);
+  border-color: #f3c2c2;
+}
+.coin-depth-hero.tone-warning {
+  background: var(--warning-soft);
+  border-color: #f3d29b;
+}
+.coin-depth-hero.tone-success {
+  background: var(--success-soft);
+  border-color: #b7e2cb;
+}
+.coin-depth-caption {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.coin-depth-value {
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+  margin: 2px 0;
+}
+.coin-depth-hero.tone-danger .coin-depth-value {
+  color: var(--danger);
+}
+.coin-depth-hero.tone-warning .coin-depth-value {
+  color: var(--warning);
+}
+.coin-depth-hero.tone-success .coin-depth-value {
+  color: var(--success);
+}
+.coin-depth-hero.tone-neutral .coin-depth-value {
+  font-size: 22px;
+  color: var(--text-muted);
+}
+.coin-depth-status {
+  display: block;
+  font-size: var(--fs-xs);
+  font-weight: 560;
+  color: var(--gray-600);
+}
+.coin-meta-mini {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: var(--s-2) var(--s-3);
+  margin: 0;
+}
+.coin-meta-mini dt {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+.coin-meta-mini dd {
+  margin: 0;
+  font-size: var(--fs-xs);
+  font-weight: 620;
+}
+.coin-stage-wrap {
+  display: flex;
+  justify-content: center;
+  background: var(--black);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--black-3);
+}
+.coin-stage {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  max-width: 100%;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.coin-stage.is-readonly {
+  cursor: default;
+}
+.coin-stage img {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  width: auto;
+  height: auto;
+  user-select: none;
+}
+.coin-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.coin-stage-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(23, 25, 28, 0.56);
+  color: var(--white);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.coin-tap-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--gray-50);
+  border: 1px dashed var(--border-strong);
+}
+.coin-tap-hint svg {
+  flex-shrink: 0;
+}
+.coin-tap-hint.is-urgent {
+  background: var(--info-soft);
+  border-color: #b4c8f4;
+  color: var(--info);
+  font-weight: 560;
+}
+.coin-drop-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: var(--s-5) var(--s-4);
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--gray-50);
+  color: var(--gray-600);
+  text-align: center;
+  transition: border-color 0.15s var(--ease), background 0.15s var(--ease);
+}
+.coin-drop-empty:hover:not(:disabled) {
+  border-color: var(--black);
+  background: var(--yellow-soft);
+  color: var(--black);
+}
+.coin-drop-empty strong {
+  font-size: var(--fs-sm);
+  color: var(--black);
+}
+.coin-drop-empty span {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
 
 /* ---------- Toolbars ---------- */
 .toolbar {
@@ -1204,8 +1621,17 @@ a.activity-item:hover {
   .tire-common {
     grid-template-columns: minmax(0, 1fr);
   }
-  .tire-body {
-    grid-template-columns: 72px 1fr;
+  .tire-body,
+  .tire-sidewall-grid {
+    grid-template-columns: 76px 1fr;
+  }
+  .coin-guide {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .coin-meta-mini {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
   }
   .stat-value {
     font-size: var(--fs-2xl);

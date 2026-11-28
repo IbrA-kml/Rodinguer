@@ -25,25 +25,42 @@ const ago = (hours: number) => new Date(now - hours * HOUR).toISOString();
 export const DEMO_TECHNICIAN = 'Laura Martín';
 
 function tires(
-  brand: string,
+  brandAndModel: string,
   size: string,
   loadIndex: number,
   speedCode: string,
   depths: [TireDepth, TireDepth, TireDepth, TireDepth],
 ): Tire[] {
   const positions = ['del_izq', 'del_der', 'tras_izq', 'tras_der'] as const;
+  const [brand, ...modelParts] = brandAndModel.trim().split(/\s+/);
+  const model = modelParts.length ? modelParts.join(' ') : null;
   return positions.map((position, i) => ({
     position,
-    brand,
+    brand: brand ?? null,
+    model,
     size,
     loadIndex,
     speedCode,
     dot: `${String(12 + i * 3).padStart(2, '0')}22`,
     depth: depths[i]!,
+    analysis: {
+      origin: 'demo',
+      requiresReview: false,
+      reviewReasons: [],
+      warnings: [],
+      flags: [],
+    },
   }));
 }
 
-const d = (inner: number, center: number, outer: number): TireDepth => ({ inner, center, outer });
+const d = (inner: number, center: number, outer: number): TireDepth => ({
+  inner,
+  center,
+  outer,
+  method: 'manual_gauge',
+  notes: null,
+  source: 'demo',
+});
 
 function exteriorMedia(prefix: string, captured: number, hoursAgo: number): InspectionMedia[] {
   return REQUIRED_EXTERIOR_ANGLES.slice(0, captured).map((angle, i) => ({

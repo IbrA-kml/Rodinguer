@@ -84,22 +84,83 @@ export interface Damage {
   detectedAt: string;
 }
 
+export type TireDataOrigin = 'api' | 'manual' | 'simulated' | 'demo';
+
+export type TreadZoneKey = 'inner' | 'center' | 'outer';
+
+export interface TreadCoinZoneMeasurement {
+  zone: TreadZoneKey;
+  depthMm: number | null;
+  confidence: number | null;
+  /** [cx, cy, r] en píxels de la imatge original. */
+  coin: [number, number, number] | null;
+  /** Posició Y de la línia de la goma en píxels de la imatge original. */
+  treadLineY: number | null;
+  lineSource: 'auto' | 'manual' | null;
+  mmPerPx: number | null;
+  warnings: string[];
+  photoUrl?: string;
+  source: TireDataOrigin;
+}
+
 export interface TireDepth {
-  /** Profundidad del dibujo en mm. */
-  inner: number;
-  center: number;
-  outer: number;
+  /** Profunditat del dibuix en mm. `null` significa "No mesurat" (mai `0`). */
+  inner: number | null;
+  center: number | null;
+  outer: number | null;
+  /** Mètode retornat per la API (`manual_gauge`, `coin_reference`, `not_measured`, etc.). */
+  method?: string | null;
+  /** Estimació d'interval si la API l'aporta. */
+  intervalEstimate?: string | null;
+  /** Notes del resultat de profunditat. */
+  notes?: string | null;
+  /** Origen dels valors de profunditat. */
+  source?: TireDataOrigin;
+  /** Mesures per zona fetes amb moneda d'1 € (Nivell 3). */
+  coinZones?: Partial<Record<TreadZoneKey, TreadCoinZoneMeasurement>>;
+}
+
+export interface TireAnalysisMeta {
+  /** Origen de los datos del flanco. */
+  origin: TireDataOrigin;
+  tireId?: string | null;
+  rawText?: string | null;
+  widthMm?: number | null;
+  aspectRatio?: number | null;
+  construction?: string | null;
+  rimInches?: number | null;
+  loadIndexDual?: number | null;
+  loadKg?: number | null;
+  speedKmh?: number | null;
+  dotWeek?: number | null;
+  dotYear?: number | null;
+  flags?: string[];
+  confidence?: number | null;
+  warnings?: string[];
+  requiresReview?: boolean;
+  reviewReasons?: string[];
+  modelVersions?: Record<string, string | null>;
+  processingMs?: number | null;
+  sidewallSource?: string | null;
+  endpointUsed?: string | null;
+  /** Motivo por el que se activó el modo simulado, si aplica. */
+  fallbackReason?: string | null;
 }
 
 export interface Tire {
   position: TirePosition;
-  brand: string;
-  size: string;
-  loadIndex: number;
-  speedCode: string;
-  dot?: string;
+  brand: string | null;
+  model?: string | null;
+  size: string | null;
+  loadIndex: number | null;
+  speedCode: string | null;
+  dot?: string | null;
   depth: TireDepth;
   photoId?: string;
+  /** URL temporal de vista previa de la foto del flanco subida en esta sesión. */
+  photoUrl?: string;
+  /** Metadatos del análisis del flanco o del modo simulado. */
+  analysis?: TireAnalysisMeta;
 }
 
 export type PhotoAngle =
