@@ -40,8 +40,9 @@ export function Marker({ marker, placement, selected, emphasis, onSelect }: Mark
   const stalk = useRef<THREE.Mesh>(null);
   const lift = useRef(0);
 
-  const opacity = emphasis === 'focus' ? 1 : (marker.possible ? 0.5 : 1) * (emphasis === 'dim' ? 0.35 : 1);
-  const radiusPx = selected ? RADIUS_PX.selected : marker.possible ? RADIUS_PX.possible : RADIUS_PX.sure;
+  const faint = marker.possible || !!marker.doubtful;
+  const opacity = emphasis === 'focus' ? 1 : (faint ? 0.5 : 1) * (emphasis === 'dim' ? 0.35 : 1);
+  const radiusPx = selected ? RADIUS_PX.selected : faint ? RADIUS_PX.possible : RADIUS_PX.sure;
   const color = SEVERITY_COLOR[marker.severity] ?? SEVERITY_COLOR.media;
   const pending = marker.status === 'pendiente_verificar';
 
@@ -136,6 +137,7 @@ export function Marker({ marker, placement, selected, emphasis, onSelect }: Mark
               </span>
               {pending && <span className="v3d-card-meta">Pendent de verificar</span>}
               {marker.possible && <span className="v3d-card-meta">Possible</span>}
+              {marker.doubtful && <span className="v3d-card-meta">Ubicació dubtosa</span>}
             </div>
           </Html>
         )}

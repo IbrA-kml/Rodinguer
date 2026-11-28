@@ -1,5 +1,5 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, Expand, Link2, MapPin, PlayCircle } from 'lucide-react';
-import { ESTADO_LABEL, SEVERIDAD_LABEL } from '@/ficha/labels';
+import { AlertTriangle, ArrowLeft, ChevronLeft, ChevronRight, Expand, Link2, MapPin, PlayCircle } from 'lucide-react';
+import { ESTADO_LABEL, SEVERIDAD_LABEL, VISTA_LABEL } from '@/ficha/labels';
 import { safeTipo } from './DamageList';
 import { fmtSeconds, pct, zoneLabel, type DamageItem } from './model';
 import { Thumb } from './Thumb';
@@ -23,7 +23,7 @@ interface Props {
 export function DamageCard(p: Props) {
   const { d } = p.it;
   const tipo = safeTipo(d.tipo);
-  const title = d.descripcion || tipo;
+  const title = tipo || d.descripcion;
   const hero = p.it.crop ?? p.it.frame;
   const confirmed = d.estado === 'confirmado';
   const tv = Array.isArray(d.t_video) && d.t_video.length === 2 ? d.t_video : null;
@@ -63,7 +63,15 @@ export function DamageCard(p: Props) {
       )}
 
       <h2 id="dmg-title" className="card-title">{title}</h2>
-      <p className="card-zone"><MapPin size={16} aria-hidden="true" /> {zoneLabel(d.zona)}{tipo !== title && <> · {tipo}</>}</p>
+      <p className="card-zone"><MapPin size={16} aria-hidden="true" /> {zoneLabel(d.zona)}</p>
+      {d.descripcion && d.descripcion.trim().toLowerCase() !== tipo.toLowerCase() && (
+        <p className="muted small">IA: «{d.descripcion}»</p>
+      )}
+      {p.it.doubtfulView && (
+        <p className="banner" role="note">
+          <AlertTriangle size={16} aria-hidden="true" /> Ubicació dubtosa: la IA l'ha vist des de la vista {VISTA_LABEL[p.it.doubtfulView] ?? p.it.doubtfulView}, des d'on no es veu {zoneLabel(d.zona).toLowerCase()}. Mira la foto i corregeix-ne la peça.
+        </p>
+      )}
 
       <div className="chips">
         <span className={`chip sev-${d.severidad}`}>Gravetat {SEVERIDAD_LABEL[d.severidad]?.toLowerCase() ?? d.severidad}</span>
@@ -85,7 +93,7 @@ export function DamageCard(p: Props) {
             onClick={() => p.onOpenVideo(tv[0], tv[1])}
             title={p.canPlayVideo ? undefined : 'No hi ha vídeo amb les dades simulades'}
           >
-            <PlayCircle size={18} aria-hidden="true" /> Veure al vídeo ({fmtSeconds(tv[0])}–{fmtSeconds(tv[1])} s)
+            <PlayCircle size={18} aria-hidden="true" /> Veure al vídeo ({tv[1] > tv[0] ? `${fmtSeconds(tv[0])}–${fmtSeconds(tv[1])}` : fmtSeconds(tv[0])} s)
           </button>
         )}
       </div>

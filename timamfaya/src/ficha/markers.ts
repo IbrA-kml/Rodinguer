@@ -3,6 +3,7 @@ import type { Estado, Ficha, Severidad, Zona } from './types';
 import { SURE_CONFIDENCE } from './types';
 import { ZONE_SPECS } from './zones';
 import { tipoLabel } from './labels';
+import { zoneViewConflict } from './coherence';
 
 export interface MarkersResult { markers: DamageMarker[]; warnings: string[] }
 
@@ -70,6 +71,7 @@ export function fichaToMarkers(ficha: Ficha, fileUrl?: (relPath: string) => stri
       id, zona: d.zona, u, v, severity, status, possible,
       group: nonEmpty(d.grupo) ? d.grupo : null,
       label, thumbUrl,
+      doubtful: zoneViewConflict(d) !== null,
     });
   });
 

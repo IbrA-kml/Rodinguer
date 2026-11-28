@@ -26,7 +26,7 @@ describe('fichaToMarkers', () => {
     expect(warnings).toEqual([]);
     expect(markers).toEqual([{
       id: '1', zona: 'capo', u: 0.2, v: 0.8, severity: 'media', status: 'confirmado',
-      possible: false, group: 'g1', label: 'Ratllada · Capó', thumbUrl: '/f/evidencias/01_crop.jpg',
+      possible: false, group: 'g1', label: 'Ratllada · Capó', thumbUrl: '/f/evidencias/01_crop.jpg', doubtful: false,
     }]);
   });
   it('thumbUrl null without fileUrl or without recorte', () => {

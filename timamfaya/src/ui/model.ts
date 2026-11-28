@@ -1,5 +1,6 @@
 import { SURE_CONFIDENCE, ZONAS, type Dano, type Ficha, type Severidad, type Vista, type Zona } from '@/ficha/types';
 import { ZONE_SPECS } from '@/ficha/zones';
+import { zoneViewConflict } from '@/ficha/coherence';
 
 /** One damage of the ficha as the UI shows it. `id` matches `DamageMarker.id`. */
 export interface DamageItem {
@@ -9,6 +10,8 @@ export interface DamageItem {
   /** Evidence crop / full frame URLs (null with the sample or when the AI gave none). */
   crop: string | null;
   frame: string | null;
+  /** View the AI saw it from, when that view cannot see the zone (placement doubtful). */
+  doubtfulView: Vista | null;
 }
 
 export type Filter = 'all' | 'confirmed' | 'pending' | 'possible';
@@ -30,6 +33,7 @@ export function toItems(ficha: Ficha, fileUrl: ((rel: string) => string) | null)
     possible: !(d.confianza >= SURE_CONFIDENCE),
     crop: url(d.recorte),
     frame: url(d.frame),
+    doubtfulView: zoneViewConflict(d),
   }));
 }
 

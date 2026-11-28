@@ -18,6 +18,8 @@ export interface DamageMarker {
   label: string;
   /** Evidence crop URL (shown floating next to the selected marker). */
   thumbUrl?: string | null;
+  /** Zone contradicts the view the AI saw it from: placement needs human review. */
+  doubtful?: boolean;
 }
 
 export type BodyType = 'sedan' | 'familiar' | 'compacte' | 'suv';

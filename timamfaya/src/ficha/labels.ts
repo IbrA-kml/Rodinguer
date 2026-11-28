@@ -21,3 +21,9 @@ export function tipoLabel(tipo: string): string {
 
 export const SEVERIDAD_LABEL = { alta: 'Alta', media: 'Mitjana', baja: 'Baixa' } as const;
 export const ESTADO_LABEL = { confirmado: 'Confirmat', pendiente_verificar: 'Pendent de verificar' } as const;
+
+/** Catalan names of the 8 views of the 360° video (left/right from the driver's seat). */
+export const VISTA_LABEL: Record<string, string> = {
+  frontal: 'davant', frontal_izq: 'davant-esquerra', lateral_izq: 'lateral esquerre', trasera_izq: 'darrere-esquerra',
+  trasera: 'darrere', trasera_dch: 'darrere-dreta', lateral_dch: 'lateral dret', frontal_dch: 'davant-dreta',
+};

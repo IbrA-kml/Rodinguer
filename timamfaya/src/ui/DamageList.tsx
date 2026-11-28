@@ -8,7 +8,7 @@ interface RowProps { it: DamageItem; selected: boolean; onPick: (id: string) => 
 export function DamageRow({ it, selected, onPick }: RowProps) {
   const { d } = it;
   const tipo = safeTipo(d.tipo);
-  const title = d.descripcion || tipo;
+  const title = tipo || d.descripcion;
   const confirmed = d.estado === 'confirmado';
   return (
     <li>
@@ -22,7 +22,7 @@ export function DamageRow({ it, selected, onPick }: RowProps) {
         <span className="row-text">
           <span className="row-title">{title}</span>
           <span className="row-sub">
-            {tipo !== title && <>{tipo} · </>}{pct(d.confianza)}
+            {pct(d.confianza)}{it.doubtfulView && <> · <span className="warn">ubicació dubtosa</span></>}
           </span>
         </span>
         <span className="row-status" title={confirmed ? 'Confirmat' : 'Pendent de verificar'}>
