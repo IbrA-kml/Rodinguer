@@ -113,6 +113,12 @@ details[open] summary{margin-bottom:4px}
 .scan .chip.half{color:#f0ad25;border-color:#f0ad25}
 .scan .chip.done{color:#3fbf73;border-color:#3fbf73}
 .scan .chip.opt{opacity:.75}
+/* Sidewall burst: big shutter, white flash on every shot */
+.scan .shutter{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.25);padding:0;justify-self:center}
+.scan .shutter:active{background:#fff}
+.scan .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+.scan .flash.on{opacity:.6;transition:none}
+.scan .count{text-align:center;font-weight:700;margin:0}
 .scan .row{flex-wrap:nowrap}
 .scan .row button{flex:1}
 .scan button.secondary{color:#fff;border-color:rgba(255,255,255,.5)}
@@ -187,15 +193,12 @@ details[open] summary{margin-bottom:4px}
       <text class="fill-muted" font-size="10" x="20" y="132">llum</text><text class="fill-muted" font-size="10" x="20" y="144">de costat</text>
       <text class="fill-muted" font-size="10" x="300" y="85" text-anchor="end">acosta't</text><text class="fill-muted" font-size="10" x="300" y="97" text-anchor="end">a la mida</text>
     </svg>
-    <p class="tip">Vídeo: grava la volta a la roda a poc a poc (unes 25–30 s), a 20–30 cm i mirant la goma del flanc, no la llanta. L'anell es posa verd on ja has passat. Quan acabis, toca «Desar»: el servidor llegeix tot el vídeo i en un moment tens la mida, la marca i el DOT. Només cal fer-ho en una roda: les dades es copien a les altres tres (la profunditat no).</p>
-    <p class="tip">Foto: primer pla del text de la mida (p. ex. 225/40 R18 92Y), que ocupi mitja foto i es vegi sencer. Mòbil paral·lel al flanc i llum de costat (llanterna o llum rasant): el text és en relleu negre sobre negre.</p>
+    <p class="tip">Fes fotos seguides del flanc, sense esperar: de prop (20–30 cm), mòbil paral·lel a la goma i llum de costat. Fes la volta a la roda: la mida, la càrrega/velocitat, la marca i el DOT (només és en una cara) surten de totes les fotos juntes. 6–12 fotos solen bastar. Mida i marca es copien a les altres rodes; el DOT i la profunditat són de cada roda.</p>
     <div id="sw-copied"></div>
-    <button id="scan-go">Gravar el flanc en vídeo</button>
-    <button data-shot="sidewall" class="secondary">Fer una foto del flanc</button>
+    <button id="burst-go">Fer fotos del flanc</button>
+    <button id="burst-gallery" class="secondary">Triar fotos de la galeria</button>
+    <button id="scan-go" class="secondary" hidden>Gravar el flanc en vídeo</button>
     <div id="sw-out"></div>
-    <p class="tip">DOT: el vídeo sol llegir la mida però no la data. Fes una foto de prop de l'oval amb els 4 números del final del DOT (p. ex. 2125 = setmana 21 de 2025). Cada roda té el seu DOT: no es copia a les altres.</p>
-    <button data-shot="dot" class="secondary">Fer una foto del DOT</button>
-    <div id="dot-out"></div>
   </div>
 
   <div class="stack card">
@@ -277,6 +280,22 @@ details[open] summary{margin-bottom:4px}
   </div>
 </div>
 
+<div class="scan" id="burst" hidden role="dialog" aria-modal="true" aria-label="Fotos del flanc">
+  <video id="burst-video" playsinline muted autoplay></video>
+  <div class="flash" id="burst-flash"></div>
+  <div class="top"><p class="hint" id="burst-hint" aria-live="polite">Fes fotos seguides voltant la roda: mida, marca i DOT</p></div>
+  <div class="bottom">
+    <div class="chips" id="burst-fields"></div>
+    <p class="count" id="burst-count">0 fotos</p>
+    <div class="row">
+      <button id="burst-done" class="secondary">Fet</button>
+      <button class="shutter" id="burst-shot" aria-label="Fer foto"></button>
+      <button id="burst-torch" class="secondary" hidden>Llanterna</button>
+    </div>
+  </div>
+</div>
+
+<input id="file-img-multi" type="file" accept="image/*" multiple hidden>
 <input id="file-img" type="file" accept="image/*" capture="environment" hidden>
 <input id="file-vid" type="file" accept="video/*" capture="environment" hidden>
 <input id="file-vid-gallery" type="file" accept="video/*" hidden>
@@ -319,8 +338,6 @@ function pick(kind, cb){ pending = cb; const inp = kind === "video" ? $("#file-v
 const GUIDES = {
   sidewall: { title: "Foto del flanc", art: () => document.querySelector("#v-tire .illus").outerHTML,
     steps: ["Acosta't al text de la mida: que ocupi mitja foto.", "Que es vegi la mida sencera, de la primera xifra a la lletra de velocitat.", "Mòbil paral·lel al flanc (no de biaix).", "Llum de costat: llanterna del mòbil o llum rasant.", "Pneumàtic desmuntat? Llavors també serveix la roda sencera."] },
-  dot: { title: "Foto del DOT", art: () => document.querySelector("#v-tire .illus").outerHTML,
-    steps: ["Busca la cara del pneumàtic on hi ha «DOT» seguit de lletres i números (només és en una cara).", "Acosta't a l'oval amb els 4 números del final: que ocupi un terç de la foto.", "Mòbil paral·lel al flanc i llum de costat (llanterna).", "Que no quedi tallat ni mogut."] },
   coin: { title: "Foto de la moneda", art: () => document.querySelectorAll("#v-tire .illus")[1].outerHTML,
     steps: ["Fica la moneda d'1 € dins del solc com en una ranura, dreta i tocant el fons.", "Mòbil de cara a la moneda, a 10–15 cm: la goma n'ha de tapar la part de baix.", "La moneda ha d'ocupar un terç de la foto.", "Darrere de la moneda només goma (ni mà ni terra clar).", "No la posis damunt de les barretes de desgast (TWI)."] },
   video: { title: "Vídeo 360°", art: () => VIDEO_SVG,
@@ -382,7 +399,7 @@ async function openHub(){
 // ---------- tire ----------
 function openTire(t){
   tire = t; $("#tire-title").textContent = TIRES[t];
-  $("#sw-out").replaceChildren(); $("#dot-out").replaceChildren();
+  $("#sw-out").replaceChildren();
   const s = summary.tires[t] || {};
   $("#sw-copied").replaceChildren(...(s.copied_from && s.size_ai ? [el("p", { className: "copied",
     textContent: `Dades del flanc copiades de ${TIRES[s.copied_from]}: ${s.size_ai}. No cal tornar-lo a escanejar; només falta la profunditat d'aquesta roda.` })] : []));
@@ -394,33 +411,83 @@ function openTire(t){
   api(`/demo/scan/job/${session}/${t}`).then(j => { if (j.status !== "done" && j.status !== "error") pollScan(t); }).catch(() => {});
 }
 
-document.querySelector('[data-shot="sidewall"]').onclick = () => guided("sidewall", async f => {
-  const out = $("#sw-out"); out.replaceChildren(el("p", { className: "spinner", textContent: "Analitzant el flanc…" }));
-  const blob = await shrink(f);
-  const fd = new FormData(); fd.append("session", session); fd.append("tire", tire); fd.append("image", blob, "flanc.jpg");
+// ---------- sidewall burst: several photos in a row, one voted reading ----------
+// Each shot is a full-resolution grab of the live camera, uploaded at once (2 at a time)
+// while the mechanic keeps shooting; the server reads it and returns the vote over all
+// the photos of this tire, shown live on the chips. «Fet» waits for the last answers.
+const BURST_FIELDS = { size: "Mida", service: "Càrrega/vel.", brand: "Marca", dot: "DOT" };
+const burst = { stream: null, queue: [], busy: 0, sent: 0, answered: 0, last: null, tire: null };
+function drawBurst(){
+  const f = burst.last?.burst?.fields || {};
+  $("#burst-fields").replaceChildren(...Object.entries(BURST_FIELDS).map(([k, name]) => {
+    const s = f[k] || {}, cand = k === "dot" && !s.done && s.candidates?.length ? " " + s.candidates[0][0] + " ?" : "";
+    return el("span", { className: "chip" + (s.done ? " done" : cand ? " half" : ""), textContent: name + (s.done ? " ✓ " + s.value : cand) });
+  }));
+  const pend = burst.sent - burst.answered;
+  $("#burst-count").textContent = `${burst.sent} fotos` + (pend ? ` · llegint ${pend}…` : "");
+}
+async function burstSend(blob){
+  burst.sent++; drawBurst();
+  const fd = form({ session, tire: burst.tire }); fd.append("image", blob, "flanc.jpg");
+  burst.queue.push(fd); pumpBurst();
+}
+async function pumpBurst(){
+  while (burst.busy < 2 && burst.queue.length){
+    const fd = burst.queue.shift(); burst.busy++;
+    api("/demo/burst/photo", { method: "POST", body: fd })
+      .then(r => { if (!burst.last || r.burst.photos >= burst.last.burst.photos) burst.last = r; })
+      .catch(() => {})
+      .finally(() => { burst.busy--; burst.answered++; drawBurst(); pumpBurst(); });
+  }
+}
+async function burstStart(){
+  burst.tire = tire; Object.assign(burst, { queue: [], busy: 0, sent: 0, answered: 0, last: null });
+  await api("/demo/burst/start", { method: "POST", body: form({ session, tire }) });
+}
+async function burstFinish(){
+  const out = $("#sw-out");
+  while (burst.answered < burst.sent){
+    out.replaceChildren(el("p", { className: "spinner", textContent: `Llegint les fotos… ${burst.answered}/${burst.sent}` }));
+    await sleep(300);
+  }
+  const r = burst.last;
+  if (!r){ out.replaceChildren(el("p", { className: "err", textContent: "No s'ha pogut llegir cap foto. Torna-ho a provar." })); return; }
+  const f = r.burst.fields, missing = Object.entries(BURST_FIELDS).filter(([k]) => !f[k].done).map(([, n]) => n);
+  const dotHint = !f.dot.done && f.dot.candidates?.length ? ` (DOT dubtós: ${f.dot.candidates.map(c => c[0]).join(", ")})` : "";
+  const note = `${r.burst.photos} fotos llegides.` + (missing.length ? " No s'ha llegit: " + missing.join(", ") + dotHint + ". Pots fer més fotos d'aquesta part i se sumen." : "");
+  await renderSidewall(r, r.capture ? `/demo/burst/image/${session}/${burst.tire}/${r.capture}` : null, note);
+}
+$("#burst-go").onclick = async () => {
+  if (!navigator.mediaDevices?.getUserMedia){ $("#burst-gallery").click(); return; }
   try {
-    const r = await api("/demo/sidewall", { method: "POST", body: fd });
-    await renderSidewall(r, URL.createObjectURL(blob));
-  } catch (e) { out.replaceChildren(el("p", { className: "err", textContent: "Error: " + e.message })); }
-});
-
-document.querySelector('[data-shot="dot"]').onclick = () => guided("dot", async f => {
-  const out = $("#dot-out"); out.replaceChildren(el("p", { className: "spinner", textContent: "Llegint el DOT…" }));
-  const blob = await shrink(f, 2560);
-  const fd = new FormData(); fd.append("session", session); fd.append("tire", tire); fd.append("image", blob, "dot.jpg");
-  try {
-    const r = await api("/demo/dot", { method: "POST", body: fd });
-    const secs = (r.processing_ms / 1000).toFixed(1) + " s";
-    if (r.dot){
-      out.replaceChildren(el("div", { className: "big", textContent: `DOT ${r.dot.date_code}` }),
-        el("p", { textContent: `Setmana ${r.dot.week} de ${r.dot.year} · ${r.dot.age_years} anys · ${secs}` }));
-      const sw = r.analysis?.sidewall;
-      if (sw && (sw.size_text || sw.aspect_ratio)) await renderSidewall({ ...r.analysis, copied_to: [] }, null);
-    } else {
-      const c = (r.candidates || []).map(([d]) => d).join(", ");
-      out.replaceChildren(el("p", { className: "err", textContent: "No s'ha pogut confirmar el DOT" + (c ? ` (dubte entre: ${c})` : "") + ". Torna-ho a provar més a prop i amb llum de costat." }));
-    }
-  } catch (e) { out.replaceChildren(el("p", { className: "err", textContent: "Error: " + e.message })); }
+    burst.stream = await navigator.mediaDevices.getUserMedia({ audio: false,
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } } });
+  } catch (e) { alert("No s'ha pogut obrir la càmera: " + e.message); return; }
+  try { await burstStart(); } catch (e) { alert("Error: " + e.message); burst.stream.getTracks().forEach(t => t.stop()); return; }
+  const v = $("#burst-video"); v.srcObject = burst.stream; await v.play().catch(() => {});
+  const track = burst.stream.getVideoTracks()[0], caps = track.getCapabilities?.() || {};
+  $("#burst-torch").hidden = !caps.torch; let torch = false;
+  $("#burst-torch").onclick = () => { torch = !torch; track.applyConstraints({ advanced: [{ torch }] }).catch(() => {}); };
+  drawBurst(); $("#burst").hidden = false;
+};
+$("#burst-shot").onclick = async () => {
+  const v = $("#burst-video"), W = v.videoWidth, H = v.videoHeight; if (!W || !H) return;
+  const s = Math.min(1, 3200 / Math.max(W, H)), c = el("canvas", { width: Math.round(W * s), height: Math.round(H * s) });
+  c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+  const fl = $("#burst-flash"); fl.classList.add("on"); requestAnimationFrame(() => requestAnimationFrame(() => fl.classList.remove("on")));
+  navigator.vibrate?.(30);
+  c.toBlob(b => b && burstSend(b), "image/jpeg", 0.9);
+};
+$("#burst-done").onclick = () => {
+  burst.stream?.getTracks().forEach(t => t.stop()); $("#burst").hidden = true;
+  burstFinish();
+};
+$("#burst-gallery").onclick = () => { const i = $("#file-img-multi"); i.value = ""; i.click(); };
+$("#file-img-multi").addEventListener("change", async e => {
+  const files = [...e.target.files]; if (!files.length) return;
+  try { await burstStart(); } catch (err) { $("#sw-out").replaceChildren(el("p", { className: "err", textContent: "Error: " + err.message })); return; }
+  for (const f of files) burstSend(await shrink(f, 3200));
+  burstFinish();
 });
 
 // Shows one sidewall reading (photo or video scan) and refreshes the copies on the other tires

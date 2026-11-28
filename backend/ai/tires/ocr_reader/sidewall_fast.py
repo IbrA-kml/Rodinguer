@@ -112,11 +112,23 @@ def dot_candidates(text: str) -> list[tuple[str, int]]:
             out.append((d, 3))
     m = re.fullmatch(r"\W*([0-9OIlSZB]{4,5})(\W*)", t.replace(" ", ""))
     if m:
-        code = m.group(1).translate(_FIX)[-4:]
+        code = m.group(1).translate(_FIX)
+        if len(code) == 5 and code[0] not in "10":
+            return out  # 5 digits: only the oval read as a leading 1/0 ('14723'); '25118' is size
+        code = code[-4:]
         if code.isdigit() and dot_date_ok(code):
             oval = "(" in t or ")" in t
             out.append((code, 2 if oval else 1))
     return out
+
+
+def drop_size_echo(dots: dict, size: str | None, strong: set | None = None) -> dict:
+    """Bare dates whose year is the rim are pieces of the size ('5R16' read '5116'/'1516'):
+    dropped unless read right after 'DOT' (in `strong`)."""
+    m = re.search(r"\d{2}(?:ZR|R|D)(\d{2})", size or "")
+    if not m:
+        return dots
+    return {d: w for d, w in dots.items() if d[2:] != m.group(1) or d in (strong or set())}
 
 
 def parse_dot(text: str) -> str | None:
@@ -246,6 +258,7 @@ class SidewallReader:
                         svc_votes[sv] += 1
             if svc_votes:
                 out["service"] = svc_votes.most_common(1)[0][0]
+        dot_votes = Counter(drop_size_echo(dot_votes, out["size"]))
         if dot_votes and dot_votes.most_common(1)[0][1] >= 2:
             out["dot"] = dot_votes.most_common(1)[0][0]
         out["ms"] = round((time.perf_counter() - t0) * 1000)
@@ -276,6 +289,46 @@ class SidewallReader:
         ok = bool(ranked) and ranked[0][1] >= 2 and (len(ranked) == 1 or ranked[0][1] > ranked[1][1])
         return {"dot": ranked[0][0] if ok else None, "candidates": ranked[:4], "raw": raw,
                 "ms": round((time.perf_counter() - t0) * 1000)}
+
+    def read_all(self, img: np.ndarray, budget_s: float = 2.5) -> dict:
+        """Everything one photo of a burst gives, unvoted: the sizes it read, the load/speed,
+        the DOT date candidates with their weight, and the raw lines (for the brand).
+        Unlike read(), it does not stop at the size: the DOT may be in the same photo."""
+        t0 = time.perf_counter()
+        sizes, svcs, dots, raw, strong = Counter(), Counter(), Counter(), [], set()
+        h, w = img.shape[:2]
+        passes = [(None, self.det_side)]
+        if max(h, w) > 1.6 * self.det_side:
+            passes.append((None, int(self.det_side * 1.7)))
+        passes.append((cv2.ROTATE_90_CLOCKWISE, self.det_side))
+        for rot, side in passes:
+            im = img if rot is None else cv2.rotate(img, rot)
+            texts = self.read_texts(im, side=side)
+            raw += [t for t, _, _ in texts]
+            strings = [t for t, sc, _ in texts if sc >= 0.3]
+            joined = strings + [a + " " + b for a in strings[:6] for b in strings[:6] if a is not b]
+            for t in joined:
+                p = parse_size(t)
+                if p:
+                    sizes[p["size"]] += 1
+                    if "service" in p:
+                        svcs[p["service"]] += 1
+            for t in strings:
+                for d, wgt in dot_candidates(t):
+                    dots[d] += wgt
+                    if wgt >= 3:
+                        strong.add(d)
+            if (sizes and max(dots.values(), default=0) >= 3) or time.perf_counter() - t0 > budget_s:
+                break
+        size = sizes.most_common(1)[0][0] if sizes else None
+        if size and not svcs:
+            width = int(re.search(r"(\d{3})/", size).group(1))
+            for t in raw:
+                sv = parse_service(t, width)
+                if sv:
+                    svcs[sv] += 1
+        return {"size": size, "service": svcs.most_common(1)[0][0] if svcs else None,
+                "dots": dict(dots), "dot_strong": sorted(strong), "raw": raw, "ms": round((time.perf_counter() - t0) * 1000)}
 
 
 class FastLineReader:

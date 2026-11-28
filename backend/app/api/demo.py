@@ -21,6 +21,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 from fastapi import APIRouter, Body, File, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, Response
 
 from ai.tires.datasets.registry import BACKEND_ROOT
@@ -219,11 +220,21 @@ async def sidewall(session: str = Form(...), tire: str = Form(...), image: Uploa
     return out
 
 
-# --- DOT close-up photo -----------------------------------------------------------------
-# Field test 2026-11-28 (session 1cc7f1): the video confirmed 205/55 R16 94W but the DOT,
-# seen only in 3 s of the clip, was read 2123 / 2125 / 2212 (3 vs 5): never confirmed.
-# A close photo of the DOT oval reads it reliably. Each tire has its own DOT, so this date
-# is saved only on this tire and never copied; the size and the rest stay as they are.
+# --- Sidewall burst: several photos in a row, one voted reading -----------------------
+# Field tests 2026-11-28: the video confirmed the size (session 1cc7f1, 205/55 R16 94W)
+# but its frames are small and blurred where the DOT is, so the DOT was never confirmed.
+# Now the mechanic shoots photos one after another around the tire (full-resolution
+# grabs of the live camera, no waiting) and every photo is read while the next ones are
+# shot. Each photo gives what it reads (size, load/speed, DOT candidates, brand text); the
+# tire's result is the vote over all its photos:
+# - size and load/speed: one vote per photo, the leader must beat the runner-up;
+# - DOT: weights summed over photos (3 after 'DOT', 2 in the oval, 1 a bare 4-digit read),
+#   accepted at >= 2 and above the runner-up: one bare read alone never decides;
+# - brand: known brands only (parser list), one vote per photo.
+# Each tire has its own DOT: the size/brand are copied to the other tires, the DOT is not.
+BURST_FILE_RE = re.compile(r"^burst_[0-9]+\.jpg$")
+_burst_lock = threading.Lock()
+
 
 def _dot_info(code: str) -> dict:
     from datetime import date as _date
@@ -243,29 +254,115 @@ def _fast_reader():
     return fast
 
 
-@router.post("/dot")
-async def dot_photo(session: str = Form(...), tire: str = Form(...), image: UploadFile = File(...)):
+def _vote(c: dict) -> tuple[str | None, int]:
+    ranked = sorted(c.items(), key=lambda kv: -kv[1])
+    if not ranked or (len(ranked) > 1 and ranked[0][1] == ranked[1][1]):
+        return None, ranked[0][1] if ranked else 0
+    return ranked[0]
+
+
+def burst_status(state: dict) -> dict:
+    sizes, svcs, dots, brands = {}, {}, {}, {}
+    for r in state["reads"].values():
+        if r.get("size"):
+            sizes[r["size"]] = sizes.get(r["size"], 0) + 1
+        for d, wgt in (r.get("dots") or {}).items():
+            dots[d] = dots.get(d, 0) + wgt
+        if r.get("brand"):
+            brands[r["brand"]] = brands.get(r["brand"], 0) + 1
+    size, n_size = _vote(sizes)
+    for r in state["reads"].values():  # load/speed only from photos that read the voted size
+        if size and r.get("size") == size and r.get("service"):
+            svcs[r["service"]] = svcs.get(r["service"], 0) + 1
+    svc, n_svc = _vote(svcs)
+    from ai.tires.ocr_reader.sidewall_fast import drop_size_echo
+    strong = {d for r in state["reads"].values() for d in r.get("dot_strong") or []}
+    dots = drop_size_echo(dots, size, strong)
+    dot, w_dot = _vote(dots)
+    if w_dot < 2:
+        dot = None
+    brand, n_brand = _vote(brands)
+    return {"photos": len(state["reads"]),
+            "fields": {"size": {"value": size, "votes": n_size, "done": bool(size)},
+                       "service": {"value": svc, "votes": n_svc, "done": bool(svc)},
+                       "dot": {"value": dot, "votes": w_dot, "done": bool(dot),
+                               "candidates": sorted(dots.items(), key=lambda kv: -kv[1])[:3]},
+                       "brand": {"value": brand, "votes": n_brand, "done": bool(brand)}}}
+
+
+def build_burst_analysis(tire: str, state: dict) -> dict:
+    from ai.tires.parser.tire_code import parse_tire_text
+
+    st = burst_status(state)
+    F = st["fields"]
+    reads = state["reads"]
+    voted = {"size": F["size"]["value"], "service": F["service"]["value"], "brand": F["brand"]["value"]}
+    capture = max(reads, key=lambda n: (sum(reads[n].get(k) == v for k, v in voted.items() if v)
+                                        + (F["dot"]["value"] in (reads[n].get("dots") or {})), n)) if reads else None
+    sw = {"regions": [], "flags": [], "source": "ai",
+          "raw_text": " | ".join(t for t in reads[capture]["raw"] if len(t) > 1)[:2000] or None if capture else None,
+          "warnings": [f"merged from {st['photos']} photos"]}
+    if F["size"]["value"]:
+        p = parse_tire_text(F["size"]["value"] + (f" {F['service']['value']}" if F["service"]["value"] else ""))
+        sw.update(size_text=p.size_text, width_mm=p.width_mm, aspect_ratio=p.aspect_ratio,
+                  construction=p.construction, rim_inches=p.rim_inches, load_index=p.load_index,
+                  load_kg=p.load_kg, speed_rating=p.speed_rating, speed_kmh=p.speed_kmh)
+    if F["brand"]["value"]:
+        sw["brand"] = F["brand"]["value"].title()
+    if F["dot"]["value"]:
+        sw["dot"] = _dot_info(F["dot"]["value"])
+    wanted = ("size", "service", "brand", "dot")
+    sw["confidence"] = round(sum(F[f]["done"] for f in wanted) / len(wanted), 2)
+    reasons = [f"{f} not read in {st['photos']} photos" for f in wanted if not F[f]["done"]]
+    reasons.append("tread depth not measured")
+    return {"tire_id": tire, "sidewall": sw, "tread_depth": {"method": "not_measured"},
+            "requires_review": True, "review_reasons": reasons, "model_versions": {"burst": "rapidocr"},
+            "processing_ms": sum(r.get("ms") or 0 for r in reads.values()),
+            "capture": capture, "burst": st}
+
+
+@router.post("/burst/start")
+def burst_start(session: str = Form(...), tire: str = Form(...)) -> dict:
     d = _tire_dir(session, tire)
-    name = f"dot_{int(time.time())}.jpg"
+    with _burst_lock:
+        _write_json(d / "burst.json", {"started": datetime.now().isoformat(), "reads": {}})
+    return {"ok": True}
+
+
+@router.post("/burst/photo")
+async def burst_photo(session: str = Form(...), tire: str = Form(...), image: UploadFile = File(...)):
+    from ai.tires.parser.tire_code import match_brand
+
+    d = _tire_dir(session, tire)
+    name = f"burst_{int(time.time() * 1000)}.jpg"
     img = await _save_image(image, d / name)
-    with _ocr_lock:
-        o = _fast_reader().read_dot(img)
-    res = {"tire_id": tire, "capture": name, "dot": None, "candidates": o["candidates"],
-           "processing_ms": o["ms"], "saved": False}
-    if not o["dot"]:
-        return res
-    dot = _dot_info(o["dot"])
-    p = d / "analysis.json"
-    a = _read_json(p) or {"tire_id": tire, "sidewall": {"regions": [], "warnings": [], "flags": [],
-                                                        "source": "ai"},
-                          "tread_depth": {"method": "not_measured"}, "requires_review": True,
-                          "review_reasons": ["tire size not read", "tread depth not measured"]}
-    a["sidewall"] = {**(a.get("sidewall") or {}), "dot": dot}
-    a["review_reasons"] = [r for r in a.get("review_reasons", []) if not r.lower().startswith("dot")]
-    a["dot_capture"] = name
-    a.pop("copied_from", None)  # this tire now has a reading of its own
-    _write_json(p, a)
-    return {**res, "dot": dot, "saved": True, "analysis": a}
+
+    def read():
+        with _ocr_lock:
+            return _fast_reader().read_all(img)
+    o = await run_in_threadpool(read)
+    brand = match_brand(_GENERIC_WORDS.sub(" ", " ".join(o["raw"]).upper()))
+    rec = {"size": o["size"], "service": o["service"], "dots": o["dots"], "dot_strong": o["dot_strong"],
+           "brand": str(brand).strip().upper() if brand else None, "raw": o["raw"][:40], "ms": o["ms"]}
+    with _burst_lock:
+        state = _read_json(d / "burst.json") or {"started": datetime.now().isoformat(), "reads": {}}
+        state["reads"][name] = rec
+        _write_json(d / "burst.json", state)
+        out = build_burst_analysis(tire, state)
+        _write_json(d / "analysis.json", out)
+        copied = propagate_sidewall(d.parent, tire, out)
+    return {**out, "photo": name, "read": {k: rec[k] for k in ("size", "service", "dots", "brand", "ms")},
+            "copied_to": copied}
+
+
+@router.get("/burst/image/{session}/{tire}/{name}")
+def burst_image(session: str, tire: str, name: str):
+    if not BURST_FILE_RE.match(name):
+        raise HTTPException(404, "not found")
+    p = _tire_dir(session, tire) / name
+    if not p.is_file():
+        raise HTTPException(404, "not found")
+    return FileResponse(p, media_type="image/jpeg")
 
 
 # --- Sidewall data is the same on the 4 tires --------------------------------------
