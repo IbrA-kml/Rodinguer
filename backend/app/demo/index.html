@@ -73,6 +73,8 @@ progress{width:100%}
 .dmg img{width:96px;height:96px;object-fit:cover;border-radius:8px;background:#000;cursor:zoom-in}
 .sev-alta{border-color:var(--bad);color:var(--bad)} .sev-media{border-color:var(--warn);color:var(--warn)} .sev-baja{border-color:var(--muted);color:var(--muted)}
 .chip.pending{border-style:dashed}
+details summary{cursor:pointer;padding:10px 0;color:var(--ink)}
+details[open] summary{margin-bottom:4px}
 .carsvg{display:block;width:100%;max-width:340px;margin:8px auto 0}
 .carsvg .wheel{cursor:pointer}
 .carsvg .wheel rect{fill:var(--ink);transition:fill .15s}
@@ -498,21 +500,31 @@ async function pollDamage(id){
   renderFicha(id, r);
 }
 
+const SURE = 0.5;  // below this the model itself is unsure: shown as "possible", collapsed
+
+function damageRow(d, file){
+  const img = el("img", { src: file("evidencias", d.recorte), alt: "Retall del dany", onclick: () => window.open(file("evidencias", d.frame), "_blank") });
+  const chips = el("div", { className: "chips" },
+    el("span", { className: "chip sev-" + d.severidad, textContent: "Gravetat " + d.severidad }),
+    el("span", { className: "chip" + (d.estado === "confirmado" ? " done" : " pending"), textContent: d.estado === "confirmado" ? "Confirmat" : "Pendent de verificar" }),
+    el("span", { className: "chip", textContent: Math.round(d.confianza * 100) + " %" }));
+  const txt = el("div", {}, el("strong", { textContent: d.descripcion }),
+    el("p", { className: "small", textContent: prettyZone(d.zona) + (d.grupo ? " · mateix sinistre: " + d.grupo : "") }),
+    chips, el("p", { className: "muted small", textContent: d.t_video ? `Vídeo ${d.t_video[0]}–${d.t_video[1]} s` : "" }));
+  return el("div", { className: "dmg" }, img, txt);
+}
+
 function renderFicha(id, r){
   const f = r.ficha || { danos: [] }, box = $("#dmg-out");
   const file = (sub, path) => `/demo/files/${session}/${id}/${sub}/${encodeURIComponent(path.split("/").pop())}`;
-  const nodes = [el("h3", { textContent: f.danos.length ? `${f.danos.length} dany${f.danos.length > 1 ? "s" : ""} detectat${f.danos.length > 1 ? "s" : ""}` : "Cap dany detectat" }),
+  const sure = f.danos.filter(d => d.confianza >= SURE), maybe = f.danos.filter(d => d.confianza < SURE);
+  const nodes = [el("h3", { textContent: sure.length ? `${sure.length} dany${sure.length > 1 ? "s" : ""} detectat${sure.length > 1 ? "s" : ""}` : "Cap dany clar detectat" }),
                  el("p", { className: "muted small", textContent: `Analitzat en ${r.damage.seconds} s · ${f.meta?.keyframes ?? "?"} fotogrames clau. Esquerra/dreta des del seient del conductor.` })];
-  for (const d of f.danos){
-    const img = el("img", { src: file("evidencias", d.recorte), alt: "Retall del dany", onclick: () => window.open(file("evidencias", d.frame), "_blank") });
-    const chips = el("div", { className: "chips" },
-      el("span", { className: "chip sev-" + d.severidad, textContent: "Gravetat " + d.severidad }),
-      el("span", { className: "chip" + (d.estado === "confirmado" ? " done" : " pending"), textContent: d.estado === "confirmado" ? "Confirmat" : "Pendent de verificar" }),
-      el("span", { className: "chip", textContent: Math.round(d.confianza * 100) + " %" }));
-    const txt = el("div", {}, el("strong", { textContent: d.descripcion }),
-      el("p", { className: "small", textContent: prettyZone(d.zona) + (d.grupo ? " · mateix sinistre: " + d.grupo : "") }),
-      chips, el("p", { className: "muted small", textContent: d.t_video ? `Vídeo ${d.t_video[0]}–${d.t_video[1]} s` : "" }));
-    nodes.push(el("div", { className: "dmg" }, img, txt));
+  sure.forEach(d => nodes.push(damageRow(d, file)));
+  if (maybe.length){
+    const det = el("details", {}, el("summary", { className: "small", textContent: `${maybe.length} possible${maybe.length > 1 ? "s" : ""} dany${maybe.length > 1 ? "s" : ""} amb confiança baixa (< 50 %): revisa-ho a ull` }));
+    maybe.forEach(d => det.append(damageRow(d, file)));
+    nodes.push(det);
   }
   if (f.filtrados?.length){
     const det = el("details", {}, el("summary", { className: "small muted", textContent: `${f.filtrados.length} detecció${f.filtrados.length > 1 ? "ns" : ""} descartada${f.filtrados.length > 1 ? "es" : ""}: probable junta del capó o del portó` }));
