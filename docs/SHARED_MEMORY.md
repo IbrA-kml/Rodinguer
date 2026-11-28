@@ -1,0 +1,136 @@
+# MEMÒRIA COMPARTIDA — RODI VISION (`IbrA-kml/rodi-view-eps`, HackEPS 2026)
+
+> **Font de veritat viva sobre l'estat REAL del repositori, decisions preses, conflictes oberts i entregues entre agents.**  
+> **Context mestre de producte i repte:** [`RODI_VISION_CONTEXT_ENTIRE_HACKEPS2026.md`](../RODI_VISION_CONTEXT_ENTIRE_HACKEPS2026.md)  
+> **Contractes congelats (JSON / peces / API):** [`docs/CONTRACTS.md`](./CONTRACTS.md)  
+> **Pla modular per a les 4 persones:** [`docs/MODULAR_PLAN_4_DEVS.md`](./MODULAR_PLAN_4_DEVS.md)  
+> **Última actualització verificada:** 2026-11-28 14:40 CET
+
+---
+
+## 1. Convenció d'etiquetes d'estat (obligatòria per a tots els agents)
+
+Qualsevol afirmació en aquesta memòria o en respostes d'agents ha de distingir estrictament:
+
+- `[REQUISIT DEL REPTE]` — exigit per Rodi Motor Services / HackEPS 2026.
+- `[DECISIÓ DE L'EQUIP]` — acord tècnic o de producte pres per l'equip.
+- `[IMPLEMENTAT/PROVAT]` — codi existent i verificat amb tests o execució real.
+- `[EN ENTRENAMENT]` — procés d'entrenament en marxa ara mateix, pendent d'avaluació final en test no vist.
+- `[IMPLEMENTAT EN BRANCA NO INTEGRADA]` — codi present en una branca remota però pendent de merge i validació end-to-end.
+- `[CONFLICTE/DECISIÓ PENDENT]` — divergència real detectada entre branques o especificacions.
+- `[NO IMPLEMENTAT]` — encara no existeix al repositori.
+
+---
+
+## 2. Mapa real del repositori i branques (inspecció verificada)
+
+**Repositori GitHub (privat):** `https://github.com/IbrA-kml/rodi-view-eps`  
+**Mirror d'Entire:** `/gh/IbrA-kml/rodi-view-eps` (cada push a GitHub se sincronitza automàticament amb Entire).  
+**Equip col·laborador verificat a GitHub:** `IbrA-kml`, `mtorregrosadev` (Marc Lumbreras), `jportabellag` (+ 4a persona de l'equip).
+
+> **NOTA IMPORTANT DE GITHUB:** A data 2026-11-28, la branca per defecte configurada a GitHub és `rodi-neumatics`. `IbrA-kml` (admin) pot canviar la `default_branch` a `main` quan convengui. Mentrestant, `main` i `rodi-neumatics` comparteixen historial unificat i tenen la mateixa configuració d'Entire i memòria compartida.
+
+### Branques actives
+
+| Branca | Autor / Estat | Contingut real verificat |
+|---|---|---|
+| `main` | Unificada (base `IbrA-kml` + Entire + Memòria compartida) | Configuració Entire multi-agent (`.entire/`, `.claude/`, `.codex/`, `.agents/`, `.cursor/`, `.github/`), `RODI_VISION_CONTEXT_ENTIRE_HACKEPS2026.md`, `AGENTS.md`, `CLAUDE.md`, `docs/`, `.gitignore` blindat, `README.md`. |
+| `rodi-neumatics` | `mtorregrosadev` (Marc) — unificada amb `main` | `backend/` — Mòdul complet de Tire AI (M1–M3), FastAPI `/tires/*`, 57 tests `pytest` PASSING, auditoria/splits sense filtracions dels datasets A/C/D, scripts d'entrenament/inferència/avaluació. **Models entrenant-se localment a `Mac-mini-de-Marc` (MPS).** |
+| `feat/auth0-tigerdata` | `jportabellag` — `[IMPLEMENTAT EN BRANCA NO INTEGRADA]` (base `main@e62d60a`) | `auth0/` (RBAC 3 rols + Auth0 for AI Agents CIBA), `database/` (TigerData PostgreSQL + TimescaleDB + Toolkit + RLS, ja alineat amb `backend/app/schemas/tire.py`), `server/` (Express TS API), `web/` (Vite React + Three.js `TireScene3D.tsx`), `mobile/` (Expo React Native). |
+
+---
+
+## 3. Auditoria mòdul per mòdul (M0–M8): què existeix i què falta
+
+| Mòdul | Nivell / Punts | Estat real verificat | Què tenim implementat | Què falta |
+|---|---:|---|---|---|
+| **M0 — Core, contractes i Entire** | Base | `[IMPLEMENTAT/PROVAT]` parcial | Entire multi-agent + memòria compartida + `docs/CONTRACTS.md` + `backend/app/schemas/tire.py` + migracions TigerData `001–005` (`feat/auth0-tigerdata`). | Schemas Pydantic d'`Inspection` i `Damage` al `backend/`; integració `server/` ↔ `backend/` Python; adaptador al format oficial JSON de Rodi quan el facilitin. |
+| **M1 — Tire Code Parser** | N1 (100 pts) | `[IMPLEMENTAT/PROVAT]` | `backend/ai/tires/parser/tire_code.py` + `tables.py` (mida mètrica/comercial/flotation/runflat, càrrega simple/dual, taules ISO velocitat/càrrega, DOT amb validació setmana/futur, marca fuzzy, flags XL/M+S/3PMSF). Endpoint `POST /tires/parse`. **57 tests passen (`0.63s`).** | Provar amb casos extrems o transcripcions reals que doni Rodi i connectar-lo al CLI de correcció oficial. |
+| **M2 — Tire Sidewall AI / OCR** | N2 (200 pts) | `[IMPLEMENTAT/PROVAT]` codi + `[EN ENTRENAMENT]` pesos/eval | `backend/ai/tires/pipeline.py`, `sidewall_detector/detector.py`, `ocr_reader/paddle_reader.py`, `char_assembler.py`, `preprocessing/image_ops.py` (circle fit + polar unwrapping), `scripts/predict_tire.py`, endpoint `POST /tires/sidewall`. **Model A (`yolo11s.pt`, 60 èpoques MPS)** acabat (`backend/models/sidewall_detector.pt`, val epoch 60: P=0.983, R=0.995, mAP50=0.999, mAP50-95=0.913 en 29 imatges val del Dataset A). | 1) Avaluar Model A al split `test` no vist (`evaluate.py detector`). 2) Validar pipeline complet sobre **fotos reals de Rodi** (`evaluate.py sidewall` — Dataset A té biaix fort a Continental 512px!). 3) Descarregar Dataset B (`TireSidewall OCR`, pendent) i comparar `char_assembler` vs PaddleOCR. |
+| **M3 — Tread Depth AI** | N3 (300 pts) | `[EN ENTRENAMENT]` auxiliar + `[IMPLEMENTAT/PROVAT]` sintètic | `tread_segmentation/segmenter.py` (**Model C entrenant-se ara en MPS** sobre Dataset D, que s'ha verificat que té 399 polígons reals de solcs); `tread_depth/interval_classifier.py` (**Model D en cua `queue.sh`** per intervals experimentals, mai mm); `tread_depth/laser_profile.py` (triangulació làser calibrada provada només en sintètics); `POST /tires/tread/manual`; `backend/docs/level3_data_plan.md`. | **Validació física real amb profundímetre i captura calibrada** (`data/rodi/depth_measurements.csv`, ≥10–30 pneumàtics físics no vistos). Sense això, `inner_mm`/`center_mm`/`outer_mm` retornen `null` + `requires_review: true` (o lectura manual). |
+| **M4 — 360° Damage AI** | N5 (400 pts, IA) | `[NO IMPLEMENTAT]` | Res implementat encara al repo. Els 5 vídeos `videos-360/` (`angel`, `bea`, `elisenda`, `jordi`, `sergi`) NO estan al repo (ni s'han de commitejar mai!). | Crear `backend/ai/damages/`: extracció frames FFmpeg/OpenCV, detector de danys, consolidació temporal/espacial de duplicats, adjudicació manual de discrepàncies TXT vs PDF (`bea`, `sergi`), detecció de cobertura, evidències i endpoint `/api/inspections/{id}/vehicle/video360`. |
+| **M5 — Timamfaya 3D** | N5 (400 pts, 3D) | `[IMPLEMENTAT EN BRANCA NO INTEGRADA]` parcial | A `feat/auth0-tigerdata`: `web/src/components/TireScene3D.tsx` renderitza **una roda 3D procedural** amb Three.js i color d'estat. | **Falta el Digital Twin del cotxe complet (Timamfaya)**: model `.glb` genèric amb les 22 peces semàntiques normalitzades (`docs/CONTRACTS.md`), React Three Fiber, selecció de peces, pins de `Damage[]` alimentats per JSON real, clic per veure evidència i confirmar/rebutjar, convenció `left/right` del conductor. |
+| **M6 — Rodi Inspect (App mòbil / PWA)** | transversal | `[IMPLEMENTAT EN BRANCA NO INTEGRADA]` parcial | A `feat/auth0-tigerdata`: `web/` (Vite React + Auth0 multi-rol `cliente`/`mecanico`/`admin` + `RoleDashboard.tsx` amb `DEMO_TIRES` simulats i formulari manual de profunditat) i `mobile/` (Expo RN Auth0). | Flux complet de taller mòbil (PWA HTTPS): crear inspecció, captura/pujada 4 flancs + 4 dibuixos + vídeo 360°, progrés de processament, integració amb FastAPI Python + Timamfaya, checklist guiada, revisió humana (`confirmed`/`rejected`) i estat de sessió resilient offline/xarxa. |
+| **M7 — Informe client / PDF** | N4 (200 pts) | `[NO IMPLEMENTAT]` | Cap generador d'informes PDF ni vista d'informe client dels 4 pneumàtics + carrosseria implementat. | Servei PDF al backend Python (`GET /api/inspections/{id}/report.pdf`) + vista imprimible/descarregable: 4 rodes, mètode de mesura, recomanacions justificades (distingint 1,6 mm legal vs preventiu), danys confirmats amb evidència i entrada/sortida opcional. |
+| **M8 — Script de correcció oficial + QA** | Lliurament obligatori | `[IMPLEMENTAT/PROVAT]` parcial | `backend/scripts/predict_tire.py` (CLI per fotos de flanc → JSON) i `backend/scripts/evaluate.py`. | `backend/scripts/grade_cli.py` unificat (`predict_sidewall`, `predict_tread`, `predict_damage`) + adaptador `tools/correction/` al format JSON oficial de Rodi quan el facilitin + benchmarking real de temps actiu (<3 min) vs temps de processament. |
+
+---
+
+## 4. Conciliació arquitectònica (`[CONFLICTE/DECISIÓ PENDENT]` resolt operativament)
+
+Durant l'auditoria s'ha detectat que coexisteixen dues peces complementàries al repositori:
+1. **`RODI_VISION_CONTEXT_ENTIRE_HACKEPS2026.md` + `rodi-neumatics` (`backend/`):** Python 3.11 + FastAPI + Pydantic (IA de pneumàtics i danys, PDF, CLI de correcció) + PWA React/TS + Timamfaya 3D.
+2. **`feat/auth0-tigerdata` (`auth0/`, `database/`, `server/`, `web/`, `mobile/`):** Auth0 multi-rol + Auth0 for AI Agents (CIBA) + TigerData (PostgreSQL/TimescaleDB/Toolkit amb RLS, **ja compatible amb `backend/app/schemas/tire.py`**) + Express TypeScript `server/` + `web/` React/Vite/Three.js + `mobile/` Expo.
+
+### Acord d'integració sense destruir feina de ningú (`[DECISIÓ DE L'EQUIP]` proposada per defecte)
+
+```text
+[PWA Mòbil/Web: web/ (React + TS + Vite + Timamfaya R3F + Auth0)]
+        │
+        ├──► [server/ (Express TS · port 3001)] ──► [database/ (TigerData / TimescaleDB + RLS)]
+        │          │ (proxy autenticat o crida directa en mode taller/offline)
+        │          ▼
+        └──► [backend/ (Python FastAPI · port 8000)]
+                   ├── ai/tires/    (M1 Parser, M2 Sidewall OCR, M3 Tread)
+                   ├── ai/damages/  (M4 360° Damage AI)
+                   ├── reports/     (M7 PDF Generator)
+                   └── scripts/grade_cli.py (M8 CLI autònom offline per al jurat)
+```
+
+**Principis clau d'aquesta conciliació:**
+- **Cap duplicació de frontend:** evolucionem `web/` com la PWA principal (`Rodi Inspect` + `Timamfaya`). NO crear una carpeta `frontend/` paral·lela si s'integra `feat/auth0-tigerdata`; si algú treballa abans del merge de `feat/auth0-tigerdata`, mantenir el component Timamfaya desacoblat (`src/components/Timamfaya/`) perquè encaixi directament dins `web/`.
+- **Resiliència de demo:** `backend/` Python (FastAPI + emmagatzematge local SQLite/JSON per a inspeccions i fitxers) i `grade_cli.py` han de funcionar **100% autònomament sense dependre d'Auth0 ni de Tiger Cloud** (per al jurat i per si falla internet a la demo). Quan `server/` + TigerData + Auth0 estiguin aixecats, aporten login multi-rol, RLS, analítica TimescaleDB i flux CIBA.
+- **`mobile/` (Expo):** es conserva a la branca com a complement opcional, però **la prioritat P0/P1 de mòbil és la PWA a `web/`** (per integrar càmera + Timamfaya 3D a iOS/Android sense compilar apps natives).
+- **Sense mocks encoberts:** les dades `DEMO_TIRES` de `web/src/types/auth.ts` s'han de marcar explícitament a la UI com a `[DADES SIMULADES]` mentre no vinguin de `backend/` o TigerData real.
+
+---
+
+## 5. Estat verificat de datasets i entrenaments (2026-11-28)
+
+### Datasets públics de pneumàtics (CC BY 4.0, Roboflow — gitignored)
+
+| Dataset | Carpeta local (`backend/data/external/`) | Estat real verificat | Notes crítiques |
+|---|---|---|---|
+| **A — Sidewall Detection v3** | `sidewall_detection/` | `[IMPLEMENTAT/PROVAT]` preparat | 494 grups originals / 1.224 imatges 512×512; 4 classes (`Brand`, `DOT`, `Model`, `Size`), 5.824 polígons; 104 clústers quasi-duplicats pHash detectats → split net `train: 888 (148g) / val: 29 (29g) / test: 19 (19g)` amb 0 filtracions. |
+| **B — TireSidewall OCR v1** | `sidewall_characters/` | `[NO IMPLEMENTAT]` **FALTA DESCARREGAR** | Encara no present a `backend/data/external/` ni als ZIP locals. |
+| **C — Tread Depth Intervals v1** | `tread_depth_classes/` | `[IMPLEMENTAT/PROVAT]` preparat | 175 grups / 389 imatges 640×640; 7 classes (`0-2 mm` … `7-8 mm`), mix polygon+bbox (459+242), 55 duplicats exactes → split net `train: 291 (132g) / val: 28 (28g) / test: 15 (15g)`. **Només intervals experimentals, MAI mm.** |
+| **D — Tire Grooves / Treads v5** | `tread_segmentation/` | `[IMPLEMENTAT/PROVAT]` preparat | 103 originals, 1 classe (`tread`), **399 polígons reals** (confirmat: apte per Instance Segmentation!) → split net `train: 78 / val: 15 / test: 10`. |
+
+### Cua d'entrenament en curs (`Mac-mini-de-Marc`, Apple Silicon MPS)
+
+1. **Model A (`scripts/train_sidewall.py`, `yolo11s.pt`, 60 èpoques, `imgsz=512`, `batch=16`, `seed=42`):**
+   - Estat: **ACABAT** (`backend/models/sidewall_detector.pt` generat).
+   - Mètriques de validació època 60 (split `val` de 29 imatges Dataset A): `P=0.9831`, `R=0.9947`, `mAP50=0.9986`, `mAP50-95=0.9132`.
+   - **Pendent obligatori:** executar `python scripts/evaluate.py detector` sobre `test` i `evaluate.py sidewall` sobre fotos reals de Rodi abans de declarar cap precisió real.
+2. **Model C (`scripts/train_segmentation.py --device mps --batch 8`, 80 èpoques):**
+   - Estat: **`[EN ENTRENAMENT]`** en execució via `backend/logs/queue.sh`.
+3. **Model D (`scripts/train_depth.py --device mps`):**
+   - Estat: **en cua automàtica** a `backend/logs/queue.sh` immediatament després de Model C.
+
+### Dades privades de carrosseria (`videos-360/`)
+- **No presents al repositori (i prohibits a Git!).** Quan Persona B treballi amb `angel`, `bea`, `elisenda`, `jordi`, `sergi`, posar-los exclusivament a `backend/data/private/videos-360/` (cobert per `.gitignore`).
+- Recordar les **discrepàncies verificades entre `.txt` i `.pdf`** a `bea` i `sergi` (esquerra/dreta invertits entre fitxers): cal adjudicar visualment mirant el vídeo i respectar la convenció del conductor (`docs/CONTRACTS.md`).
+
+---
+
+## 6. Regles innegociables per a tots els desenvolupadors i agents
+
+1. **Privacitat de Rodi:** MAI pujar imatges, vídeos, PDFs de mostra, matrícules ni pesos entrenats amb dades privades de Rodi al repo ni a APIs externes sense autorització expressa.
+2. **Honestedat científica:** si un camp no s'ha llegit o mesurat, retorna `null` + `requires_review: true` + `review_reasons`. **MAI** convertir un interval (`3-4 mm`) en un valor en mm (`3.5`), ni inventar confidences/MAE.
+3. **Contracte oficial de Rodi:** els nostres JSON interns NO són el format oficial de correcció fins que Rodi el faciliti; mantenir sempre un adaptador separat (`tools/correction/`).
+4. **Orientació `left/right`:** SEMPRE des del punt de vista del conductor assegut mirant cap endavant. En cas de dubte: `side: "unknown"` i `requires_review: true`.
+5. **Entire i memòria viva:** en acabar qualsevol fita o decisió rellevant, afegir una entrada concisa al **Registre de Sessions / Handoff Log** (Secció 7) i fer commits petits amb missatges clars perquè Entire capturi bé cada checkpoint.
+
+---
+
+## 7. Registre de Sessions / Handoff Log (afegir noves entrades a dalt)
+
+- **2026-11-28 14:40 CET — Unificació Entire + Memòria Compartida (`mtorregrosadev` + Antigravity):**
+  - Canviat `origin` local a `https://github.com/IbrA-kml/rodi-view-eps.git` (sync automàtic amb Entire mirror).
+  - Instal·lats hooks i skills d'Entire per als 5 agents (`claude-code`, `codex`, `antigravity`, `cursor`, `copilot-cli`) sobre `main` i fusionat `main` dins `rodi-neumatics` (sense interrompre l'entrenament MPS en curs).
+  - Consolidat `RODI_VISION_CONTEXT_ENTIRE_HACKEPS2026.md`, `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, `docs/SHARED_MEMORY.md`, `docs/CONTRACTS.md`, `docs/MODULAR_PLAN_4_DEVS.md` i `.gitignore` blindat.
+  - Verificats `57 passed` a `backend/tests/` (`0.63s`). Model A (`sidewall_detector.pt`) ha finalitzat 60/60 èpoques; `train_segmentation.py` en curs via `queue.sh`.
+  - **Següent pas immediat:**
+    - `IbrA-kml`: canviar `default_branch` de GitHub a `main` quan convengui i revisar merge ordenat de `rodi-neumatics` + `feat/auth0-tigerdata`.
+    - `mtorregrosadev` (C): esperar `queue.sh` (`train_segmentation` + `train_depth`), executar `evaluate.py` en `test`, i baixar Dataset B.
+    - `jportabellag` (D) + equip (A, B): fer `git fetch origin && git merge origin/main` a les seves branques per rebre Entire i la memòria compartida.

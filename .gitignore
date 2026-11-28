@@ -1,0 +1,69 @@
+# ============================================================================
+# Rodi Vision (HackEPS 2026) — Root .gitignore
+# Protects Rodi private data, ML artifacts, secrets, and build outputs.
+# ============================================================================
+
+# --- Rodi private data & media (NEVER commit to Git!) ---
+backend/data/private/
+backend/data/rodi/
+backend/data/derived/
+backend/data/external/
+backend/data/processed/
+backend/data/raw_zips/
+backend/data/ocr_labels/
+backend/data/predictions/
+backend/data/reports/previews/
+data/private/
+data/rodi/
+videos-360/
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.zip
+
+# --- ML checkpoints, training runs & logs ---
+backend/runs/
+backend/logs/
+backend/checkpoints/
+backend/models/*.pt
+backend/models/*.onnx
+*.pt
+*.pth
+*.onnx
+*.pdparams
+*.ckpt
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Node / TypeScript / Web / Mobile (Expo) ---
+node_modules/
+.pnpm-store/
+dist/
+build/
+.expo/
+.expo-shared/
+web-build/
+*.tsbuildinfo
+mobile/ios/
+mobile/android/
+
+# --- Secrets & Environment variables ---
+.env
+.env.local
+.env.*.local
+
+# --- OS & Editors ---
+.DS_Store
+*.log
+npm-debug.log*
+.vscode/
+.idea/
