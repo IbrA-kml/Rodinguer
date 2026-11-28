@@ -132,6 +132,11 @@ Durant l'auditoria s'ha detectat que coexisteixen dues peces complementàries al
 
 ## 7. Registre de Sessions / Handoff Log (afegir noves entrades a dalt)
 
+- **2026-11-28 17:40 CET — Integració sessions Antigravity + paquet per al Jordi:**
+  - `[IMPLEMENTAT/PROVAT]` `feat/tires-correction-report` integrada (correcció manual `POST /tires/sidewall/correct`, `grade_cli.py` sidewall/tread/report, informe PDF d'una pàgina) + CORS per a Vite. 87 tests passen. Pujat a `profunditat-rodi` (`0fdfc1b`).
+  - `feat/frontend-tires-api` pujada (client tipat de `/tires/*`, flux de captura amb moneda d'1 €, mode simulat etiquetat). Build TS correcte; sense prova E2E al navegador contra el backend viu.
+  - Models + datasets + tires d'OCR en un ZIP al Mac Mini servit només dins Tailscale: vegeu [`docs/HANDOFF_PROFUNDITAT.md`](./HANDOFF_PROFUNDITAT.md) (secció "Com obtenir-ho tot").
+
 - **2026-11-28 17:20 CET — Relleu: profunditat del dibuix (Nivell 3) passa al Jordi:**
   - `[DECISIÓ DE L'EQUIP]` El Nivell 3 el porta el **Jordi** a la branca **`profunditat-rodi`**. La resta de l'equip no hi treballa.
   - Punt de partida, objectius i, sobretot, què NO s'ha de fer: [`docs/HANDOFF_PROFUNDITAT.md`](./HANDOFF_PROFUNDITAT.md).

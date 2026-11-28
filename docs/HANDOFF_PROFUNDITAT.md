@@ -3,6 +3,27 @@
 Responsable a partir d'ara: **Jordi**. Data del relleu: 2026-11-28.
 La resta de l'equip continua amb el flanc (Nivell 2), el frontend i l'informe, i no tocarà aquesta part.
 
+## Com obtenir-ho tot
+
+**Codi (GitHub):** `git fetch origin && git switch profunditat-rodi`. La branca ja inclou tot el backend
+integrat: flanc, moneda, correcció manual del flanc (`POST /tires/sidewall/correct`), informe PDF,
+`scripts/grade_cli.py` i CORS per al frontend.
+Altres branques pujades: `feat/frontend-tires-api` (frontend connectat a l'API, amb el flux de la moneda)
+i `feat/tires-correction-report` (ja integrada a `profunditat-rodi`).
+
+**El que no és a git (models `*.pt`, datasets preparats, informes, tires d'OCR):** un ZIP al Mac Mini,
+servit només dins la xarxa Tailscale (sense Funnel, no és accessible des d'internet):
+
+- URL: `https://mac-mini-de-marc.tail29a4b0.ts.net:9443/rodi-tires-20261128-1636.zip` (238 MB)
+- Inclou un `LLEGEIX-ME.txt` i un *git bundle* de totes les branques, per si falla GitHub.
+- Descomprimeix-lo i copia `backend/models` i `backend/data` damunt del `backend/` del repo.
+- Cal tenir el **DNS de Tailscale (MagicDNS) activat**. Si no, el nom es resol a IPs públiques i no
+  connecta. Sense MagicDNS:
+  `curl -O --resolve mac-mini-de-marc.tail29a4b0.ts.net:9443:100.110.184.126 https://mac-mini-de-marc.tail29a4b0.ts.net:9443/rodi-tires-20261128-1636.zip`
+- Alternativa per SSH: `scp mtorregrosadev@100.110.184.126:rodi/share/rodi-tires-20261128-1636.zip .`
+- Si el Mac Mini no et surt a la teva xarxa Tailscale, el Marc te l'ha de compartir des de la consola
+  de Tailscale (*Share*).
+
 ## Què demana Rodi (confirmat per ells)
 
 - No hi haurà imatges de test. Es valora una **demo en directe amb els pneumàtics de l'estand**, la idea,
