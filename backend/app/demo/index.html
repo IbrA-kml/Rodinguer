@@ -160,9 +160,9 @@ progress{width:100%}
       </g>
       <text class="fill-surface" font-size="9" font-weight="700" x="160" y="33" text-anchor="middle">205/55 R16 91V</text>
       <text class="fill-muted" font-size="10" x="20" y="132">llum</text><text class="fill-muted" font-size="10" x="20" y="144">de costat</text>
-      <text class="fill-muted" font-size="10" x="300" y="85" text-anchor="end">roda</text><text class="fill-muted" font-size="10" x="300" y="97" text-anchor="end">sencera</text>
+      <text class="fill-muted" font-size="10" x="300" y="85" text-anchor="end">acosta't</text><text class="fill-muted" font-size="10" x="300" y="97" text-anchor="end">a la mida</text>
     </svg>
-    <p class="tip">Roda sencera dins la foto, mòbil paral·lel al flanc. Il·lumina de costat (llanterna o llum rasant): el text és en relleu negre sobre negre.</p>
+    <p class="tip">Primer pla del text de la mida (p. ex. 225/40 R18 92Y), que ocupi mitja foto i es vegi sencer. Mòbil paral·lel al flanc i llum de costat (llanterna o llum rasant): el text és en relleu negre sobre negre.</p>
     <button data-shot="sidewall">Fer foto del flanc</button>
     <div id="sw-out"></div>
   </div>
@@ -271,7 +271,7 @@ function pick(kind, cb){ pending = cb; const inp = kind === "video" ? $("#file-v
 // Visual guide shown right before the camera opens (can be skipped per type)
 const GUIDES = {
   sidewall: { title: "Foto del flanc", art: () => document.querySelector("#v-tire .illus").outerHTML,
-    steps: ["Tota la roda dins la foto, centrada.", "Mòbil paral·lel al flanc (no de biaix).", "Llum de costat: llanterna del mòbil o llum rasant.", "Sense zoom ni flaix."] },
+    steps: ["Acosta't al text de la mida: que ocupi mitja foto.", "Que es vegi la mida sencera, de la primera xifra a la lletra de velocitat.", "Mòbil paral·lel al flanc (no de biaix).", "Llum de costat: llanterna del mòbil o llum rasant.", "Pneumàtic desmuntat? Llavors també serveix la roda sencera."] },
   coin: { title: "Foto de la moneda", art: () => document.querySelectorAll("#v-tire .illus")[1].outerHTML,
     steps: ["Fica la moneda d'1 € dins del solc com en una ranura, dreta i tocant el fons.", "Mòbil de cara a la moneda, a 10–15 cm: la goma n'ha de tapar la part de baix.", "La moneda ha d'ocupar un terç de la foto.", "Darrere de la moneda només goma (ni mà ni terra clar).", "No la posis damunt de les barretes de desgast (TWI)."] },
   video: { title: "Vídeo 360°", art: () => VIDEO_SVG,
