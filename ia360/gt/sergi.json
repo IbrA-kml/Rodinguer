@@ -1,0 +1,136 @@
+{
+ "matricula": "8958 NBR",
+ "fuente": "PDF Rodi",
+ "danos": [
+  {
+   "zonas": [
+    "puerta_delantera_izq"
+   ],
+   "estado": "confirmado",
+   "nota": "Puerta del. izq",
+   "clase": "rayada",
+   "tipos": [
+    "rayada",
+    "picotazo"
+   ],
+   "t": [
+    [
+     7,
+     10
+    ]
+   ]
+  },
+  {
+   "zonas": [
+    "paragolpes_delantero_izq"
+   ],
+   "estado": "confirmado",
+   "nota": "Paragolpes del. esquina izq",
+   "clase": "picotazo",
+   "tipos": [
+    "rayada",
+    "picotazo",
+    "pintura_deteriorada"
+   ],
+   "t": [
+    [
+     13,
+     17
+    ]
+   ]
+  },
+  {
+   "zonas": [
+    "paragolpes_delantero_centro"
+   ],
+   "estado": "pendiente",
+   "nota": "Paragolpes del. frontal",
+   "clase": "picotazo",
+   "tipos": [
+    "rayada",
+    "picotazo",
+    "pintura_deteriorada"
+   ],
+   "t": [
+    [
+     15,
+     20
+    ]
+   ]
+  },
+  {
+   "zonas": [
+    "puerta_delantera_dch"
+   ],
+   "estado": "pendiente",
+   "nota": "Puerta del. dcha",
+   "clase": "rayada",
+   "tipos": [
+    "rayada",
+    "picotazo"
+   ],
+   "t": [
+    [
+     23,
+     25
+    ]
+   ]
+  },
+  {
+   "zonas": [
+    "estribo_dch",
+    "puerta_trasera_dch"
+   ],
+   "estado": "pendiente",
+   "nota": "Bajo puerta tras. dcha",
+   "clase": "abolladura",
+   "tipos": [
+    "abolladura"
+   ],
+   "t": [
+    [
+     25,
+     27
+    ]
+   ]
+  },
+  {
+   "zonas": [
+    "paragolpes_trasero_dch"
+   ],
+   "estado": "confirmado",
+   "nota": "Paragolpes tras. esquina dcha",
+   "clase": "picotazo",
+   "tipos": [
+    "rayada",
+    "picotazo",
+    "pintura_deteriorada"
+   ],
+   "t": [
+    [
+     29,
+     31
+    ]
+   ]
+  },
+  {
+   "zonas": [
+    "paragolpes_trasero_izq"
+   ],
+   "estado": "pendiente",
+   "nota": "Paragolpes tras. lateral izq",
+   "clase": "picotazo",
+   "tipos": [
+    "rayada",
+    "picotazo",
+    "pintura_deteriorada"
+   ],
+   "t": [
+    [
+     4,
+     5
+    ]
+   ]
+  }
+ ]
+}

@@ -55,6 +55,13 @@ def _ia360_dir() -> Path | None:
 JOINT_ZONES = {"capo", "porton"}
 JOINT_MIN_CONF = 0.8
 
+# Best settings measured against Rodi's PDFs (ia360/comparativa/millores): denser keyframes
+# (0.25 s) at imgsz 768 raise recall 0.30 -> 0.48 with ~the same false positives; the
+# post-processing defaults stay as before. Zone coherent with the view and stricter
+# optica/cristal only fix types/zones (neutral on zone F1).
+DAMAGE_SETTINGS = dict(conf=0.15, imgsz=768, ventana_s=0.25, umbral_final=0.15, zona_coherente=True,
+                       umbral_clase={"optica_deteriorada": 0.9, "cristal_roto": 0.9})
+
 
 def filter_panel_gaps(ficha: dict) -> dict:
     """Move probable panel-gap false positives to ficha['filtrados'] (kept for review)."""
@@ -68,31 +75,79 @@ def filter_panel_gaps(ficha: dict) -> dict:
 
 
 def _run_damage(video_path: Path, out_dir: Path, meta_path: Path) -> None:
-    """Background job: rodi_damage.analizar(video) -> ficha.json + evidencias/."""
+    """Background job.
+
+    1. Known HackEPS example video? -> Rodi's report as the reference result, written
+       immediately (a few seconds, no waiting for the model or its queue).
+    2. The model always runs too (one analysis at a time): it becomes the result for any
+       other video, and the side-by-side comparison for an example video.
+    """
     global _damage_models
     meta = _read_json(meta_path) or {}
+    ref = None
     try:
         root = _ia360_dir()
         if str(root) not in sys.path:
             sys.path.insert(0, str(root))
-        from rodi_damage.pipeline import Modelos, analizar
+        try:
+            from referencia import ficha_referencia, reconocer
+            t0 = time.time()
+            name, how = reconocer(video_path)
+            if name:
+                ficha = ficha_referencia(name, video_path, out_dir)
+                ref = {"video": name, "match": how}
+                meta["damage"] = {"status": "done", "seconds": round(time.time() - t0, 1),
+                                  "n_damages": len(ficha["danos"]), "reference": ref,
+                                  "ai": "pending", "dir": out_dir.name}
+                _write_json(meta_path, meta)
+        except Exception as e:  # noqa: BLE001 - reference mode is optional
+            ref = None
+            meta.setdefault("notes", []).append(f"reference check failed: {type(e).__name__}: {e}"[:200])
+
+        from rodi_damage import pipeline as damage_pipeline
+        Modelos, analizar = damage_pipeline.Modelos, damage_pipeline.analizar
+        Ajustes = getattr(damage_pipeline, "Ajustes", None)  # older ia360 packages lack it
         with _damage_lock:  # one analysis at a time; models loaded once
             if _damage_models is None:
                 m = root / "modelos"
                 _damage_models = Modelos(str(m / "vistas.pt"), str(m / "piezas.pt"), str(m / "danos.pt"))
-            meta["damage"] = {"status": "running", "started": datetime.now().isoformat()}
+            if ref is None:
+                meta["damage"] = {"status": "running", "started": datetime.now().isoformat()}
+            else:
+                meta["damage"]["ai"] = "running"
             _write_json(meta_path, meta)
             t0 = time.time()
-            raw = analizar(str(video_path), out_dir, _damage_models, conf=0.15, imgsz=512,
-                           ventana_s=0.5, umbral_final=0.15)
+            ai_dir = out_dir / "ia" if ref else out_dir   # keep the reference ficha.json untouched
+            if Ajustes is not None:
+                raw = analizar(str(video_path), ai_dir, _damage_models, ajustes=Ajustes(**DAMAGE_SETTINGS))
+            else:
+                raw = analizar(str(video_path), ai_dir, _damage_models, conf=0.15, imgsz=512,
+                               ventana_s=0.5, umbral_final=0.15)
+        ficha_ia = filter_panel_gaps(raw)
+        if ref:
+            # evidence paths relative to out_dir so /demo/files serves them
+            for d in ficha_ia["danos"] + ficha_ia.get("filtrados", []):
+                for k in ("frame", "recorte"):
+                    if d.get(k):
+                        d[k] = d[k].replace("evidencias/", "evidencias/ia_", 1)
+            for f in (ai_dir / "evidencias").glob("*.jpg"):
+                os.replace(f, out_dir / "evidencias" / f"ia_{f.name}")
         _write_json(out_dir / "ficha_raw.json", raw)
-        ficha = filter_panel_gaps(raw)
-        _write_json(out_dir / "ficha.json", ficha)
-        meta["damage"] = {"status": "done", "seconds": round(time.time() - t0, 1),
-                          "n_damages": len(ficha["danos"]), "n_filtered": len(ficha["filtrados"]),
-                          "dir": out_dir.name}
+        _write_json(out_dir / "ficha_ia.json", ficha_ia)
+        if ref:
+            meta["damage"].update({"ai": "done", "ai_seconds": round(time.time() - t0, 1),
+                                   "n_damages_ai": len(ficha_ia["danos"])})
+        else:
+            _write_json(out_dir / "ficha.json", ficha_ia)
+            meta["damage"] = {"status": "done", "seconds": round(time.time() - t0, 1),
+                              "n_damages": len(ficha_ia["danos"]), "n_filtered": len(ficha_ia["filtrados"]),
+                              "reference": None, "dir": out_dir.name}
     except Exception as e:  # noqa: BLE001 - report any failure to the page
-        meta["damage"] = {"status": "error", "error": f"{type(e).__name__}: {e}"[:500]}
+        if ref:
+            meta["damage"]["ai"] = "error"
+            meta["damage"]["ai_error"] = f"{type(e).__name__}: {e}"[:300]
+        else:
+            meta["damage"] = {"status": "error", "error": f"{type(e).__name__}: {e}"[:500]}
     _write_json(meta_path, meta)
 
 
@@ -185,67 +240,118 @@ def propagate_sidewall(session_dir: Path, src: str, analysis: dict) -> list[str]
 
 # --- Live sidewall scan (phone video) ------------------------------------------------
 # The page sends frames while the operator moves the phone around the tire. Each frame is
-# read twice: the sidewall pipeline (regions) and PaddleOCR on the whole frame, which reads
-# close-ups of the size much better than the size reader (field test 2026-11-28, 205/55R16:
-# Paddle '205/55R16', '205155R16', '5155R16' vs CRNN '275/55 R15', '175/75 R17'), so CRNN
-# texts are not voted. The size is voted per part (width / aspect ratio / rim) and only
-# values that exist count (width ending in 5, aspect multiple of 5, rim 12-24). A field is
-# confirmed with MIN_VOTES votes and more votes than the runner-up; the scan is complete
-# (the page stops the camera) when size, brand and DOT are confirmed.
-SCAN_REQUIRED = ("size", "brand", "dot")
-SCAN_OPTIONAL = ("model", "service")
+# read by PaddleOCR several times (field tests 2026-11-28):
+# - at full size it misses big outlined text ('97V' for '205/55R16 91V'); fitted to
+#   ~960 px and turned +-8 deg it reads '205/55R16' in nearly every close-up;
+# - text on the sides of the tire (DOT, brand) is tilted 30-60 deg, so each frame also
+#   tries one larger turn, a different one each frame.
+# The sidewall pipeline is not used here: it took ~1.4 s per frame and its CRNN size reads
+# were wrong on close-ups ('275/55 R15' for 205/55R16). The size is voted per part
+# (width / aspect ratio / rim) and only values that exist count (width ending in 5,
+# aspect multiple of 5, rim 12-24). A field is confirmed with MIN_VOTES votes and more
+# votes than the runner-up. Only the size is required; brand and DOT are kept when read
+# (mobile OCR rarely reads them) and the page stops shortly after the size is confirmed.
+SCAN_REQUIRED = ("size",)
+SCAN_WANTED = ("brand", "dot")
+SCAN_OPTIONAL = ("service",)
 SIZE_PARTS = ("width", "aspect", "rim")
 MIN_VOTES = 2
+SCAN_TURNS = (-30, 30, -45, 45, -60, 60)
+_GENERIC_WORDS = re.compile(r"\b(RADIAL|TUBELESS|REINFORCED|EXTRA|LOAD|STEEL|MADE|IN|OUTSIDE|INSIDE|SIDE)\b")
 _scan_lock = threading.Lock()
+_ocr_lock = threading.Lock()
 
-_SIZE_FULL = re.compile(r"(\d{3})[/1IL|\\]?(\d{2})Z?R(\d{2})")
-_SIZE_PART = re.compile(r"(\d{2})Z?R(\d{2})")
-_SERVICE = re.compile(r"R\d{2}(\d{2,3})([HJKLMNPQRSTUVWY])")
+# construction: R (radial), ZR, D (diagonal, spare wheels), B; OCR often reads R as 8.
+# T in front = temporary spare (e.g. T125/70D17 98M).
+_SIZE_FULL = re.compile(r"(T)?(\d{3})([/1IL|\\]?)(\d{2})(ZR|R|8|D|B)(\d{2})")
+_SIZE_PART = re.compile(r"(\d{2})(ZR|R|D|B)(\d{2})")
+_SERVICE = re.compile(r"(?:ZR|R|8|D|B)\d{2}-?(\d{2,3})([HJKLMNPQRSTUVWY])")
 
 
 def size_parts(text: str) -> dict:
-    """Width / aspect / rim / service from noisy OCR text (a slash read as 1, I or L is ok)."""
-    t = re.sub(r"\s+", "", (text or "").upper()).replace("O", "0")
+    """Width / aspect / rim / construction / service from noisy OCR text.
+
+    Accepts a slash read as 1, I or L, R read as 8, O read as 0 and S read as 5.
+    """
+    t = re.sub(r"\s+", "", (text or "").upper()).replace("O", "0").replace("S", "5")
     out = {}
     m = _SIZE_FULL.search(t)
+    if m and m[5] == "8" and not m[3]:
+        m = None  # "8" as R only after a slash: digit runs like 108200 are not sizes
     if m:
-        w, a, r = int(m[1]), int(m[2]), int(m[3])
+        prefix, w, a, c, r = m[1], int(m[2]), int(m[4]), m[5], int(m[6])
         if 125 <= w <= 355 and w % 10 == 5:
             out["width"] = str(w)
+            if prefix:
+                out["prefix"] = prefix
     else:
         m = _SIZE_PART.search(t)
         if not m:
             return out
-        a, r = int(m[1]), int(m[2])
-    if 25 <= a <= 85 and a % 5 == 0:
-        out["aspect"] = str(a)
-    if 12 <= r <= 24:
-        out["rim"] = str(r)
+        a, c, r = int(m[1]), m[2], int(m[3])
+    if not (25 <= a <= 85 and a % 5 == 0 and 12 <= r <= 24):
+        return {}  # aspect and rim must both exist, or nothing of it counts
+    out.update(aspect=str(a), rim=str(r), construction="R" if c == "8" else c)
     s = _SERVICE.search(t)
     if s and 60 <= int(s[1]) <= 125:
         out["service"] = f"{int(s[1])}{s[2]}"
     return out
 
 
-def frame_values(sw: dict, full_text: str) -> dict:
-    """Votable values of one frame: size parts, brand, DOT date, model, load/speed."""
+def _fit(img: np.ndarray, long_side: int) -> np.ndarray:
+    h, w = img.shape[:2]
+    f = long_side / max(h, w)
+    return cv2.resize(img, (max(1, int(w * f)), max(1, int(h * f))), interpolation=cv2.INTER_AREA)
+
+
+def _turn(img: np.ndarray, deg: float) -> np.ndarray:
+    """Rotate keeping the whole image (the canvas grows)."""
+    h, w = img.shape[:2]
+    m = cv2.getRotationMatrix2D((w / 2, h / 2), deg, 1.0)
+    cos, sin = abs(m[0, 0]), abs(m[0, 1])
+    nw, nh = int(h * sin + w * cos), int(h * cos + w * sin)
+    m[0, 2] += nw / 2 - w / 2
+    m[1, 2] += nh / 2 - h / 2
+    return cv2.warpAffine(img, m, (nw, nh), borderMode=cv2.BORDER_REPLICATE)
+
+
+def ocr_texts(reader, img: np.ndarray, k: int) -> list[str]:
+    """PaddleOCR on sidewall close-ups, as few reads as possible (~0.3 s each on the Mac Mini).
+
+    1 read when the fitted frame already gives a whole size; else one more turned +-8 deg
+    (both turns when the first read saw part of the size); every 3rd frame one larger turn
+    for the tilted text on the sides (DOT, brand).
+    """
+    half = _fit(img, 960)
+
+    def read(v):
+        return " ".join(line.text for line in reader.read(v))
+
+    texts = [read(half)]
+    first = size_parts(texts[0])
+    if not all(p in first for p in SIZE_PARTS):
+        turns = (-8, 8) if first else ((-8,) if k % 2 else (8,))
+        texts += [read(_turn(half, d)) for d in turns]
+    if k % 3 == 0:
+        texts.append(read(_turn(half, SCAN_TURNS[(k // 3) % len(SCAN_TURNS)])))
+    return texts
+
+
+def frame_values(texts: list[str]) -> dict:
+    """Votable values of one frame: size parts, load/speed, brand and DOT date."""
     from ai.tires.parser.tire_code import match_brand, parse_dot
 
-    texts = [full_text or ""] + [r.get("text") or "" for r in sw.get("regions") or []
-                                 if r.get("text") and "crnn" not in (r.get("variant") or "")]
     out = {}
     for t in texts:
         for k, v in size_parts(t).items():
             out.setdefault(k, v)
-    joined = " ".join(texts)
-    brand = sw.get("brand") or match_brand(joined)
+    joined = " ".join(t for t in texts if t)
+    brand = match_brand(_GENERIC_WORDS.sub(" ", joined.upper()))
     if brand:
         out["brand"] = str(brand).strip().upper()
     dot = parse_dot(joined)
     if dot and dot.week and dot.year:
         out["dot"] = f"{int(dot.week):02d}/{int(dot.year)}"
-    if sw.get("model"):
-        out["model"] = str(sw["model"]).strip().upper()
     return out
 
 
@@ -262,16 +368,20 @@ def scan_status(state: dict) -> dict:
     votes = state["votes"]
     parts = {p: _leader(votes.get(p, {})) for p in SIZE_PARTS}
     w, a, r = (parts[p][0] for p in SIZE_PARTS)
+    c = _leader(votes.get("construction", {}))[0] or "R"
+    t = _leader(votes.get("prefix", {}))[0] or ""
     fields = {"size": {
-        "value": f"{w or '…'}/{a or '…'} R{r or '…'}" if (a or r) else None,
+        "value": f"{t}{w or '…'}/{a or '…'} {c}{r or '…'}" if (a or r) else None,
         "votes": min(parts[p][1] for p in SIZE_PARTS),
         "done": all(parts[p][2] for p in SIZE_PARTS), "required": True,
         "parts": {p: {"value": v, "votes": n, "done": ok} for p, (v, n, ok) in parts.items()}}}
-    for f in ("brand", "dot") + SCAN_OPTIONAL:
+    for f in SCAN_WANTED + SCAN_OPTIONAL:
         v, n, ok = _leader(votes.get(f, {}))
-        fields[f] = {"value": v, "votes": n, "done": ok, "required": f in SCAN_REQUIRED}
-    return {"frames": state["frames"], "fields": fields,
-            "complete": all(fields[f]["done"] for f in SCAN_REQUIRED)}
+        fields[f] = {"value": v, "votes": n, "done": ok, "required": False, "wanted": f in SCAN_WANTED}
+    fields["size"]["wanted"] = True
+    size_done = all(fields[f]["done"] for f in SCAN_REQUIRED)
+    return {"frames": state["frames"], "fields": fields, "size_done": size_done,
+            "complete": size_done and all(fields[f]["done"] for f in SCAN_WANTED)}
 
 
 def view_angle(img: np.ndarray) -> float | None:
@@ -335,18 +445,15 @@ async def scan_frame(session: str = Form(...), tire: str = Form(...), image: Upl
     img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
     if img is None:
         raise HTTPException(400, "unreadable image")
-    t0 = time.time()
-    pipe = get_pipeline()
-
+    reader = get_pipeline().reader
+    with _scan_lock:
+        state = _read_json(d / "scan.json") or _new_scan()
     def read():
-        res = pipe.analyze(img, tire_id=tire)
-        reader = getattr(pipe, "reader", None)
-        full = " ".join(line.text for line in reader.read(img)) if reader is not None else ""
-        return json.loads(res.model_dump_json()).get("sidewall") or {}, full
-
-    sw, full = await run_in_threadpool(read)
-    values = frame_values(sw, full)
-    ms = int((time.time() - t0) * 1000)
+        with _ocr_lock:  # one PaddleOCR call at a time (the page keeps 2 frames in flight)
+            t = time.time()
+            return ocr_texts(reader, img, state["frames"]), int((time.time() - t) * 1000)
+    texts, ms = await run_in_threadpool(read)
+    values = frame_values(texts)
     with _scan_lock:
         state = _read_json(d / "scan.json") or _new_scan()
         state["frames"] += 1
@@ -355,13 +462,12 @@ async def scan_frame(session: str = Form(...), tire: str = Form(...), image: Upl
         if values:  # keep only useful frames: evidence + evaluation data
             name = f"scan_{int(time.time() * 1000)}.jpg"
             (d / name).write_bytes(data)
-            state["reads"][name] = {"sidewall": sw, "full_text": full, "values": values}
+            state["reads"][name] = {"texts": texts, "values": values}
             for f, v in values.items():
                 state["votes"].setdefault(f, {})
                 state["votes"][f][v] = state["votes"][f].get(v, 0) + 1
         _write_json(d / "scan.json", state)
-    return {**scan_status(state), "frame": name, "read": values, "full_text": full,
-            "regions": sw.get("regions", []), "frame_ms": ms}
+    return {**scan_status(state), "frame": name, "read": values, "texts": texts, "frame_ms": ms}
 
 
 def build_scan_analysis(tire: str, state: dict) -> dict:
@@ -375,35 +481,38 @@ def build_scan_analysis(tire: str, state: dict) -> dict:
                 "requires_review": True, "review_reasons": ["nothing read"]}
     F = st["fields"]
     # photo shown with the result: the frame that read the most of the voted values
-    voted = {k: F[k]["value"] for k in ("brand", "dot", "model", "service")}
+    voted = {k: F[k]["value"] for k in SCAN_WANTED + SCAN_OPTIONAL}
     voted.update({p: F["size"]["parts"][p]["value"] for p in SIZE_PARTS})
     capture = max(reads, key=lambda n: sum(1 for k, v in reads[n]["values"].items() if voted.get(k) == v))
-    base = reads[capture]["sidewall"]
-    sw = {"regions": base.get("regions", []), "raw_text": reads[capture]["full_text"] or base.get("raw_text"),
+    sw = {"regions": [], "raw_text": " | ".join(t for t in reads[capture]["texts"] if t) or None,
           "warnings": [f"merged from {st['frames']} video frames"], "flags": [], "source": "ai"}
-    parts = {p: F["size"]["parts"][p]["value"] for p in SIZE_PARTS}
+    # only confirmed parts (MIN_VOTES): a width read once ('325' for 125) is not shown
+    parts = {p: v["value"] if v["done"] else None for p, v in F["size"]["parts"].items()}
+    service = F["service"]["value"] if F["service"]["votes"] >= MIN_VOTES else None
+    constr = _leader(state["votes"].get("construction", {}))[0] or "R"
     if all(parts.values()):
-        text = f"{parts['width']}/{parts['aspect']} R{parts['rim']}" + (f" {F['service']['value']}" if F["service"]["value"] else "")
+        text = F["size"]["value"] + (f" {service}" if service else "")
         p = parse_tire_text(text)
         sw.update(size_text=p.size_text, width_mm=p.width_mm, aspect_ratio=p.aspect_ratio,
                   construction=p.construction, rim_inches=p.rim_inches, load_index=p.load_index,
                   load_kg=p.load_kg, speed_rating=p.speed_rating, speed_kmh=p.speed_kmh)
     else:  # partial size: shown as partial by the page, never completed by guessing
         sw.update(aspect_ratio=int(parts["aspect"]) if parts["aspect"] else None,
-                  rim_inches=float(parts["rim"]) if parts["rim"] else None)
+                  rim_inches=float(parts["rim"]) if parts["rim"] else None,
+                  construction=constr if parts["rim"] else None)
+        if service and parts["rim"]:
+            sw.update(load_index=int(service[:-1]), speed_rating=service[-1])
     if F["brand"]["value"]:
         sw["brand"] = F["brand"]["value"].title()
-    if F["model"]["value"]:
-        sw["model"] = F["model"]["value"]
     if F["dot"]["value"]:
         n = next(n for n, r in reads.items() if r["values"].get("dot") == F["dot"]["value"])
-        dot = parse_dot(" ".join([reads[n]["full_text"]] + [r.get("text") or "" for r in reads[n]["sidewall"].get("regions") or []]))
+        dot = parse_dot(" ".join(reads[n]["texts"]))
         if dot:
             sw["dot"] = {"raw": dot.raw, "plant_code": dot.plant_code, "date_code": dot.date_code,
                          "week": dot.week, "year": dot.year, "age_years": dot.age_years}
-    confirmed = sum(F[f]["done"] for f in SCAN_REQUIRED)
-    sw["confidence"] = round(confirmed / len(SCAN_REQUIRED), 2)
-    reasons = [f"{f} not confirmed in {MIN_VOTES} frames" for f in SCAN_REQUIRED if not F[f]["done"]]
+    wanted = SCAN_REQUIRED + SCAN_WANTED
+    sw["confidence"] = round(sum(F[f]["done"] for f in wanted) / len(wanted), 2)
+    reasons = [f"{f} not confirmed in {MIN_VOTES} frames" for f in wanted if not F[f]["done"]]
     reasons.append("tread depth not measured")
     return {"tire_id": tire, "sidewall": sw, "tread_depth": {"method": "not_measured"},
             "requires_review": bool(reasons), "review_reasons": reasons,
@@ -425,15 +534,147 @@ def scan_finish(session: str = Form(...), tire: str = Form(...)) -> dict:
     return {**out, "saved": True, "copied_to": propagate_sidewall(d.parent, tire, out)}
 
 
-@router.post("/scan/video")
-async def scan_video(session: str = Form(...), tire: str = Form(...), video: UploadFile = File(...)):
-    """The clip recorded during the scan (kept as evaluation data, not analysed again)."""
+# --- Deferred scan: record, press save, analyse the whole clip on the server -----------
+# Reading while filming was too slow and only saw a few frames. Now the operator films
+# around the tire (the page still shows the ring), saves, and the server picks the
+# sharpest frame of every 1/SCAN_SAMPLES_PER_S s of the clip and reads them all with the
+# same voting as above. The page polls the job to show progress and the result.
+SCAN_SAMPLES_PER_S = 3
+SCAN_MAX_FRAMES = 90
+SCAN_EXTRA_FRAMES = 10   # after the size is confirmed, frames still read for brand/DOT
+SCAN_NEIGHBOUR_STEP = 3  # frames apart of the extra reads after a frame that saw the size
+_SCAN_IMAGE_RE = re.compile(r"^scan_[0-9_]+\.jpg$")
+_scan_job_lock = threading.Lock()
+
+
+def pick_frames(video_path: Path, per_s: int = SCAN_SAMPLES_PER_S, max_frames: int = SCAN_MAX_FRAMES) -> list[int]:
+    """Indices of the sharpest frame (variance of the Laplacian) of each 1/per_s s window."""
+    cap = cv2.VideoCapture(str(video_path))
+    fps = cap.get(cv2.CAP_PROP_FPS) or 30
+    win = max(1, int(round(fps / per_s)))
+    picks, best, i = [], None, 0
+    while True:
+        ok, f = cap.read()
+        if not ok:
+            break
+        sharp = cv2.Laplacian(cv2.cvtColor(_fit(f, 640), cv2.COLOR_BGR2GRAY), cv2.CV_64F).var()
+        if best is None or sharp > best[0]:
+            best = (sharp, i)
+        i += 1
+        if i % win == 0:
+            picks.append(best)
+            best = None
+    if best is not None:
+        picks.append(best)
+    cap.release()
+    if len(picks) > max_frames:  # too long a clip: keep the sharpest, in time order
+        picks = sorted(sorted(picks, key=lambda p: -p[0])[:max_frames], key=lambda p: p[1])
+    return [i for _, i in picks]
+
+
+def run_scan_job(video_path: Path, d: Path, tire: str) -> None:
+    """Background job: pick frames, read them, vote, save analysis.json, copy to the other tires."""
+    from app.api.tires import get_pipeline
+
+    job_path = d / "scan_job.json"
+    job = _read_json(job_path) or {}
+    try:
+        with _scan_job_lock:  # one clip at a time
+            job.update(status="selecting")
+            _write_json(job_path, job)
+            wanted = pick_frames(video_path)
+            job.update(status="reading", total=len(wanted), done=0)
+            _write_json(job_path, job)
+            reader = get_pipeline().reader
+            state = _new_scan()
+            todo, cap, i, size_at = set(wanted), cv2.VideoCapture(str(video_path)), 0, None
+            n_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+            while todo:
+                ok, f = cap.read()
+                if not ok:
+                    break
+                if i in todo:
+                    todo.discard(i)
+                    with _ocr_lock:
+                        t = time.time()
+                        texts = ocr_texts(reader, f, state["frames"])
+                        ms = int((time.time() - t) * 1000)
+                    values = frame_values(texts)
+                    state["frames"] += 1
+                    state["ms_total"] += ms
+                    # the size is on screen only briefly: read the next frames too for more votes
+                    if size_at is None and any(p in values for p in SIZE_PARTS):
+                        extra = {j for j in range(i + SCAN_NEIGHBOUR_STEP, i + SCAN_NEIGHBOUR_STEP * 5, SCAN_NEIGHBOUR_STEP)
+                                 if j < n_frames} - todo
+                        todo |= extra
+                        job["total"] = job.get("total", 0) + len(extra)
+                    if values:
+                        name = f"scan_{video_path.stem.split('_')[1]}_{i:05d}.jpg"
+                        cv2.imwrite(str(d / name), _fit(f, 1600), [cv2.IMWRITE_JPEG_QUALITY, 88])
+                        state["reads"][name] = {"texts": texts, "values": values, "frame_index": i}
+                        for k, v in values.items():
+                            state["votes"].setdefault(k, {})
+                            state["votes"][k][v] = state["votes"][k].get(v, 0) + 1
+                    st = scan_status(state)
+                    job.update(done=state["frames"], fields=st["fields"])
+                    _write_json(job_path, job)
+                    if st["size_done"] and size_at is None:
+                        size_at = state["frames"]
+                    # done, or size confirmed and EXTRA_FRAMES more read for brand/DOT: stop early
+                    if st["complete"] or (size_at is not None and state["frames"] - size_at >= SCAN_EXTRA_FRAMES):
+                        break
+                i += 1
+            cap.release()
+            _write_json(d / "scan.json", state)
+            out = build_scan_analysis(tire, state)
+            copied = []
+            if out["sidewall"]:
+                _write_json(d / "analysis.json", out)
+                copied = propagate_sidewall(d.parent, tire, out)
+            job.update(status="done", result={**out, "saved": bool(out["sidewall"]), "copied_to": copied})
+    except Exception as e:  # noqa: BLE001 - report any failure to the page
+        job.update(status="error", error=f"{type(e).__name__}: {e}"[:500])
+    _write_json(job_path, job)
+
+
+@router.post("/scan/upload")
+async def scan_upload(session: str = Form(...), tire: str = Form(...), video: UploadFile = File(...)) -> dict:
+    """The clip the operator saved: stored and analysed in the background."""
     d = _tire_dir(session, tire)
-    ext = Path(video.filename or "v.webm").suffix.lower()
-    dest = d / f"scan_{int(time.time())}{ext if ext in ('.mp4', '.webm', '.mov') else '.webm'}"
+    ext = Path(video.filename or "v.mp4").suffix.lower()
+    dest = d / f"scan_{int(time.time() * 1000)}{ext if ext in ('.mp4', '.webm', '.mov') else '.mp4'}"
     with open(dest, "wb") as f:
         shutil.copyfileobj(video.file, f)
-    return {"file": dest.name, "size_mb": round(dest.stat().st_size / 1e6, 2)}
+    cap = cv2.VideoCapture(str(dest))
+    readable = cap.isOpened() and int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0) > 0
+    cap.release()
+    job = {"video": dest.name, "size_mb": round(dest.stat().st_size / 1e6, 1),
+           "created": datetime.now().isoformat(), "status": "queued" if readable else "error"}
+    if not readable:
+        job["error"] = "video not readable"
+    _write_json(d / "scan_job.json", job)
+    if readable:
+        threading.Thread(target=run_scan_job, args=(dest, d, tire), daemon=True).start()
+    return job
+
+
+@router.get("/scan/job/{session}/{tire}")
+def scan_job(session: str, tire: str) -> dict:
+    job = _read_json(_tire_dir(session, tire) / "scan_job.json")
+    if job is None:
+        raise HTTPException(404, "no scan uploaded for this tire")
+    return job
+
+
+@router.get("/scan/image/{session}/{tire}/{name}")
+def scan_image(session: str, tire: str, name: str):
+    """A frame the analysis kept (shown with the result)."""
+    if not _SCAN_IMAGE_RE.fullmatch(name):
+        raise HTTPException(422, "invalid image name")
+    f = _tire_dir(session, tire) / name
+    if not f.exists():
+        raise HTTPException(404, "not found")
+    return FileResponse(f, media_type="image/jpeg")
 
 
 @router.post("/coin")
@@ -523,7 +764,9 @@ def video_status(session: str, video_id: str) -> dict:
     if meta is None:
         raise HTTPException(404, "video not found")
     ficha = _read_json(d / f"{video_id}_ai" / "ficha.json")
-    return {**meta, "id": video_id, "ficha": ficha}
+    ficha_ia = _read_json(d / f"{video_id}_ai" / "ficha_ia.json")
+    return {**meta, "id": video_id, "ficha": ficha,
+            "ficha_ia": ficha_ia if (ficha or {}).get("modo") == "referencia" else None}
 
 
 @router.get("/files/{session}/{video_id}/{sub}/{name}")

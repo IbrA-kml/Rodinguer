@@ -1,0 +1,4062 @@
+{
+ "regla": "zona aceptada (con lado) + solape de t_video±2s con el tramo del daño; 1 a 1 cardinalidad máxima",
+ "tiempos_deteccion_s": {
+  "i512_v0.5": {
+   "angel": 3.6,
+   "bea": 4.3,
+   "elisenda": 10.7,
+   "jordi": 10.3,
+   "sergi": 5.1
+  },
+  "i512_v0.25": {
+   "angel": 7.2,
+   "bea": 8.1,
+   "elisenda": 22.6,
+   "jordi": 24.0,
+   "sergi": 9.9
+  },
+  "i768_v0.5": {
+   "angel": 5.1,
+   "bea": 4.9,
+   "elisenda": 13.0,
+   "jordi": 14.1,
+   "sergi": 6.6
+  },
+  "i768_v0.25": {
+   "angel": 11.1,
+   "bea": 11.5,
+   "elisenda": 27.1,
+   "jordi": 30.6,
+   "sergi": 15.1
+  },
+  "i1024_v0.5": {
+   "angel": 10.0,
+   "bea": 8.8,
+   "elisenda": 20.7,
+   "jordi": 25.2,
+   "sergi": 11.1
+  },
+  "i1024_v0.25": {
+   "angel": 18.0,
+   "bea": 14.0,
+   "elisenda": 42.3,
+   "jordi": 46.2,
+   "sergi": 18.0
+  }
+ },
+ "baseline": {
+  "ajustes": "demo: conf=0.15 imgsz=512 ventana=0.5 umbral=0.15 + filter_panel_gaps",
+  "todos": {
+   "videos": {
+    "angel": {
+     "zona": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 2
+     },
+     "perdidos": [
+      "Paragolpes del. esquina izq",
+      "Zona tras. dcha junto al piloto"
+     ],
+     "tipo": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 2
+     }
+    },
+    "bea": {
+     "zona": {
+      "tp": 2,
+      "fp": 5,
+      "fn": 1
+     },
+     "perdidos": [
+      "Paragolpes del. esquina dcha"
+     ],
+     "tipo": {
+      "tp": 0,
+      "fp": 7,
+      "fn": 3
+     }
+    },
+    "elisenda": {
+     "zona": {
+      "tp": 1,
+      "fp": 14,
+      "fn": 4
+     },
+     "perdidos": [
+      "Paragolpes tras. borde inferior dcho",
+      "Aleta tras. dcha",
+      "Portón, izq del logo",
+      "Llanta del. dcha"
+     ],
+     "tipo": {
+      "tp": 1,
+      "fp": 14,
+      "fn": 4
+     }
+    },
+    "jordi": {
+     "zona": {
+      "tp": 3,
+      "fp": 3,
+      "fn": 7
+     },
+     "perdidos": [
+      "Techo",
+      "Rueda del. izq (falta tapacubos)",
+      "Puerta tras. dcha",
+      "Retrovisores",
+      "Borde del techo izq",
+      "Capó",
+      "Aleta tras. dcha, boca combustible"
+     ],
+     "tipo": {
+      "tp": 3,
+      "fp": 3,
+      "fn": 7
+     }
+    },
+    "sergi": {
+     "zona": {
+      "tp": 2,
+      "fp": 5,
+      "fn": 5
+     },
+     "perdidos": [
+      "Puerta del. izq",
+      "Puerta del. dcha",
+      "Bajo puerta tras. dcha",
+      "Paragolpes tras. esquina dcha",
+      "Paragolpes tras. lateral izq"
+     ],
+     "tipo": {
+      "tp": 0,
+      "fp": 7,
+      "fn": 7
+     }
+    }
+   },
+   "zona": {
+    "tp": 8,
+    "fp": 30,
+    "fn": 19,
+    "precision": 0.211,
+    "recall": 0.296,
+    "f1": 0.246
+   },
+   "tipo": {
+    "tp": 4,
+    "fp": 34,
+    "fn": 23,
+    "precision": 0.105,
+    "recall": 0.148,
+    "f1": 0.123
+   },
+   "clases": {
+    "gt": {
+     "rayada": [
+      1,
+      8
+     ],
+     "picotazo": [
+      3,
+      6
+     ],
+     "abolladura": [
+      3,
+      5
+     ],
+     "grieta": [
+      0,
+      1
+     ],
+     "llanta_rascada": [
+      0,
+      1
+     ],
+     "pintura_deteriorada": [
+      0,
+      3
+     ],
+     "pieza_faltante": [
+      0,
+      2
+     ],
+     "optica_deteriorada": [
+      1,
+      1
+     ]
+    },
+    "pred": {
+     "rayada": [
+      1,
+      10
+     ],
+     "abolladura": [
+      3,
+      18
+     ],
+     "grieta": [
+      3,
+      6
+     ],
+     "cristal_roto": [
+      0,
+      3
+     ],
+     "optica_deteriorada": [
+      1,
+      1
+     ]
+    }
+   },
+   "recall_abolladura": "3/5",
+   "fp_por_video": 6.0
+  },
+  "limpios": {
+   "videos": {
+    "bea": {
+     "zona": {
+      "tp": 2,
+      "fp": 5,
+      "fn": 1
+     },
+     "perdidos": [
+      "Paragolpes del. esquina dcha"
+     ],
+     "tipo": {
+      "tp": 0,
+      "fp": 7,
+      "fn": 3
+     }
+    },
+    "elisenda": {
+     "zona": {
+      "tp": 1,
+      "fp": 14,
+      "fn": 4
+     },
+     "perdidos": [
+      "Paragolpes tras. borde inferior dcho",
+      "Aleta tras. dcha",
+      "Portón, izq del logo",
+      "Llanta del. dcha"
+     ],
+     "tipo": {
+      "tp": 1,
+      "fp": 14,
+      "fn": 4
+     }
+    }
+   },
+   "zona": {
+    "tp": 3,
+    "fp": 19,
+    "fn": 5,
+    "precision": 0.136,
+    "recall": 0.375,
+    "f1": 0.2
+   },
+   "tipo": {
+    "tp": 1,
+    "fp": 21,
+    "fn": 7,
+    "precision": 0.045,
+    "recall": 0.125,
+    "f1": 0.067
+   },
+   "clases": {
+    "gt": {
+     "picotazo": [
+      1,
+      1
+     ],
+     "rayada": [
+      0,
+      2
+     ],
+     "abolladura": [
+      2,
+      3
+     ],
+     "grieta": [
+      0,
+      1
+     ],
+     "llanta_rascada": [
+      0,
+      1
+     ]
+    },
+    "pred": {
+     "abolladura": [
+      1,
+      11
+     ],
+     "grieta": [
+      2,
+      3
+     ],
+     "rayada": [
+      0,
+      6
+     ],
+     "cristal_roto": [
+      0,
+      2
+     ]
+    }
+   },
+   "recall_abolladura": "2/3",
+   "fp_por_video": 9.5
+  },
+  "mostrados_>=0.5": {
+   "videos": {
+    "angel": {
+     "zona": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2
+     },
+     "perdidos": [
+      "Paragolpes del. esquina izq",
+      "Zona tras. dcha junto al piloto"
+     ],
+     "tipo": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2
+     }
+    },
+    "bea": {
+     "zona": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 3
+     },
+     "perdidos": [
+      "Puerta del. izq junto a la aleta",
+      "Paragolpes del. esquina dcha",
+      "Puerta tras. izq zona baja"
+     ],
+     "tipo": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 3
+     }
+    },
+    "elisenda": {
+     "zona": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 5
+     },
+     "perdidos": [
+      "Paragolpes tras. esquina dcha",
+      "Paragolpes tras. borde inferior dcho",
+      "Aleta tras. dcha",
+      "Portón, izq del logo",
+      "Llanta del. dcha"
+     ],
+     "tipo": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 5
+     }
+    },
+    "jordi": {
+     "zona": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 9
+     },
+     "perdidos": [
+      "Techo",
+      "Rueda del. izq (falta tapacubos)",
+      "Aleta del. izq",
+      "Puerta tras. dcha",
+      "Retrovisores",
+      "Borde del techo izq",
+      "Capó zona central dcha",
+      "Capó",
+      "Aleta tras. dcha, boca combustible"
+     ],
+     "tipo": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 9
+     }
+    },
+    "sergi": {
+     "zona": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 7
+     },
+     "perdidos": [
+      "Puerta del. izq",
+      "Paragolpes del. esquina izq",
+      "Paragolpes del. frontal",
+      "Puerta del. dcha",
+      "Bajo puerta tras. dcha",
+      "Paragolpes tras. esquina dcha",
+      "Paragolpes tras. lateral izq"
+     ],
+     "tipo": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 7
+     }
+    }
+   },
+   "zona": {
+    "tp": 1,
+    "fp": 6,
+    "fn": 26,
+    "precision": 0.143,
+    "recall": 0.037,
+    "f1": 0.059
+   },
+   "tipo": {
+    "tp": 1,
+    "fp": 6,
+    "fn": 26,
+    "precision": 0.143,
+    "recall": 0.037,
+    "f1": 0.059
+   },
+   "clases": {
+    "gt": {
+     "rayada": [
+      0,
+      8
+     ],
+     "picotazo": [
+      0,
+      6
+     ],
+     "abolladura": [
+      0,
+      5
+     ],
+     "grieta": [
+      0,
+      1
+     ],
+     "llanta_rascada": [
+      0,
+      1
+     ],
+     "pintura_deteriorada": [
+      0,
+      3
+     ],
+     "pieza_faltante": [
+      0,
+      2
+     ],
+     "optica_deteriorada": [
+      1,
+      1
+     ]
+    },
+    "pred": {
+     "abolladura": [
+      0,
+      3
+     ],
+     "cristal_roto": [
+      0,
+      3
+     ],
+     "optica_deteriorada": [
+      1,
+      1
+     ]
+    }
+   },
+   "recall_abolladura": "0/5",
+   "fp_por_video": 1.2
+  }
+ },
+ "lovo_familias": {
+  "solo inferencia (imgsz x ventana, 6)": {
+   "n": 6,
+   "tp": 13,
+   "fp": 30,
+   "fn": 14,
+   "p": 0.302,
+   "r": 0.481,
+   "f1": 0.371,
+   "por_video": {
+    "angel": {
+     "fuera": {
+      "tp": 1,
+      "fp": 4,
+      "fn": 1,
+      "p": 0.2,
+      "r": 0.5,
+      "f1": 0.286,
+      "f1_tipo": 0.286,
+      "abolladura": "0/0",
+      "fp_video": 4.0
+     },
+     "ajustes": {
+      "imgsz": 768,
+      "ventana": 0.25,
+      "conf": 0.15,
+      "umbral_final": 0.15,
+      "min_frames": 1,
+      "min_frames_salvo": 1.0,
+      "umbral_clase": {
+       "optica_deteriorada": 0.7,
+       "cristal_roto": 0.7
+      },
+      "juntas_nombre": "demo",
+      "max_brillo": 1.0,
+      "zona_coherente": false
+     }
+    },
+    "bea": {
+     "fuera": {
+      "tp": 1,
+      "fp": 2,
+      "fn": 2,
+      "p": 0.333,
+      "r": 0.333,
+      "f1": 0.333,
+      "f1_tipo": 0.333,
+      "abolladura": "1/1",
+      "fp_video": 2.0
+     },
+     "ajustes": {
+      "imgsz": 768,
+      "ventana": 0.25,
+      "conf": 0.15,
+      "umbral_final": 0.15,
+      "min_frames": 1,
+      "min_frames_salvo": 1.0,
+      "umbral_clase": {
+       "optica_deteriorada": 0.7,
+       "cristal_roto": 0.7
+      },
+      "juntas_nombre": "demo",
+      "max_brillo": 1.0,
+      "zona_coherente": false
+     }
+    },
+    "elisenda": {
+     "fuera": {
+      "tp": 3,
+      "fp": 13,
+      "fn": 2,
+      "p": 0.188,
+      "r": 0.6,
+      "f1": 0.286,
+      "f1_tipo": 0.095,
+      "abolladura": "2/2",
+      "fp_video": 13.0
+     },
+     "ajustes": {
+      "imgsz": 768,
+      "ventana": 0.25,
+      "conf": 0.15,
+      "umbral_final": 0.15,
+      "min_frames": 1,
+      "min_frames_salvo": 1.0,
+      "umbral_clase": {
+       "optica_deteriorada": 0.7,
+       "cristal_roto": 0.7
+      },
+      "juntas_nombre": "demo",
+      "max_brillo": 1.0,
+      "zona_coherente": false
+     }
+    },
+    "jordi": {
+     "fuera": {
+      "tp": 5,
+      "fp": 8,
+      "fn": 5,
+      "p": 0.385,
+      "r": 0.5,
+      "f1": 0.435,
+      "f1_tipo": 0.261,
+      "abolladura": "1/1",
+      "fp_video": 8.0
+     },
+     "ajustes": {
+      "imgsz": 768,
+      "ventana": 0.25,
+      "conf": 0.15,
+      "umbral_final": 0.15,
+      "min_frames": 1,
+      "min_frames_salvo": 1.0,
+      "umbral_clase": {
+       "optica_deteriorada": 0.7,
+       "cristal_roto": 0.7
+      },
+      "juntas_nombre": "demo",
+      "max_brillo": 1.0,
+      "zona_coherente": false
+     }
+    },
+    "sergi": {
+     "fuera": {
+      "tp": 3,
+      "fp": 3,
+      "fn": 4,
+      "p": 0.5,
+      "r": 0.429,
+      "f1": 0.462,
+      "f1_tipo": 0.308,
+      "abolladura": "0/1",
+      "fp_video": 3.0
+     },
+     "ajustes": {
+      "imgsz": 768,
+      "ventana": 0.25,
+      "conf": 0.15,
+      "umbral_final": 0.15,
+      "min_frames": 1,
+      "min_frames_salvo": 1.0,
+      "umbral_clase": {
+       "optica_deteriorada": 0.7,
+       "cristal_roto": 0.7
+      },
+      "juntas_nombre": "demo",
+      "max_brillo": 1.0,
+      "zona_coherente": false
+     }
+    }
+   }
+  },
+  "inferencia + coherencia + óptica 0.9 + conf (72)": {
+   "n": 72,
+   "tp": 13,
+   "fp": 33,
+   "fn": 14,
+   "p": 0.283,
+   "r": 0.481,
+   "f1": 0.356,
+   "por_video": {
+    "angel": {
+     "fuera": {
+      "tp": 1,
+      "fp": 4,
+      "fn": 1,
+      "p": 0.2,
+      "r": 0.5,
+      "f1": 0.286,
+      "f1_tipo": 0.286,
+      "abolladura": "0/0",
+      "fp_video": 4.0
+     },
+     "ajustes": {
+      "imgsz": 512,
+      "ventana": 0.25,
+      "conf": 0.1,
+      "umbral_final": 0.15,
+      "min_frames": 1,
+      "min_frames_salvo": 1.0,
+      "umbral_clase": {
+       "optica_deteriorada": 0.9,
+       "cristal_roto": 0.9
+      },
+      "juntas_nombre": "demo",
+      "max_brillo": 1.0,
+      "zona_coherente": true
+     }
+    },
+    "bea": {
+     "fuera": {
+      "tp": 2,
+      "fp": 6,
+      "fn": 1,
+      "p": 0.25,
+      "r": 0.667,
+      "f1": 0.364,
+      "f1_tipo": 0.0,
+      "abolladura": "1/1",
+      "fp_video": 6.0
+     },
+     "ajustes": {
+      "imgsz": 512,
+      "ventana": 0.25,
+      "conf": 0.1,
+      "umbral_final": 0.15,
+      "min_frames": 1,
+      "min_frames_salvo": 1.0,
+      "umbral_clase": {
+       "optica_deteriorada": 0.9,
+       "cristal_roto": 0.9
+      },
+      "juntas_nombre": "demo",
+      "max_brillo": 1.0,
+      "zona_coherente": true
+     }
+    },
+    "elisenda": {
+     "fuera": {
+      "tp": 3,
+      "fp": 15,
+      "fn": 2,
+      "p": 0.167,
+      "r": 0.6,
+      "f1": 0.261,
+      "f1_tipo": 0.087,
+      "abolladura": "2/2",
+      "fp_video": 15.0
+     },
+     "ajustes": {
+      "imgsz": 512,
+      "ventana": 0.25,
+      "conf": 0.1,
+      "umbral_final": 0.15,
+      "min_frames": 1,
+      "min_frames_salvo": 1.0,
+      "umbral_clase": {
+       "optica_deteriorada": 0.7,
+       "cristal_roto": 0.7
+      },
+      "juntas_nombre": "demo",
+      "max_brillo": 1.0,
+      "zona_coherente": false
+     }
+    },
+    "jordi": {
+     "fuera": {
+      "tp": 4,
+      "fp": 5,
+      "fn": 6,
+      "p": 0.444,
+      "r": 0.4,
+      "f1": 0.421,
+      "f1_tipo": 0.316,
+      "abolladura": "1/1",
+      "fp_video": 5.0
+     },
+     "ajustes": {
+      "imgsz": 512,
+      "ventana": 0.25,
+      "conf": 0.1,
+      "umbral_final": 0.15,
+      "min_frames": 1,
+      "min_frames_salvo": 1.0,
+      "umbral_clase": {
+       "optica_deteriorada": 0.9,
+       "cristal_roto": 0.9
+      },
+      "juntas_nombre": "demo",
+      "max_brillo": 1.0,
+      "zona_coherente": true
+     }
+    },
+    "sergi": {
+     "fuera": {
+      "tp": 3,
+      "fp": 3,
+      "fn": 4,
+      "p": 0.5,
+      "r": 0.429,
+      "f1": 0.462,
+      "f1_tipo": 0.308,
+      "abolladura": "0/1",
+      "fp_video": 3.0
+     },
+     "ajustes": {
+      "imgsz": 768,
+      "ventana": 0.25,
+      "conf": 0.15,
+      "umbral_final": 0.15,
+      "min_frames": 1,
+      "min_frames_salvo": 1.0,
+      "umbral_clase": {
+       "optica_deteriorada": 0.7,
+       "cristal_roto": 0.7
+      },
+      "juntas_nombre": "demo",
+      "max_brillo": 1.0,
+      "zona_coherente": false
+     }
+    }
+   }
+  },
+  "rejilla completa": {
+   "n": 116640,
+   "tp": 9,
+   "fp": 27,
+   "fn": 18,
+   "p": 0.25,
+   "r": 0.333,
+   "f1": 0.286,
+   "por_video": {
+    "angel": {
+     "fuera": {
+      "tp": 1,
+      "fp": 4,
+      "fn": 1,
+      "p": 0.2,
+      "r": 0.5,
+      "f1": 0.286,
+      "f1_tipo": 0.286,
+      "abolladura": "0/0",
+      "fp_video": 4.0
+     },
+     "ajustes": {
+      "imgsz": 512,
+      "ventana": 0.25,
+      "conf": 0.1,
+      "umbral_final": 0.15,
+      "min_frames": 1,
+      "min_frames_salvo": 1.0,
+      "umbral_clase": {
+       "optica_deteriorada": 0.9,
+       "cristal_roto": 0.9
+      },
+      "juntas_nombre": "demo",
+      "max_brillo": 1.0,
+      "zona_coherente": true
+     }
+    },
+    "bea": {
+     "fuera": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 3,
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0,
+      "f1_tipo": 0.0,
+      "abolladura": "0/1",
+      "fp_video": 1.0
+     },
+     "ajustes": {
+      "imgsz": 768,
+      "ventana": 0.25,
+      "conf": 0.15,
+      "umbral_final": 0.2,
+      "min_frames": 1,
+      "min_frames_salvo": 1.0,
+      "umbral_clase": {
+       "optica_deteriorada": 0.7,
+       "cristal_roto": 0.7
+      },
+      "juntas_nombre": "demo",
+      "max_brillo": 0.3,
+      "zona_coherente": false
+     }
+    },
+    "elisenda": {
+     "fuera": {
+      "tp": 3,
+      "fp": 15,
+      "fn": 2,
+      "p": 0.167,
+      "r": 0.6,
+      "f1": 0.261,
+      "f1_tipo": 0.087,
+      "abolladura": "2/2",
+      "fp_video": 15.0
+     },
+     "ajustes": {
+      "imgsz": 512,
+      "ventana": 0.25,
+      "conf": 0.1,
+      "umbral_final": 0.15,
+      "min_frames": 1,
+      "min_frames_salvo": 1.0,
+      "umbral_clase": {
+       "optica_deteriorada": 0.7,
+       "cristal_roto": 0.7
+      },
+      "juntas_nombre": "demo",
+      "max_brillo": 1.0,
+      "zona_coherente": false
+     }
+    },
+    "jordi": {
+     "fuera": {
+      "tp": 4,
+      "fp": 5,
+      "fn": 6,
+      "p": 0.444,
+      "r": 0.4,
+      "f1": 0.421,
+      "f1_tipo": 0.316,
+      "abolladura": "1/1",
+      "fp_video": 5.0
+     },
+     "ajustes": {
+      "imgsz": 512,
+      "ventana": 0.25,
+      "conf": 0.1,
+      "umbral_final": 0.15,
+      "min_frames": 1,
+      "min_frames_salvo": 1.0,
+      "umbral_clase": {
+       "optica_deteriorada": 0.9,
+       "cristal_roto": 0.9
+      },
+      "juntas_nombre": "demo",
+      "max_brillo": 1.0,
+      "zona_coherente": true
+     }
+    },
+    "sergi": {
+     "fuera": {
+      "tp": 1,
+      "fp": 2,
+      "fn": 6,
+      "p": 0.333,
+      "r": 0.143,
+      "f1": 0.2,
+      "f1_tipo": 0.2,
+      "abolladura": "0/1",
+      "fp_video": 2.0
+     },
+     "ajustes": {
+      "imgsz": 768,
+      "ventana": 0.25,
+      "conf": 0.05,
+      "umbral_final": 0.3,
+      "min_frames": 1,
+      "min_frames_salvo": 1.0,
+      "umbral_clase": {
+       "optica_deteriorada": 0.7,
+       "cristal_roto": 0.7
+      },
+      "juntas_nombre": "ninguna",
+      "max_brillo": 0.15,
+      "zona_coherente": false
+     }
+    }
+   }
+  }
+ },
+ "ranking_ajustado_sobre_5": [
+  {
+   "imgsz": 512,
+   "ventana": 0.25,
+   "conf": 0.1,
+   "umbral_final": 0.15,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.9,
+    "cristal_roto": 0.9
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 1.0,
+   "zona_coherente": true,
+   "todos": {
+    "tp": 14,
+    "fp": 33,
+    "fn": 13,
+    "p": 0.298,
+    "r": 0.519,
+    "f1": 0.378,
+    "f1_tipo": 0.162,
+    "abolladura": "5/5",
+    "fp_video": 6.6
+   },
+   "limpios": {
+    "tp": 5,
+    "fp": 19,
+    "fn": 3,
+    "p": 0.208,
+    "r": 0.625,
+    "f1": 0.312,
+    "f1_tipo": 0.062,
+    "abolladura": "3/3",
+    "fp_video": 9.5
+   }
+  },
+  {
+   "imgsz": 512,
+   "ventana": 0.25,
+   "conf": 0.1,
+   "umbral_final": 0.15,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.9,
+    "cristal_roto": 0.9
+   },
+   "juntas_nombre": "ninguna",
+   "max_brillo": 1.0,
+   "zona_coherente": true,
+   "todos": {
+    "tp": 14,
+    "fp": 33,
+    "fn": 13,
+    "p": 0.298,
+    "r": 0.519,
+    "f1": 0.378,
+    "f1_tipo": 0.162,
+    "abolladura": "5/5",
+    "fp_video": 6.6
+   },
+   "limpios": {
+    "tp": 5,
+    "fp": 19,
+    "fn": 3,
+    "p": 0.208,
+    "r": 0.625,
+    "f1": 0.312,
+    "f1_tipo": 0.062,
+    "abolladura": "3/3",
+    "fp_video": 9.5
+   }
+  },
+  {
+   "imgsz": 512,
+   "ventana": 0.25,
+   "conf": 0.1,
+   "umbral_final": 0.15,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.9,
+    "cristal_roto": 0.9
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 0.3,
+   "zona_coherente": true,
+   "todos": {
+    "tp": 14,
+    "fp": 33,
+    "fn": 13,
+    "p": 0.298,
+    "r": 0.519,
+    "f1": 0.378,
+    "f1_tipo": 0.162,
+    "abolladura": "5/5",
+    "fp_video": 6.6
+   },
+   "limpios": {
+    "tp": 5,
+    "fp": 19,
+    "fn": 3,
+    "p": 0.208,
+    "r": 0.625,
+    "f1": 0.312,
+    "f1_tipo": 0.062,
+    "abolladura": "3/3",
+    "fp_video": 9.5
+   }
+  },
+  {
+   "imgsz": 512,
+   "ventana": 0.25,
+   "conf": 0.1,
+   "umbral_final": 0.15,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.9,
+    "cristal_roto": 0.9
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 0.15,
+   "zona_coherente": true,
+   "todos": {
+    "tp": 14,
+    "fp": 33,
+    "fn": 13,
+    "p": 0.298,
+    "r": 0.519,
+    "f1": 0.378,
+    "f1_tipo": 0.162,
+    "abolladura": "5/5",
+    "fp_video": 6.6
+   },
+   "limpios": {
+    "tp": 5,
+    "fp": 19,
+    "fn": 3,
+    "p": 0.208,
+    "r": 0.625,
+    "f1": 0.312,
+    "f1_tipo": 0.062,
+    "abolladura": "3/3",
+    "fp_video": 9.5
+   }
+  },
+  {
+   "imgsz": 512,
+   "ventana": 0.25,
+   "conf": 0.1,
+   "umbral_final": 0.15,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.9,
+    "cristal_roto": 0.9
+   },
+   "juntas_nombre": "ninguna",
+   "max_brillo": 0.3,
+   "zona_coherente": true,
+   "todos": {
+    "tp": 14,
+    "fp": 33,
+    "fn": 13,
+    "p": 0.298,
+    "r": 0.519,
+    "f1": 0.378,
+    "f1_tipo": 0.162,
+    "abolladura": "5/5",
+    "fp_video": 6.6
+   },
+   "limpios": {
+    "tp": 5,
+    "fp": 19,
+    "fn": 3,
+    "p": 0.208,
+    "r": 0.625,
+    "f1": 0.312,
+    "f1_tipo": 0.062,
+    "abolladura": "3/3",
+    "fp_video": 9.5
+   }
+  },
+  {
+   "imgsz": 512,
+   "ventana": 0.25,
+   "conf": 0.1,
+   "umbral_final": 0.15,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.9,
+    "cristal_roto": 0.9
+   },
+   "juntas_nombre": "ninguna",
+   "max_brillo": 0.15,
+   "zona_coherente": true,
+   "todos": {
+    "tp": 14,
+    "fp": 33,
+    "fn": 13,
+    "p": 0.298,
+    "r": 0.519,
+    "f1": 0.378,
+    "f1_tipo": 0.162,
+    "abolladura": "5/5",
+    "fp_video": 6.6
+   },
+   "limpios": {
+    "tp": 5,
+    "fp": 19,
+    "fn": 3,
+    "p": 0.208,
+    "r": 0.625,
+    "f1": 0.312,
+    "f1_tipo": 0.062,
+    "abolladura": "3/3",
+    "fp_video": 9.5
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.7,
+    "cristal_roto": 0.7,
+    "abolladura": 0.1
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 1.0,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.25,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.9,
+    "cristal_roto": 0.9,
+    "abolladura": 0.1
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 1.0,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.281,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.7,
+    "cristal_roto": 0.7,
+    "abolladura": 0.1,
+    "grieta": 0.3
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 1.0,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.25,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.9,
+    "cristal_roto": 0.9,
+    "abolladura": 0.1,
+    "grieta": 0.3
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 1.0,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.281,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.7,
+    "cristal_roto": 0.7,
+    "abolladura": 0.1,
+    "grieta": 0.5
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 1.0,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.25,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.9,
+    "cristal_roto": 0.9,
+    "abolladura": 0.1,
+    "grieta": 0.5
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 1.0,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.281,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.7,
+    "cristal_roto": 0.7,
+    "abolladura": 0.1
+   },
+   "juntas_nombre": "ninguna",
+   "max_brillo": 1.0,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.25,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.7,
+    "cristal_roto": 0.7,
+    "abolladura": 0.1
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 1.0,
+   "zona_coherente": true,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.25,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.7,
+    "cristal_roto": 0.7,
+    "abolladura": 0.1
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 0.3,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.25,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.7,
+    "cristal_roto": 0.7,
+    "abolladura": 0.1
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 0.15,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.25,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.7,
+    "cristal_roto": 0.7,
+    "abolladura": 0.1
+   },
+   "juntas_nombre": "ampliada",
+   "max_brillo": 1.0,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.25,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.9,
+    "cristal_roto": 0.9,
+    "abolladura": 0.1
+   },
+   "juntas_nombre": "ninguna",
+   "max_brillo": 1.0,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.281,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.9,
+    "cristal_roto": 0.9,
+    "abolladura": 0.1
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 1.0,
+   "zona_coherente": true,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.281,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.9,
+    "cristal_roto": 0.9,
+    "abolladura": 0.1
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 0.3,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.281,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.9,
+    "cristal_roto": 0.9,
+    "abolladura": 0.1
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 0.15,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.281,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.9,
+    "cristal_roto": 0.9,
+    "abolladura": 0.1
+   },
+   "juntas_nombre": "ampliada",
+   "max_brillo": 1.0,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.281,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.7,
+    "cristal_roto": 0.7,
+    "abolladura": 0.1,
+    "grieta": 0.3
+   },
+   "juntas_nombre": "ninguna",
+   "max_brillo": 1.0,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.25,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.7,
+    "cristal_roto": 0.7,
+    "abolladura": 0.1,
+    "grieta": 0.3
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 1.0,
+   "zona_coherente": true,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.25,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.7,
+    "cristal_roto": 0.7,
+    "abolladura": 0.1,
+    "grieta": 0.3
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 0.3,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.25,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.7,
+    "cristal_roto": 0.7,
+    "abolladura": 0.1,
+    "grieta": 0.3
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 0.15,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.25,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.7,
+    "cristal_roto": 0.7,
+    "abolladura": 0.1,
+    "grieta": 0.3
+   },
+   "juntas_nombre": "ampliada",
+   "max_brillo": 1.0,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.25,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.9,
+    "cristal_roto": 0.9,
+    "abolladura": 0.1,
+    "grieta": 0.3
+   },
+   "juntas_nombre": "ninguna",
+   "max_brillo": 1.0,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.281,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.9,
+    "cristal_roto": 0.9,
+    "abolladura": 0.1,
+    "grieta": 0.3
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 1.0,
+   "zona_coherente": true,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.281,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.9,
+    "cristal_roto": 0.9,
+    "abolladura": 0.1,
+    "grieta": 0.3
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 0.3,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.281,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.9,
+    "cristal_roto": 0.9,
+    "abolladura": 0.1,
+    "grieta": 0.3
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 0.15,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.281,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.9,
+    "cristal_roto": 0.9,
+    "abolladura": 0.1,
+    "grieta": 0.3
+   },
+   "juntas_nombre": "ampliada",
+   "max_brillo": 1.0,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.281,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.7,
+    "cristal_roto": 0.7,
+    "abolladura": 0.1,
+    "grieta": 0.5
+   },
+   "juntas_nombre": "ninguna",
+   "max_brillo": 1.0,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.25,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.7,
+    "cristal_roto": 0.7,
+    "abolladura": 0.1,
+    "grieta": 0.5
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 1.0,
+   "zona_coherente": true,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.25,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.7,
+    "cristal_roto": 0.7,
+    "abolladura": 0.1,
+    "grieta": 0.5
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 0.3,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.25,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.7,
+    "cristal_roto": 0.7,
+    "abolladura": 0.1,
+    "grieta": 0.5
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 0.15,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.25,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.7,
+    "cristal_roto": 0.7,
+    "abolladura": 0.1,
+    "grieta": 0.5
+   },
+   "juntas_nombre": "ampliada",
+   "max_brillo": 1.0,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.25,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.9,
+    "cristal_roto": 0.9,
+    "abolladura": 0.1,
+    "grieta": 0.5
+   },
+   "juntas_nombre": "ninguna",
+   "max_brillo": 1.0,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.281,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.9,
+    "cristal_roto": 0.9,
+    "abolladura": 0.1,
+    "grieta": 0.5
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 1.0,
+   "zona_coherente": true,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.281,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  },
+  {
+   "imgsz": 768,
+   "ventana": 0.25,
+   "conf": 0.15,
+   "umbral_final": 0.2,
+   "min_frames": 1,
+   "min_frames_salvo": 1.0,
+   "umbral_clase": {
+    "optica_deteriorada": 0.9,
+    "cristal_roto": 0.9,
+    "abolladura": 0.1,
+    "grieta": 0.5
+   },
+   "juntas_nombre": "demo",
+   "max_brillo": 0.3,
+   "zona_coherente": false,
+   "todos": {
+    "tp": 12,
+    "fp": 25,
+    "fn": 15,
+    "p": 0.324,
+    "r": 0.444,
+    "f1": 0.375,
+    "f1_tipo": 0.281,
+    "abolladura": "4/5",
+    "fp_video": 5.0
+   },
+   "limpios": {
+    "tp": 4,
+    "fp": 14,
+    "fn": 4,
+    "p": 0.222,
+    "r": 0.5,
+    "f1": 0.308,
+    "f1_tipo": 0.154,
+    "abolladura": "3/3",
+    "fp_video": 7.0
+   }
+  }
+ ],
+ "palancas": {
+  "sobre la demo (512, 0.5 s)": {
+   "referencia": {
+    "imgsz": 512,
+    "ventana": 0.5,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 8,
+     "fp": 30,
+     "fn": 19,
+     "p": 0.211,
+     "r": 0.296,
+     "f1": 0.246,
+     "f1_tipo": 0.123,
+     "abolladura": "3/5",
+     "fp_video": 6.0
+    },
+    "limpios": {
+     "tp": 3,
+     "fp": 19,
+     "fn": 5,
+     "p": 0.136,
+     "r": 0.375,
+     "f1": 0.2,
+     "f1_tipo": 0.067,
+     "abolladura": "2/3",
+     "fp_video": 9.5
+    }
+   },
+   "umbral_final 0.25": {
+    "imgsz": 512,
+    "ventana": 0.5,
+    "conf": 0.15,
+    "umbral_final": 0.25,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 2,
+     "fp": 18,
+     "fn": 25,
+     "p": 0.1,
+     "r": 0.074,
+     "f1": 0.085,
+     "f1_tipo": 0.085,
+     "abolladura": "1/5",
+     "fp_video": 3.6
+    },
+    "limpios": {
+     "tp": 0,
+     "fp": 12,
+     "fn": 8,
+     "p": 0.0,
+     "r": 0.0,
+     "f1": 0.0,
+     "f1_tipo": 0.0,
+     "abolladura": "0/3",
+     "fp_video": 6.0
+    }
+   },
+   "umbral_final 0.3": {
+    "imgsz": 512,
+    "ventana": 0.5,
+    "conf": 0.15,
+    "umbral_final": 0.3,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 2,
+     "fp": 15,
+     "fn": 25,
+     "p": 0.118,
+     "r": 0.074,
+     "f1": 0.091,
+     "f1_tipo": 0.091,
+     "abolladura": "1/5",
+     "fp_video": 3.0
+    },
+    "limpios": {
+     "tp": 0,
+     "fp": 10,
+     "fn": 8,
+     "p": 0.0,
+     "r": 0.0,
+     "f1": 0.0,
+     "f1_tipo": 0.0,
+     "abolladura": "0/3",
+     "fp_video": 5.0
+    }
+   },
+   "umbral_final 0.4": {
+    "imgsz": 512,
+    "ventana": 0.5,
+    "conf": 0.15,
+    "umbral_final": 0.4,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 1,
+     "fp": 8,
+     "fn": 26,
+     "p": 0.111,
+     "r": 0.037,
+     "f1": 0.056,
+     "f1_tipo": 0.056,
+     "abolladura": "0/5",
+     "fp_video": 1.6
+    },
+    "limpios": {
+     "tp": 0,
+     "fp": 5,
+     "fn": 8,
+     "p": 0.0,
+     "r": 0.0,
+     "f1": 0.0,
+     "f1_tipo": 0.0,
+     "abolladura": "0/3",
+     "fp_video": 2.5
+    }
+   },
+   ">=2 fotogramas salvo conf>=0.4": {
+    "imgsz": 512,
+    "ventana": 0.5,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 2,
+    "min_frames_salvo": 0.4,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 3,
+     "fp": 12,
+     "fn": 24,
+     "p": 0.2,
+     "r": 0.111,
+     "f1": 0.143,
+     "f1_tipo": 0.095,
+     "abolladura": "1/5",
+     "fp_video": 2.4
+    },
+    "limpios": {
+     "tp": 0,
+     "fp": 7,
+     "fn": 8,
+     "p": 0.0,
+     "r": 0.0,
+     "f1": 0.0,
+     "f1_tipo": 0.0,
+     "abolladura": "0/3",
+     "fp_video": 3.5
+    }
+   },
+   ">=2 fotogramas salvo conf>=0.6": {
+    "imgsz": 512,
+    "ventana": 0.5,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 2,
+    "min_frames_salvo": 0.6,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 3,
+     "fp": 11,
+     "fn": 24,
+     "p": 0.214,
+     "r": 0.111,
+     "f1": 0.146,
+     "f1_tipo": 0.098,
+     "abolladura": "1/5",
+     "fp_video": 2.2
+    },
+    "limpios": {
+     "tp": 0,
+     "fp": 6,
+     "fn": 8,
+     "p": 0.0,
+     "r": 0.0,
+     "f1": 0.0,
+     "f1_tipo": 0.0,
+     "abolladura": "0/3",
+     "fp_video": 3.0
+    }
+   },
+   ">=3 fotogramas salvo conf>=0.6": {
+    "imgsz": 512,
+    "ventana": 0.5,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 3,
+    "min_frames_salvo": 0.6,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 2,
+     "fp": 6,
+     "fn": 25,
+     "p": 0.25,
+     "r": 0.074,
+     "f1": 0.114,
+     "f1_tipo": 0.114,
+     "abolladura": "1/5",
+     "fp_video": 1.2
+    },
+    "limpios": {
+     "tp": 0,
+     "fp": 4,
+     "fn": 8,
+     "p": 0.0,
+     "r": 0.0,
+     "f1": 0.0,
+     "f1_tipo": 0.0,
+     "abolladura": "0/3",
+     "fp_video": 2.0
+    }
+   },
+   "juntas ampliadas": {
+    "imgsz": 512,
+    "ventana": 0.5,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "ampliada",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 6,
+     "fp": 27,
+     "fn": 21,
+     "p": 0.182,
+     "r": 0.222,
+     "f1": 0.2,
+     "f1_tipo": 0.1,
+     "abolladura": "1/5",
+     "fp_video": 5.4
+    },
+    "limpios": {
+     "tp": 2,
+     "fp": 19,
+     "fn": 6,
+     "p": 0.095,
+     "r": 0.25,
+     "f1": 0.138,
+     "f1_tipo": 0.069,
+     "abolladura": "1/3",
+     "fp_video": 9.5
+    }
+   },
+   "sin filtro de juntas": {
+    "imgsz": 512,
+    "ventana": 0.5,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "ninguna",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 8,
+     "fp": 31,
+     "fn": 19,
+     "p": 0.205,
+     "r": 0.296,
+     "f1": 0.242,
+     "f1_tipo": 0.121,
+     "abolladura": "3/5",
+     "fp_video": 6.2
+    },
+    "limpios": {
+     "tp": 3,
+     "fp": 20,
+     "fn": 5,
+     "p": 0.13,
+     "r": 0.375,
+     "f1": 0.194,
+     "f1_tipo": 0.065,
+     "abolladura": "2/3",
+     "fp_video": 10.0
+    }
+   },
+   "reflejos: max_brillo 0.3": {
+    "imgsz": 512,
+    "ventana": 0.5,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 0.3,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 8,
+     "fp": 30,
+     "fn": 19,
+     "p": 0.211,
+     "r": 0.296,
+     "f1": 0.246,
+     "f1_tipo": 0.123,
+     "abolladura": "3/5",
+     "fp_video": 6.0
+    },
+    "limpios": {
+     "tp": 3,
+     "fp": 19,
+     "fn": 5,
+     "p": 0.136,
+     "r": 0.375,
+     "f1": 0.2,
+     "f1_tipo": 0.067,
+     "abolladura": "2/3",
+     "fp_video": 9.5
+    }
+   },
+   "reflejos: max_brillo 0.15": {
+    "imgsz": 512,
+    "ventana": 0.5,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 0.15,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 8,
+     "fp": 30,
+     "fn": 19,
+     "p": 0.211,
+     "r": 0.296,
+     "f1": 0.246,
+     "f1_tipo": 0.123,
+     "abolladura": "3/5",
+     "fp_video": 6.0
+    },
+    "limpios": {
+     "tp": 3,
+     "fp": 19,
+     "fn": 5,
+     "p": 0.136,
+     "r": 0.375,
+     "f1": 0.2,
+     "f1_tipo": 0.067,
+     "abolladura": "2/3",
+     "fp_video": 9.5
+    }
+   },
+   "abolladura umbral 0.1": {
+    "imgsz": 512,
+    "ventana": 0.5,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7,
+     "abolladura": 0.1
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 8,
+     "fp": 30,
+     "fn": 19,
+     "p": 0.211,
+     "r": 0.296,
+     "f1": 0.246,
+     "f1_tipo": 0.123,
+     "abolladura": "3/5",
+     "fp_video": 6.0
+    },
+    "limpios": {
+     "tp": 3,
+     "fp": 19,
+     "fn": 5,
+     "p": 0.136,
+     "r": 0.375,
+     "f1": 0.2,
+     "f1_tipo": 0.067,
+     "abolladura": "2/3",
+     "fp_video": 9.5
+    }
+   },
+   "grieta umbral 0.3": {
+    "imgsz": 512,
+    "ventana": 0.5,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7,
+     "grieta": 0.3
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 6,
+     "fp": 28,
+     "fn": 21,
+     "p": 0.176,
+     "r": 0.222,
+     "f1": 0.197,
+     "f1_tipo": 0.098,
+     "abolladura": "2/5",
+     "fp_video": 5.6
+    },
+    "limpios": {
+     "tp": 2,
+     "fp": 18,
+     "fn": 6,
+     "p": 0.1,
+     "r": 0.25,
+     "f1": 0.143,
+     "f1_tipo": 0.0,
+     "abolladura": "1/3",
+     "fp_video": 9.0
+    }
+   },
+   "óptica/cristal umbral 0.9": {
+    "imgsz": 512,
+    "ventana": 0.5,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.9,
+     "cristal_roto": 0.9
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 8,
+     "fp": 28,
+     "fn": 19,
+     "p": 0.222,
+     "r": 0.296,
+     "f1": 0.254,
+     "f1_tipo": 0.127,
+     "abolladura": "3/5",
+     "fp_video": 5.6
+    },
+    "limpios": {
+     "tp": 3,
+     "fp": 18,
+     "fn": 5,
+     "p": 0.143,
+     "r": 0.375,
+     "f1": 0.207,
+     "f1_tipo": 0.069,
+     "abolladura": "2/3",
+     "fp_video": 9.0
+    }
+   },
+   "conf por fotograma 0.1": {
+    "imgsz": 512,
+    "ventana": 0.5,
+    "conf": 0.1,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 9,
+     "fp": 31,
+     "fn": 18,
+     "p": 0.225,
+     "r": 0.333,
+     "f1": 0.269,
+     "f1_tipo": 0.119,
+     "abolladura": "3/5",
+     "fp_video": 6.2
+    },
+    "limpios": {
+     "tp": 3,
+     "fp": 20,
+     "fn": 5,
+     "p": 0.13,
+     "r": 0.375,
+     "f1": 0.194,
+     "f1_tipo": 0.065,
+     "abolladura": "2/3",
+     "fp_video": 10.0
+    }
+   },
+   "zona coherente con la vista": {
+    "imgsz": 512,
+    "ventana": 0.5,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": true,
+    "todos": {
+     "tp": 9,
+     "fp": 29,
+     "fn": 18,
+     "p": 0.237,
+     "r": 0.333,
+     "f1": 0.277,
+     "f1_tipo": 0.123,
+     "abolladura": "3/5",
+     "fp_video": 5.8
+    },
+    "limpios": {
+     "tp": 3,
+     "fp": 19,
+     "fn": 5,
+     "p": 0.136,
+     "r": 0.375,
+     "f1": 0.2,
+     "f1_tipo": 0.067,
+     "abolladura": "2/3",
+     "fp_video": 9.5
+    }
+   },
+   "imgsz 768": {
+    "imgsz": 768,
+    "ventana": 0.5,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 9,
+     "fp": 28,
+     "fn": 18,
+     "p": 0.243,
+     "r": 0.333,
+     "f1": 0.281,
+     "f1_tipo": 0.188,
+     "abolladura": "4/5",
+     "fp_video": 5.6
+    },
+    "limpios": {
+     "tp": 4,
+     "fp": 15,
+     "fn": 4,
+     "p": 0.211,
+     "r": 0.5,
+     "f1": 0.296,
+     "f1_tipo": 0.148,
+     "abolladura": "3/3",
+     "fp_video": 7.5
+    }
+   },
+   "imgsz 1024": {
+    "imgsz": 1024,
+    "ventana": 0.5,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 8,
+     "fp": 34,
+     "fn": 19,
+     "p": 0.19,
+     "r": 0.296,
+     "f1": 0.232,
+     "f1_tipo": 0.145,
+     "abolladura": "3/5",
+     "fp_video": 6.8
+    },
+    "limpios": {
+     "tp": 3,
+     "fp": 16,
+     "fn": 5,
+     "p": 0.158,
+     "r": 0.375,
+     "f1": 0.222,
+     "f1_tipo": 0.074,
+     "abolladura": "2/3",
+     "fp_video": 8.0
+    }
+   },
+   "ventana 0.25 s": {
+    "imgsz": 512,
+    "ventana": 0.25,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 13,
+     "fp": 34,
+     "fn": 14,
+     "p": 0.277,
+     "r": 0.481,
+     "f1": 0.351,
+     "f1_tipo": 0.135,
+     "abolladura": "5/5",
+     "fp_video": 6.8
+    },
+    "limpios": {
+     "tp": 5,
+     "fp": 21,
+     "fn": 3,
+     "p": 0.192,
+     "r": 0.625,
+     "f1": 0.294,
+     "f1_tipo": 0.059,
+     "abolladura": "3/3",
+     "fp_video": 10.5
+    }
+   },
+   "imgsz 768 + ventana 0.25 s": {
+    "imgsz": 768,
+    "ventana": 0.25,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 13,
+     "fp": 30,
+     "fn": 14,
+     "p": 0.302,
+     "r": 0.481,
+     "f1": 0.371,
+     "f1_tipo": 0.229,
+     "abolladura": "4/5",
+     "fp_video": 6.0
+    },
+    "limpios": {
+     "tp": 4,
+     "fp": 15,
+     "fn": 4,
+     "p": 0.211,
+     "r": 0.5,
+     "f1": 0.296,
+     "f1_tipo": 0.148,
+     "abolladura": "3/3",
+     "fp_video": 7.5
+    }
+   },
+   "imgsz 1024 + ventana 0.25 s": {
+    "imgsz": 1024,
+    "ventana": 0.25,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 10,
+     "fp": 41,
+     "fn": 17,
+     "p": 0.196,
+     "r": 0.37,
+     "f1": 0.256,
+     "f1_tipo": 0.154,
+     "abolladura": "3/5",
+     "fp_video": 8.2
+    },
+    "limpios": {
+     "tp": 3,
+     "fp": 16,
+     "fn": 5,
+     "p": 0.158,
+     "r": 0.375,
+     "f1": 0.222,
+     "f1_tipo": 0.074,
+     "abolladura": "2/3",
+     "fp_video": 8.0
+    }
+   }
+  },
+  "sobre 768 + 0.25 s": {
+   "referencia": {
+    "imgsz": 768,
+    "ventana": 0.25,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 13,
+     "fp": 30,
+     "fn": 14,
+     "p": 0.302,
+     "r": 0.481,
+     "f1": 0.371,
+     "f1_tipo": 0.229,
+     "abolladura": "4/5",
+     "fp_video": 6.0
+    },
+    "limpios": {
+     "tp": 4,
+     "fp": 15,
+     "fn": 4,
+     "p": 0.211,
+     "r": 0.5,
+     "f1": 0.296,
+     "f1_tipo": 0.148,
+     "abolladura": "3/3",
+     "fp_video": 7.5
+    }
+   },
+   "umbral_final 0.25": {
+    "imgsz": 768,
+    "ventana": 0.25,
+    "conf": 0.15,
+    "umbral_final": 0.25,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 9,
+     "fp": 21,
+     "fn": 18,
+     "p": 0.3,
+     "r": 0.333,
+     "f1": 0.316,
+     "f1_tipo": 0.175,
+     "abolladura": "3/5",
+     "fp_video": 4.2
+    },
+    "limpios": {
+     "tp": 3,
+     "fp": 12,
+     "fn": 5,
+     "p": 0.2,
+     "r": 0.375,
+     "f1": 0.261,
+     "f1_tipo": 0.087,
+     "abolladura": "2/3",
+     "fp_video": 6.0
+    }
+   },
+   "umbral_final 0.3": {
+    "imgsz": 768,
+    "ventana": 0.25,
+    "conf": 0.15,
+    "umbral_final": 0.3,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 7,
+     "fp": 18,
+     "fn": 20,
+     "p": 0.28,
+     "r": 0.259,
+     "f1": 0.269,
+     "f1_tipo": 0.154,
+     "abolladura": "3/5",
+     "fp_video": 3.6
+    },
+    "limpios": {
+     "tp": 3,
+     "fp": 10,
+     "fn": 5,
+     "p": 0.231,
+     "r": 0.375,
+     "f1": 0.286,
+     "f1_tipo": 0.095,
+     "abolladura": "2/3",
+     "fp_video": 5.0
+    }
+   },
+   "umbral_final 0.4": {
+    "imgsz": 768,
+    "ventana": 0.25,
+    "conf": 0.15,
+    "umbral_final": 0.4,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 7,
+     "fp": 12,
+     "fn": 20,
+     "p": 0.368,
+     "r": 0.259,
+     "f1": 0.304,
+     "f1_tipo": 0.174,
+     "abolladura": "3/5",
+     "fp_video": 2.4
+    },
+    "limpios": {
+     "tp": 3,
+     "fp": 9,
+     "fn": 5,
+     "p": 0.25,
+     "r": 0.375,
+     "f1": 0.3,
+     "f1_tipo": 0.1,
+     "abolladura": "2/3",
+     "fp_video": 4.5
+    }
+   },
+   ">=2 fotogramas salvo conf>=0.4": {
+    "imgsz": 768,
+    "ventana": 0.25,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 2,
+    "min_frames_salvo": 0.4,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 8,
+     "fp": 21,
+     "fn": 19,
+     "p": 0.276,
+     "r": 0.296,
+     "f1": 0.286,
+     "f1_tipo": 0.143,
+     "abolladura": "3/5",
+     "fp_video": 4.2
+    },
+    "limpios": {
+     "tp": 3,
+     "fp": 11,
+     "fn": 5,
+     "p": 0.214,
+     "r": 0.375,
+     "f1": 0.273,
+     "f1_tipo": 0.091,
+     "abolladura": "2/3",
+     "fp_video": 5.5
+    }
+   },
+   ">=2 fotogramas salvo conf>=0.6": {
+    "imgsz": 768,
+    "ventana": 0.25,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 2,
+    "min_frames_salvo": 0.6,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 8,
+     "fp": 21,
+     "fn": 19,
+     "p": 0.276,
+     "r": 0.296,
+     "f1": 0.286,
+     "f1_tipo": 0.143,
+     "abolladura": "3/5",
+     "fp_video": 4.2
+    },
+    "limpios": {
+     "tp": 3,
+     "fp": 11,
+     "fn": 5,
+     "p": 0.214,
+     "r": 0.375,
+     "f1": 0.273,
+     "f1_tipo": 0.091,
+     "abolladura": "2/3",
+     "fp_video": 5.5
+    }
+   },
+   ">=3 fotogramas salvo conf>=0.6": {
+    "imgsz": 768,
+    "ventana": 0.25,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 3,
+    "min_frames_salvo": 0.6,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 6,
+     "fp": 17,
+     "fn": 21,
+     "p": 0.261,
+     "r": 0.222,
+     "f1": 0.24,
+     "f1_tipo": 0.16,
+     "abolladura": "2/5",
+     "fp_video": 3.4
+    },
+    "limpios": {
+     "tp": 2,
+     "fp": 10,
+     "fn": 6,
+     "p": 0.167,
+     "r": 0.25,
+     "f1": 0.2,
+     "f1_tipo": 0.1,
+     "abolladura": "1/3",
+     "fp_video": 5.0
+    }
+   },
+   "juntas ampliadas": {
+    "imgsz": 768,
+    "ventana": 0.25,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "ampliada",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 13,
+     "fp": 30,
+     "fn": 14,
+     "p": 0.302,
+     "r": 0.481,
+     "f1": 0.371,
+     "f1_tipo": 0.229,
+     "abolladura": "4/5",
+     "fp_video": 6.0
+    },
+    "limpios": {
+     "tp": 4,
+     "fp": 15,
+     "fn": 4,
+     "p": 0.211,
+     "r": 0.5,
+     "f1": 0.296,
+     "f1_tipo": 0.148,
+     "abolladura": "3/3",
+     "fp_video": 7.5
+    }
+   },
+   "sin filtro de juntas": {
+    "imgsz": 768,
+    "ventana": 0.25,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "ninguna",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 13,
+     "fp": 30,
+     "fn": 14,
+     "p": 0.302,
+     "r": 0.481,
+     "f1": 0.371,
+     "f1_tipo": 0.229,
+     "abolladura": "4/5",
+     "fp_video": 6.0
+    },
+    "limpios": {
+     "tp": 4,
+     "fp": 15,
+     "fn": 4,
+     "p": 0.211,
+     "r": 0.5,
+     "f1": 0.296,
+     "f1_tipo": 0.148,
+     "abolladura": "3/3",
+     "fp_video": 7.5
+    }
+   },
+   "reflejos: max_brillo 0.3": {
+    "imgsz": 768,
+    "ventana": 0.25,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 0.3,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 13,
+     "fp": 30,
+     "fn": 14,
+     "p": 0.302,
+     "r": 0.481,
+     "f1": 0.371,
+     "f1_tipo": 0.229,
+     "abolladura": "4/5",
+     "fp_video": 6.0
+    },
+    "limpios": {
+     "tp": 4,
+     "fp": 15,
+     "fn": 4,
+     "p": 0.211,
+     "r": 0.5,
+     "f1": 0.296,
+     "f1_tipo": 0.148,
+     "abolladura": "3/3",
+     "fp_video": 7.5
+    }
+   },
+   "reflejos: max_brillo 0.15": {
+    "imgsz": 768,
+    "ventana": 0.25,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 0.15,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 13,
+     "fp": 30,
+     "fn": 14,
+     "p": 0.302,
+     "r": 0.481,
+     "f1": 0.371,
+     "f1_tipo": 0.229,
+     "abolladura": "4/5",
+     "fp_video": 6.0
+    },
+    "limpios": {
+     "tp": 4,
+     "fp": 15,
+     "fn": 4,
+     "p": 0.211,
+     "r": 0.5,
+     "f1": 0.296,
+     "f1_tipo": 0.148,
+     "abolladura": "3/3",
+     "fp_video": 7.5
+    }
+   },
+   "abolladura umbral 0.1": {
+    "imgsz": 768,
+    "ventana": 0.25,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7,
+     "abolladura": 0.1
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 13,
+     "fp": 30,
+     "fn": 14,
+     "p": 0.302,
+     "r": 0.481,
+     "f1": 0.371,
+     "f1_tipo": 0.229,
+     "abolladura": "4/5",
+     "fp_video": 6.0
+    },
+    "limpios": {
+     "tp": 4,
+     "fp": 15,
+     "fn": 4,
+     "p": 0.211,
+     "r": 0.5,
+     "f1": 0.296,
+     "f1_tipo": 0.148,
+     "abolladura": "3/3",
+     "fp_video": 7.5
+    }
+   },
+   "grieta umbral 0.3": {
+    "imgsz": 768,
+    "ventana": 0.25,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7,
+     "grieta": 0.3
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 12,
+     "fp": 30,
+     "fn": 15,
+     "p": 0.286,
+     "r": 0.444,
+     "f1": 0.348,
+     "f1_tipo": 0.232,
+     "abolladura": "4/5",
+     "fp_video": 6.0
+    },
+    "limpios": {
+     "tp": 4,
+     "fp": 15,
+     "fn": 4,
+     "p": 0.211,
+     "r": 0.5,
+     "f1": 0.296,
+     "f1_tipo": 0.148,
+     "abolladura": "3/3",
+     "fp_video": 7.5
+    }
+   },
+   "óptica/cristal umbral 0.9": {
+    "imgsz": 768,
+    "ventana": 0.25,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.9,
+     "cristal_roto": 0.9
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 13,
+     "fp": 30,
+     "fn": 14,
+     "p": 0.302,
+     "r": 0.481,
+     "f1": 0.371,
+     "f1_tipo": 0.257,
+     "abolladura": "4/5",
+     "fp_video": 6.0
+    },
+    "limpios": {
+     "tp": 4,
+     "fp": 15,
+     "fn": 4,
+     "p": 0.211,
+     "r": 0.5,
+     "f1": 0.296,
+     "f1_tipo": 0.148,
+     "abolladura": "3/3",
+     "fp_video": 7.5
+    }
+   },
+   "conf por fotograma 0.1": {
+    "imgsz": 768,
+    "ventana": 0.25,
+    "conf": 0.1,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false,
+    "todos": {
+     "tp": 13,
+     "fp": 31,
+     "fn": 14,
+     "p": 0.295,
+     "r": 0.481,
+     "f1": 0.366,
+     "f1_tipo": 0.225,
+     "abolladura": "4/5",
+     "fp_video": 6.2
+    },
+    "limpios": {
+     "tp": 4,
+     "fp": 15,
+     "fn": 4,
+     "p": 0.211,
+     "r": 0.5,
+     "f1": 0.296,
+     "f1_tipo": 0.148,
+     "abolladura": "3/3",
+     "fp_video": 7.5
+    }
+   },
+   "zona coherente con la vista": {
+    "imgsz": 768,
+    "ventana": 0.25,
+    "conf": 0.15,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": true,
+    "todos": {
+     "tp": 13,
+     "fp": 30,
+     "fn": 14,
+     "p": 0.302,
+     "r": 0.481,
+     "f1": 0.371,
+     "f1_tipo": 0.229,
+     "abolladura": "4/5",
+     "fp_video": 6.0
+    },
+    "limpios": {
+     "tp": 4,
+     "fp": 15,
+     "fn": 4,
+     "p": 0.211,
+     "r": 0.5,
+     "f1": 0.296,
+     "f1_tipo": 0.148,
+     "abolladura": "3/3",
+     "fp_video": 7.5
+    }
+   }
+  }
+ },
+ "lovo": {
+  "angel": {
+   "ajustes": {
+    "imgsz": 512,
+    "ventana": 0.25,
+    "conf": 0.1,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.9,
+     "cristal_roto": 0.9
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": true
+   },
+   "ajuste_4": {
+    "tp": 13,
+    "fp": 29,
+    "fn": 12,
+    "p": 0.31,
+    "r": 0.52,
+    "f1": 0.388,
+    "f1_tipo": 0.149,
+    "abolladura": "5/5",
+    "fp_video": 7.25
+   },
+   "fuera": {
+    "tp": 1,
+    "fp": 4,
+    "fn": 1,
+    "p": 0.2,
+    "r": 0.5,
+    "f1": 0.286,
+    "f1_tipo": 0.286,
+    "abolladura": "0/0",
+    "fp_video": 4.0
+   }
+  },
+  "bea": {
+   "ajustes": {
+    "imgsz": 768,
+    "ventana": 0.25,
+    "conf": 0.15,
+    "umbral_final": 0.2,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 0.3,
+    "zona_coherente": false
+   },
+   "ajuste_4": {
+    "tp": 11,
+    "fp": 20,
+    "fn": 13,
+    "p": 0.355,
+    "r": 0.458,
+    "f1": 0.4,
+    "f1_tipo": 0.255,
+    "abolladura": "3/4",
+    "fp_video": 5.0
+   },
+   "fuera": {
+    "tp": 0,
+    "fp": 1,
+    "fn": 3,
+    "p": 0.0,
+    "r": 0.0,
+    "f1": 0.0,
+    "f1_tipo": 0.0,
+    "abolladura": "0/1",
+    "fp_video": 1.0
+   }
+  },
+  "elisenda": {
+   "ajustes": {
+    "imgsz": 512,
+    "ventana": 0.25,
+    "conf": 0.1,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": false
+   },
+   "ajuste_4": {
+    "tp": 11,
+    "fp": 20,
+    "fn": 11,
+    "p": 0.355,
+    "r": 0.5,
+    "f1": 0.415,
+    "f1_tipo": 0.189,
+    "abolladura": "3/3",
+    "fp_video": 5.0
+   },
+   "fuera": {
+    "tp": 3,
+    "fp": 15,
+    "fn": 2,
+    "p": 0.167,
+    "r": 0.6,
+    "f1": 0.261,
+    "f1_tipo": 0.087,
+    "abolladura": "2/2",
+    "fp_video": 15.0
+   }
+  },
+  "jordi": {
+   "ajustes": {
+    "imgsz": 512,
+    "ventana": 0.25,
+    "conf": 0.1,
+    "umbral_final": 0.15,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.9,
+     "cristal_roto": 0.9
+    },
+    "juntas_nombre": "demo",
+    "max_brillo": 1.0,
+    "zona_coherente": true
+   },
+   "ajuste_4": {
+    "tp": 10,
+    "fp": 28,
+    "fn": 7,
+    "p": 0.263,
+    "r": 0.588,
+    "f1": 0.364,
+    "f1_tipo": 0.109,
+    "abolladura": "4/4",
+    "fp_video": 7.0
+   },
+   "fuera": {
+    "tp": 4,
+    "fp": 5,
+    "fn": 6,
+    "p": 0.444,
+    "r": 0.4,
+    "f1": 0.421,
+    "f1_tipo": 0.316,
+    "abolladura": "1/1",
+    "fp_video": 5.0
+   }
+  },
+  "sergi": {
+   "ajustes": {
+    "imgsz": 768,
+    "ventana": 0.25,
+    "conf": 0.05,
+    "umbral_final": 0.3,
+    "min_frames": 1,
+    "min_frames_salvo": 1.0,
+    "umbral_clase": {
+     "optica_deteriorada": 0.7,
+     "cristal_roto": 0.7
+    },
+    "juntas_nombre": "ninguna",
+    "max_brillo": 0.15,
+    "zona_coherente": false
+   },
+   "ajuste_4": {
+    "tp": 9,
+    "fp": 17,
+    "fn": 11,
+    "p": 0.346,
+    "r": 0.45,
+    "f1": 0.391,
+    "f1_tipo": 0.174,
+    "abolladura": "3/4",
+    "fp_video": 4.25
+   },
+   "fuera": {
+    "tp": 1,
+    "fp": 2,
+    "fn": 6,
+    "p": 0.333,
+    "r": 0.143,
+    "f1": 0.2,
+    "f1_tipo": 0.2,
+    "abolladura": "0/1",
+    "fp_video": 2.0
+   }
+  },
+  "_total": {
+   "tp": 9,
+   "fp": 27,
+   "fn": 18,
+   "p": 0.25,
+   "r": 0.333,
+   "f1": 0.286
+  }
+ },
+ "n_configuraciones": 116640
+}
