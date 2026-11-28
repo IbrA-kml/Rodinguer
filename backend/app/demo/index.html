@@ -764,6 +764,7 @@ function renderReferencia(id, r){
   const file = (sub, path) => `/demo/files/${session}/${id}/${sub}/${encodeURIComponent(path.split("/").pop())}`;
   const nodes = [el("h3", { textContent: `${f.danos.length} dany${f.danos.length > 1 ? "s" : ""} (informe de Rodi)` }),
     el("p", { className: "review", textContent: `Resultat de referència: s'ha reconegut el vídeo d'exemple «${f.referencia?.video}». Els danys són els de l'informe d'inspecció de Rodi, no una detecció de la IA.` })];
+  nodes.push(el("button", { textContent: "Veure en 3D", onclick: () => { location.href = `/demo/3d/?s=${encodeURIComponent(session)}&v=${encodeURIComponent(id)}`; } }));
   f.danos.forEach(d => { if (d.recorte) nodes.push(damageRow(d, file)); else nodes.push(el("p", { textContent: `${d.descripcion} · ${prettyZone(d.zona)}` })); });
   const ia = r.ficha_ia;
   if (!ia && (r.damage.ai === "pending" || r.damage.ai === "running")){
