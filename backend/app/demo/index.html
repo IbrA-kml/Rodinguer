@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rodi Vision · Demo IA</title>
+<style>
+/* Layout: one column, phone first; a hub with the car seen from above, then one guided page per tire. */
+:root{
+  --bg:#f3f4f2; --surface:#ffffff; --ink:#1c2126; --muted:#5d6670; --line:#d9dcd8;
+  --accent:#d9940b; --accent-ink:#1c2126;
+  --ok:#1f8a4c; --warn:#c96a00; --bad:#c62f2f;
+  --radius:12px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#15181b; --surface:#1e2226; --ink:#eef0ee; --muted:#9aa3ab; --line:#30363c;
+  --accent:#f0ad25; --accent-ink:#15181b; --ok:#3fbf73; --warn:#f08c1f; --bad:#f05a5a; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font);
+  padding:0 max(16px,env(safe-area-inset-left)) 48px max(16px,env(safe-area-inset-right))}
+header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:12px;
+  padding:calc(12px + env(safe-area-inset-top)) 0 12px;border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.01em}
+header .sid{margin-left:auto;font:12px var(--mono);color:var(--muted)}
+main{max-width:640px;margin:0 auto}
+h2{font-size:22px;margin:24px 0 4px;text-wrap:balance}
+h3{font-size:16px;margin:0}
+p{margin:6px 0}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:grid;gap:10px}
+.stack{display:grid;gap:12px;margin-top:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,.btn{appearance:none;border:0;border-radius:10px;padding:14px 16px;font:600 16px var(--font);
+  background:var(--accent);color:var(--accent-ink);cursor:pointer;text-align:center;width:100%}
+button.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.link{background:none;color:var(--muted);padding:8px 0;width:auto;font-weight:500;text-decoration:underline}
+button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input[type=text],input[type=number]{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;
+  background:var(--bg);color:var(--ink);font:16px var(--font)}
+label{font-size:13px;color:var(--muted);display:grid;gap:4px}
+.step{display:flex;gap:10px;align-items:baseline}
+.step b{flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);
+  display:grid;place-items:center;font-size:13px}
+.tip{border-left:3px solid var(--accent);padding:4px 0 4px 10px;font-size:14px;color:var(--muted)}
+.car{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.car .axle{grid-column:1/-1;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;text-align:center}
+.tire{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;text-align:left;
+  color:var(--ink);font-weight:400;display:grid;gap:6px}
+.tire .name{font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.chip.done{border-color:var(--ok);color:var(--ok)}
+.big{font:700 34px/1.1 var(--font);font-variant-numeric:tabular-nums}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-variant-numeric:tabular-nums}
+.review{color:var(--warn);font-size:14px}
+.zones{display:grid;gap:12px}
+.zone{display:grid;gap:8px}
+.photo{position:relative;border-radius:10px;overflow:hidden;background:#000;touch-action:manipulation}
+.photo img{display:block;width:100%;height:auto}
+.photo svg{position:absolute;inset:0;width:100%;height:100%}
+.depth-ok{color:var(--ok)} .depth-warn{color:var(--warn)} .depth-bad{color:var(--bad)}
+.thumb{max-height:180px;object-fit:contain;width:100%;border-radius:8px;background:#000}
+.spinner{font-size:14px;color:var(--muted)}
+.err{color:var(--bad);font-size:14px}
+.gauge{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+progress{width:100%}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:no-preference){button{transition:transform .08s}button:active{transform:scale(.98)}}
+</style>
+</head>
+<body>
+<header><h1>Rodi Vision · Demo IA</h1><span class="sid" id="sid"></span></header>
+<main>
+
+<!-- START -->
+<section id="v-start">
+  <h2>Proves de les IAs de pneumàtics</h2>
+  <p class="muted">Captura guiada amb el mòbil. Cada foto es processa al moment i es desa al servidor del taller per poder mesurar l'error després.</p>
+  <div class="stack card">
+    <label for="vehicle">Vehicle (opcional, p. ex. "Roda estand 1")
+      <input id="vehicle" type="text" maxlength="80" autocomplete="off">
+    </label>
+    <button id="start">Començar</button>
+    <button id="resume" class="secondary" hidden>Continuar la sessió anterior</button>
+  </div>
+</section>
+
+<!-- HUB -->
+<section id="v-hub" hidden>
+  <h2>Tria què vols provar</h2>
+  <p class="muted small">Vehicle vist des de dalt.</p>
+  <div class="car" id="car">
+    <div class="axle">Davant</div>
+    <button class="tire" data-tire="front_left"></button>
+    <button class="tire" data-tire="front_right"></button>
+    <div class="axle">Darrere</div>
+    <button class="tire" data-tire="rear_left"></button>
+    <button class="tire" data-tire="rear_right"></button>
+  </div>
+  <div class="stack">
+    <button id="go-video" class="secondary">Vídeo 360° del vehicle</button>
+    <button id="pdf">Informe PDF dels pneumàtics</button>
+    <button id="new" class="link">Nova sessió</button>
+  </div>
+</section>
+
+<!-- TIRE -->
+<section id="v-tire" hidden>
+  <button class="link" data-back>← Tornar</button>
+  <h2 id="tire-title"></h2>
+
+  <div class="stack card">
+    <div class="step"><b>1</b><h3>Foto del flanc</h3></div>
+    <p class="tip">Roda sencera dins la foto, mòbil paral·lel al flanc. Il·lumina de costat (llanterna o llum rasant): el text és en relleu negre sobre negre.</p>
+    <button data-shot="sidewall">Fer foto del flanc</button>
+    <div id="sw-out"></div>
+  </div>
+
+  <div class="stack card">
+    <div class="step"><b>2</b><h3>Mida real</h3></div>
+    <p class="muted small">Escriu la mida que llegeixes al pneumàtic. Si la IA l'ha llegit bé, només cal confirmar-la.</p>
+    <input id="truth-size" type="text" placeholder="205/55 R16 91V" autocomplete="off" autocapitalize="characters">
+  </div>
+
+  <div class="stack card">
+    <div class="step"><b>3</b><h3>Profunditat amb moneda d'1 €</h3></div>
+    <p class="tip">Posa la moneda dreta dins del solc, tocant el fons, i fes la foto de cara, a 10–15 cm. La moneda ha d'ocupar com a mínim un terç de la foto.</p>
+    <div class="zones" id="zones"></div>
+  </div>
+
+  <div class="stack card">
+    <div class="step"><b>4</b><h3>Profundímetre (referència)</h3></div>
+    <p class="muted small">Mesura al mateix punt on era la moneda. Serveix per saber l'error real.</p>
+    <div class="gauge">
+      <label for="g-inner">Interior (mm)<input id="g-inner" type="number" inputmode="decimal" step="0.1" min="0" max="25"></label>
+      <label for="g-center">Central (mm)<input id="g-center" type="number" inputmode="decimal" step="0.1" min="0" max="25"></label>
+      <label for="g-outer">Exterior (mm)<input id="g-outer" type="number" inputmode="decimal" step="0.1" min="0" max="25"></label>
+    </div>
+    <label for="notes">Notes<input id="notes" type="text" maxlength="300" autocomplete="off"></label>
+    <button id="save-truth">Desar mida real i profundímetre</button>
+    <p id="truth-msg" class="small muted"></p>
+  </div>
+</section>
+
+<!-- VIDEO -->
+<section id="v-video" hidden>
+  <button class="link" data-back>← Tornar</button>
+  <h2>Vídeo 360° del vehicle</h2>
+  <div class="stack card">
+    <p class="tip">Comença pel davant i fes la volta sencera al cotxe caminant a poc a poc, a uns 1,5 m. Mòbil vertical, 40–60 s, sense zoom. Millor amb resolució 1080p (no 4K) perquè pugi ràpid.</p>
+    <button data-shot="video">Gravar o triar vídeo</button>
+    <progress id="vid-prog" max="1" value="0" hidden></progress>
+    <div id="vid-out"></div>
+    <p class="muted small">La IA de danys encara no està integrada en aquesta demo: el vídeo queda desat per al mòdul de carrosseria.</p>
+  </div>
+</section>
+
+<input id="file-img" type="file" accept="image/*" capture="environment" hidden>
+<input id="file-vid" type="file" accept="video/*" capture="environment" hidden>
+</main>
+
+<script>
+const TIRES = {front_left:"Davant esquerra", front_right:"Davant dreta", rear_left:"Darrere esquerra", rear_right:"Darrere dreta"};
+const ZONES = {inner:"Interior", center:"Central", outer:"Exterior"};
+const $ = s => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); Object.assign(e, props); kids.forEach(k => e.append(k)); return e; };
+const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} } };
+
+let session = null, tire = null, summary = null;
+const coinState = {};   // zone -> last coin result
+let pending = null;     // callback for the file inputs
+
+function show(view){ for (const v of ["start","hub","tire","video"]) $("#v-"+v).hidden = v !== view; window.scrollTo(0,0); }
+function setSession(s){ session = s; store.set("rodi-demo-session", s || ""); $("#sid").textContent = s ? s.slice(-6) : ""; }
+
+async function api(path, opts = {}){
+  const r = await fetch(path, opts);
+  if (!r.ok){ let m = r.status + ""; try { const j = await r.json(); m = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); } catch {} throw new Error(m); }
+  return r.headers.get("content-type")?.includes("json") ? r.json() : r;
+}
+
+// Phone photos: apply EXIF rotation and shrink to max 2048 px before upload (faster, same pixels the overlay uses)
+async function shrink(file, max = 2048){
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = el("canvas", { width: Math.round(bmp.width * s), height: Math.round(bmp.height * s) });
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    return await new Promise(res => c.toBlob(b => res(b || file), "image/jpeg", 0.9));
+  } catch { return file; }
+}
+
+function pick(kind, cb){ pending = cb; const inp = kind === "video" ? $("#file-vid") : $("#file-img"); inp.value = ""; inp.click(); }
+$("#file-img").addEventListener("change", e => { const f = e.target.files[0]; if (f && pending) pending(f); });
+$("#file-vid").addEventListener("change", e => { const f = e.target.files[0]; if (f && pending) pending(f); });
+
+// ---------- start / hub ----------
+$("#start").onclick = async () => {
+  const fd = new FormData(); fd.append("vehicle", $("#vehicle").value.trim());
+  try { const j = await api("/demo/session", { method: "POST", body: fd }); setSession(j.session); await openHub(); }
+  catch (e) { alert("No s'ha pogut crear la sessió: " + e.message); }
+};
+$("#resume").onclick = () => openHub();
+$("#new").onclick = () => { setSession(null); show("start"); $("#resume").hidden = true; };
+$("#go-video").onclick = () => { $("#vid-out").replaceChildren(); show("video"); };
+$("#pdf").onclick = () => window.open("/demo/report.pdf?session=" + encodeURIComponent(session), "_blank");
+document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => openHub());
+
+async function openHub(){
+  try { summary = await api("/demo/session/" + session); }
+  catch { setSession(null); show("start"); return; }
+  document.querySelectorAll(".tire").forEach(btn => {
+    const t = btn.dataset.tire, s = summary.tires[t] || {};
+    const coins = Object.values(s.coin || {}).filter(v => v != null).length;
+    const chips = el("div", { className: "chips" },
+      el("span", { className: "chip" + (s.size_ai ? " done" : ""), textContent: s.size_ai ? "Flanc: " + s.size_ai : "Flanc" }),
+      el("span", { className: "chip" + (coins ? " done" : ""), textContent: "Moneda " + coins + "/3" }),
+      el("span", { className: "chip" + (s.truth ? " done" : ""), textContent: "Referència" }));
+    btn.replaceChildren(el("span", { className: "name", textContent: TIRES[t] }), chips);
+    btn.onclick = () => openTire(t);
+  });
+  $("#go-video").textContent = "Vídeo 360° del vehicle" + (summary.videos.length ? " (" + summary.videos.length + " desat" + (summary.videos.length > 1 ? "s" : "") + ")" : "");
+  show("hub");
+}
+
+// ---------- tire ----------
+function openTire(t){
+  tire = t; $("#tire-title").textContent = TIRES[t];
+  $("#sw-out").replaceChildren();
+  const s = summary.tires[t] || {};
+  $("#truth-size").value = s.truth?.size_text || s.size_ai || "";
+  for (const z of ["inner","center","outer"]) $("#g-" + z).value = s.truth?.gauge_mm?.[z] ?? "";
+  $("#notes").value = s.truth?.notes || ""; $("#truth-msg").textContent = "";
+  renderZones(); show("tire");
+}
+
+document.querySelector('[data-shot="sidewall"]').onclick = () => pick("img", async f => {
+  const out = $("#sw-out"); out.replaceChildren(el("p", { className: "spinner", textContent: "Analitzant el flanc…" }));
+  const fd = new FormData(); fd.append("session", session); fd.append("tire", tire); fd.append("image", await shrink(f), "flanc.jpg");
+  try {
+    const r = await api("/demo/sidewall", { method: "POST", body: fd }); const sw = r.sidewall || {};
+    const nn = v => v == null || v === "" ? "no llegit" : String(v);
+    const kv = el("dl", { className: "kv" });
+    [["Marca", sw.brand], ["Model", sw.model], ["Càrrega / velocitat", sw.load_index ? sw.load_index + (sw.speed_rating || "") : null],
+     ["DOT", sw.dot ? (sw.dot.week && sw.dot.year ? "setmana " + sw.dot.week + " de " + sw.dot.year : sw.dot.raw) : null],
+     ["Confiança", sw.confidence != null ? Math.round(sw.confidence * 100) + " %" : null],
+     ["Temps", r.processing_ms != null ? (r.processing_ms / 1000).toFixed(1) + " s" : null]]
+      .forEach(([k, v]) => kv.append(el("dt", { textContent: k }), el("dd", { textContent: nn(v) })));
+    const nodes = [el("div", { className: "big", textContent: sw.size_text || "Mida no llegida" }), kv];
+    if (r.requires_review && r.review_reasons?.length) nodes.push(el("p", { className: "review", textContent: "Cal revisar: " + r.review_reasons.join(" · ") }));
+    out.replaceChildren(...nodes);
+    if (!$("#truth-size").value && sw.size_text) $("#truth-size").value = sw.size_text;
+    summary.tires[tire].size_ai = sw.size_text;
+  } catch (e) { out.replaceChildren(el("p", { className: "err", textContent: "Error: " + e.message })); }
+});
+
+const TIPS = [
+  [/too small/, "Acosta't més: la moneda surt massa petita."],
+  [/angle/, "Posa el mòbil paral·lel a la cara de la moneda."],
+  [/not inside/, "Es veu la moneda sencera: posa-la dins del solc, tocant el fons."],
+  [/quarter/, "Gairebé no es veu la moneda: comprova que estigui dreta i ben enfocada."],
+  [/no coin/, "No es troba la moneda: que només hi hagi goma darrere i bona llum."],
+  [/circle|circular/, "No es veu bé el contorn de la moneda: torna a fer la foto, ben enfocada."],
+];
+const tip = w => (TIPS.find(([re]) => re.test(w)) || [null, w])[1];
+const depthClass = d => d == null ? "" : d < 1.6 ? "depth-bad" : d < 3 ? "depth-warn" : "depth-ok";
+const depthLabel = d => d == null ? "No mesurat" : d.toFixed(1).replace(".", ",") + " mm";
+
+function renderZones(){
+  const box = $("#zones"); box.replaceChildren();
+  for (const [z, name] of Object.entries(ZONES)){
+    const zone = el("div", { className: "zone", id: "zone-" + z });
+    zone.append(el("div", { className: "row" }, el("h3", { textContent: name })),
+                el("button", { className: "secondary", textContent: "Foto moneda · " + name, onclick: () => pick("img", f => coin(z, f)) }),
+                el("div", { className: "zone-out" }));
+    box.append(zone);
+    const prev = summary.tires[tire]?.coin?.[z];
+    if (prev != null) zone.querySelector(".zone-out").append(el("p", { className: "muted small", textContent: "Mesura anterior: " + depthLabel(prev) }));
+  }
+}
+
+async function coin(z, file, lineY){
+  const out = document.querySelector("#zone-" + z + " .zone-out");
+  out.replaceChildren(el("p", { className: "spinner", textContent: "Mesurant…" }));
+  const fd = new FormData(); fd.append("session", session); fd.append("tire", tire); fd.append("zone", z);
+  let url;
+  if (file){ const b = await shrink(file); fd.append("image", b, "moneda.jpg"); url = URL.createObjectURL(b); }
+  else { fd.append("capture", coinState[z].capture); fd.append("tread_line_y", lineY); url = coinState[z].url; }
+  try {
+    const r = await api("/demo/coin", { method: "POST", body: fd }); r.url = url; coinState[z] = r;
+    summary.tires[tire].coin = { ...(summary.tires[tire].coin || {}), [z]: r.depth_mm };
+    drawCoin(z, r);
+  } catch (e) { out.replaceChildren(el("p", { className: "err", textContent: "Error: " + e.message })); }
+}
+
+function drawCoin(z, r){
+  const out = document.querySelector("#zone-" + z + " .zone-out");
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", `0 0 ${r.width} ${r.height}`); svg.setAttribute("preserveAspectRatio", "none");
+  const sw = Math.max(2, r.width / 250);
+  if (r.coin){ const c = document.createElementNS(ns, "circle"); const [cx, cy, rr] = r.coin;
+    Object.entries({ cx, cy, r: rr, fill: "none", stroke: "#f0ad25", "stroke-width": sw }).forEach(([k, v]) => c.setAttribute(k, v)); svg.append(c); }
+  if (r.tread_line_y != null){ const l = document.createElementNS(ns, "line");
+    Object.entries({ x1: 0, x2: r.width, y1: r.tread_line_y, y2: r.tread_line_y, stroke: r.line_source === "manual" ? "#3fa7f0" : "#f05a5a", "stroke-width": sw, "stroke-dasharray": r.line_source === "manual" ? "" : `${sw * 4} ${sw * 3}` }).forEach(([k, v]) => l.setAttribute(k, v)); svg.append(l); }
+  const img = el("img", { src: r.url, alt: "Foto de la moneda" });
+  const photo = el("div", { className: "photo" }, img); photo.append(svg);
+  photo.onclick = e => { const b = photo.getBoundingClientRect(); const y = (e.clientY - b.top) / b.height * r.height; coin(z, null, Math.round(y)); };
+  const nodes = [photo,
+    el("p", { className: "muted small", textContent: "Línia " + (r.line_source === "manual" ? "marcada a mà (blava)" : "automàtica (vermella)") + ". Si no coincideix amb la vora de la goma, toca la foto on acaba la goma." }),
+    el("div", { className: "big " + depthClass(r.depth_mm), textContent: depthLabel(r.depth_mm) })];
+  if (r.depth_mm != null) nodes.push(el("p", { className: "small " + depthClass(r.depth_mm), textContent: r.depth_mm < 1.6 ? "Per sota del mínim legal (1,6 mm)." : r.depth_mm < 3 ? "Recomanable canviar-lo aviat (< 3 mm)." : "Dibuix correcte." }));
+  (r.warnings || []).forEach(w => nodes.push(el("p", { className: "review", textContent: tip(w) })));
+  out.replaceChildren(...nodes);
+}
+
+$("#save-truth").onclick = async () => {
+  const g = {}; for (const z of ["inner","center","outer"]){ const v = $("#g-" + z).value; if (v !== "") g[z] = parseFloat(v.replace(",", ".")); }
+  try {
+    const j = await api("/demo/truth", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session, tire, size_text: $("#truth-size").value, gauge: g, notes: $("#notes").value }) });
+    summary.tires[tire].truth = j; $("#truth-msg").textContent = "Desat.";
+  } catch (e) { $("#truth-msg").textContent = "Error: " + e.message; }
+};
+
+// ---------- video ----------
+document.querySelector('[data-shot="video"]').onclick = () => pick("video", f => {
+  const prog = $("#vid-prog"), out = $("#vid-out"); prog.hidden = false; prog.value = 0;
+  out.replaceChildren(el("p", { className: "spinner", textContent: "Pujant " + (f.size / 1e6).toFixed(0) + " MB…" }));
+  const fd = new FormData(); fd.append("session", session); fd.append("video", f, f.name || "video.mp4");
+  const x = new XMLHttpRequest(); x.open("POST", "/demo/video");
+  x.upload.onprogress = e => { if (e.lengthComputable) prog.value = e.loaded / e.total; };
+  x.onload = () => {
+    prog.hidden = true;
+    if (x.status !== 200){ out.replaceChildren(el("p", { className: "err", textContent: "Error " + x.status })); return; }
+    const m = JSON.parse(x.responseText); const kv = el("dl", { className: "kv" });
+    [["Fitxer", m.file], ["Mida", m.size_mb + " MB"], ["Resolució", m.width + "×" + m.height], ["Durada", m.duration_s != null ? m.duration_s + " s" : "?"]]
+      .forEach(([k, v]) => kv.append(el("dt", { textContent: k }), el("dd", { textContent: String(v) })));
+    out.replaceChildren(el("p", { className: m.readable ? "depth-ok" : "err", textContent: m.readable ? "Vídeo desat." : "Vídeo desat, però no s'ha pogut llegir." }), kv);
+  };
+  x.onerror = () => { prog.hidden = true; out.replaceChildren(el("p", { className: "err", textContent: "Error de xarxa pujant el vídeo." })); };
+  x.send(fd);
+});
+
+// ---------- boot ----------
+const prev = store.get("rodi-demo-session");
+if (prev){ setSession(prev); $("#resume").hidden = false; }
+show("start");
+</script>
+</body>
+</html>

@@ -3,6 +3,7 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.demo import router as demo_router
 from app.api.tires import router as tires_router
 
 app = FastAPI(title="Rodi Vision - Tire AI", version="0.1.0")
@@ -13,6 +14,7 @@ _origins = os.environ.get(
 app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in _origins if o.strip()],
                    allow_methods=["*"], allow_headers=["*"])
 app.include_router(tires_router)
+app.include_router(demo_router)
 
 
 @app.get("/health")
