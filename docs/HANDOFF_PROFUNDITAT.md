@@ -5,13 +5,14 @@ La resta de l'equip continua amb el flanc (Nivell 2), el frontend i l'informe, i
 
 ## Com obtenir-ho tot
 
-**Codi (GitHub):** `git fetch origin && git switch profunditat-rodi`. La branca ja inclou tot el backend
+**Codi i models (GitHub):** `git fetch origin && git switch profunditat-rodi`. Els 4 models finals
+(`backend/models/*.pt`, 35 MB, entrenats només amb dades públiques) ja són al repo. La branca ja inclou tot el backend
 integrat: flanc, moneda, correcció manual del flanc (`POST /tires/sidewall/correct`), informe PDF,
 `scripts/grade_cli.py` i CORS per al frontend.
 Altres branques pujades: `feat/frontend-tires-api` (frontend connectat a l'API, amb el flux de la moneda)
 i `feat/tires-correction-report` (ja integrada a `profunditat-rodi`).
 
-**El que no és a git (models `*.pt`, datasets preparats, informes, tires d'OCR):** un ZIP al Mac Mini,
+**El que no és a git (datasets preparats, informes, tires d'OCR i versions intermèdies del CRNN):** un ZIP al Mac Mini,
 servit només dins la xarxa Tailscale (sense Funnel, no és accessible des d'internet):
 
 - URL: `https://mac-mini-de-marc.tail29a4b0.ts.net:9443/rodi-tires-20261128-1636.zip` (238 MB)
@@ -73,7 +74,7 @@ Com fer-ho ho decideixes tu.
 - **No donar com a bona cap xifra sense el profundímetre al costat.** La referència és el profundímetre
   (millor la mitjana de 3 lectures al mateix punt on hi ha la moneda).
 - **No pujar fotos de l'estand ni de Rodi a git** ni a cap servei extern. Van a `backend/data/rodi/`,
-  que ja és a `.gitignore`. Tampoc pesos (`*.pt`).
+  que ja és a `.gitignore`. Tampoc pesos entrenats amb fotos de Rodi o de l'estand.
 - **No canviar els contractes JSON trencant el que ja hi ha.** El frontend els fa servir. Afegir camps,
   sí; canviar-ne el nom o treure'n, no, sense parlar-ho abans.
 - **No tocar el flanc** (`parser/`, `pipeline.py`, `sidewall_detector/`, `ocr_reader/`, `preprocessing/`).

@@ -1,0 +1,22 @@
+{
+  "name": "tread_segmentation",
+  "base_model": "yolo11n-seg.pt",
+  "data": "/Users/mtorregrosadev/rodi/rodi-view-eps/backend/data/processed/tread_segmentation/data.yaml",
+  "device": "mps",
+  "host": "Mac-mini-de-Marc",
+  "train_args": {
+    "imgsz": 640,
+    "epochs": 80,
+    "patience": 20,
+    "batch": 8,
+    "optimizer": "AdamW",
+    "lr0": 0.002,
+    "cos_lr": true,
+    "fliplr": 0.5,
+    "degrees": 10,
+    "seed": 42,
+    "plots": true
+  },
+  "run_dir": "/Users/mtorregrosadev/rodi/rodi-view-eps/backend/runs/tread_segmentation",
+  "weights": "/Users/mtorregrosadev/rodi/rodi-view-eps/backend/models/tread_segmentation.pt"
+}

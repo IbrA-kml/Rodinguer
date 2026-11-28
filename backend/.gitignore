@@ -16,3 +16,8 @@ logs/
 models/*.pt
 *.pdparams
 *.pt
+# final weights trained only on public CC BY data (no Rodi data) are versioned
+!models/sidewall_detector.pt
+!models/sidewall_crnn.pt
+!models/tread_segmentation.pt
+!models/tread_depth_interval.pt

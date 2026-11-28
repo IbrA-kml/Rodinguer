@@ -68,3 +68,13 @@ mobile/android/
 npm-debug.log*
 .vscode/
 .idea/
+
+# Final tire AI weights, trained only on public CC BY datasets (no Rodi data): versioned
+!backend/models/sidewall_detector.pt
+!backend/models/sidewall_detector.json
+!backend/models/sidewall_crnn.pt
+!backend/models/sidewall_crnn.json
+!backend/models/tread_segmentation.pt
+!backend/models/tread_segmentation.json
+!backend/models/tread_depth_interval.pt
+!backend/models/tread_depth_interval.json

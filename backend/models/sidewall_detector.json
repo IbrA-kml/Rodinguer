@@ -1,0 +1,24 @@
+{
+  "name": "sidewall_detector",
+  "base_model": "yolo11s.pt",
+  "data": "/Users/mtorregrosadev/rodi/rodi-view-eps/backend/data/processed/sidewall_detection/data.yaml",
+  "device": "mps",
+  "host": "Mac-mini-de-Marc",
+  "train_args": {
+    "imgsz": 512,
+    "epochs": 60,
+    "patience": 15,
+    "batch": 16,
+    "optimizer": "AdamW",
+    "lr0": 0.002,
+    "cos_lr": true,
+    "fliplr": 0.0,
+    "degrees": 15,
+    "mosaic": 1.0,
+    "close_mosaic": 10,
+    "seed": 42,
+    "plots": true
+  },
+  "run_dir": "/Users/mtorregrosadev/rodi/rodi-view-eps/backend/runs/sidewall_detector",
+  "weights": "/Users/mtorregrosadev/rodi/rodi-view-eps/backend/models/sidewall_detector.pt"
+}
