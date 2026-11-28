@@ -112,31 +112,47 @@ def circle_score(c: Circle, boxes: list[tuple[float, float, float, float]]) -> f
     return float(np.median(ratios)) if ratios else 0.0
 
 
+def _ring_residual(c: Circle, centers: np.ndarray) -> float:
+    """Relative spread of region-centre distances to ``c`` (text lies on one ring)."""
+    d = np.hypot(centers[:, 0] - c.cx, centers[:, 1] - c.cy)
+    return float(d.std() / max(d.mean(), 1.0))
+
+
 def best_circle(img: np.ndarray, boxes: list[tuple[float, float, float, float]],
                 extra_points: np.ndarray | None = None) -> Circle | None:
-    """Pick the tire centre among several candidates by ``circle_score``."""
+    """Tire centre for unwrapping.
+
+    1. Polygon points (training export) follow the text arcs: fit them directly.
+    2. With >= 4 regions spread around the tire, the fit through region centres is
+       reliable (they lie on one ring); use it when the ring residual is small.
+    3. Otherwise pick, among that fit and Hough candidates, the one that puts the
+       region centres at the most uniform distance.
+    """
     h, w = img.shape[:2]
-    cands: list[Circle] = []
-    if len(boxes) >= 3:
-        centers = np.array([((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) for b in boxes])
-        c = fit_circle(centers)
-        if c is not None:
-            cands.append(c)
+
+    def plausible(c: Circle | None) -> bool:
+        return (c is not None and -0.2 * w < c.cx < 1.2 * w and -0.2 * h < c.cy < 1.2 * h
+                and 0.1 * min(h, w) < c.r < 1.5 * max(h, w))
+
     if extra_points is not None and len(extra_points) >= 3:
         c = fit_circle(extra_points)
-        if c is not None:
+        if plausible(c):
+            return c
+    centers = np.array([((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) for b in boxes]) if boxes else None
+    cands: list[Circle] = []
+    if centers is not None and len(centers) >= 3:
+        c = fit_circle(centers)
+        if plausible(c):
+            if len(centers) >= 4 and _ring_residual(c, centers) < 0.08:
+                return c
             cands.append(c)
-    cands += hough_circles(img)
-    # keep plausible centres: inside the image (with margin) and a sane radius
-    cands = [c for c in cands if -0.2 * w < c.cx < 1.2 * w and -0.2 * h < c.cy < 1.2 * h
-             and 0.1 * min(h, w) < c.r < 1.5 * max(h, w)]
+    cands += [c for c in hough_circles(img) if plausible(c)]
     if not cands:
         return None
-    if not boxes:
+    if centers is None or len(centers) < 2:
         return cands[0]
-    scored = [(circle_score(c, boxes), i, c) for i, c in enumerate(cands)]
-    best = max(scored)
-    return best[2] if best[0] > 1.5 else None
+    best = min(cands, key=lambda c: _ring_residual(c, centers))
+    return best if _ring_residual(best, centers) < 0.2 else None
 
 
 def unwrap_sector(img: np.ndarray, c: Circle, r_in: float, r_out: float,

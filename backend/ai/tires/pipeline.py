@@ -164,6 +164,8 @@ class SidewallPipeline:
                     parsed.confidence *= 0.85
 
         det_conf = size_r.det.confidence if size_r else 1.0
+        # a well-formed size is not a reliable one: weight by how sure the reader was
+        ocr_conf = size_r.ocr_score if size_r else 1.0
         dot = None
         if parsed.dot is not None:
             dot = DotInfo(raw=parsed.dot.raw, plant_code=parsed.dot.plant_code,
@@ -177,7 +179,7 @@ class SidewallPipeline:
             load_index_dual=parsed.load_index_dual, load_kg=parsed.load_kg,
             speed_rating=parsed.speed_rating, speed_kmh=parsed.speed_kmh,
             brand=parsed.brand, model=parsed.model, dot=dot, flags=parsed.flags,
-            confidence=round(parsed.confidence * min(1.0, det_conf + 0.3), 4),
+            confidence=round(parsed.confidence * min(1.0, det_conf + 0.3) * ocr_conf, 4),
             warnings=warnings + parsed.warnings, regions=regions,
         )
 
