@@ -1,0 +1,259 @@
+import type { KeyboardEvent } from 'react';
+import type { Dano, TireAnalysis, TirePosition } from '@/data/types';
+import { cx } from '@/lib/format';
+import { POSITION_LABEL, POSITIONS, lifeRatio, tireHealth } from '@/lib/tires';
+
+/**
+ * Esquema técnico del vehículo visto desde arriba (frente hacia arriba).
+ * Izquierda = lado del conductor, igual que en ia360/CONTRATO.md.
+ * Las zonas usan los nombres de `ia360/zonas.json`; los daños se colocan con su
+ * (zona, u, v) siguiendo las convenciones del contrato.
+ */
+
+const W = 320;
+const H = 460;
+const L = 84; // borde izquierdo de la carrocería
+const R = 236; // borde derecho
+const SIDE = 16; // ancho de las piezas laterales (aletas, puertas)
+
+type Box = { x: number; y: number; w: number; h: number; lateral?: boolean };
+
+const ZONE_BOX: Record<string, Box> = {
+  paragolpes_delantero_izq: { x: L, y: 22, w: 50, h: 26 },
+  paragolpes_delantero_centro: { x: L + 50, y: 22, w: 52, h: 26 },
+  paragolpes_delantero_dch: { x: R - 50, y: 22, w: 50, h: 26 },
+  capo: { x: L + SIDE, y: 48, w: R - L - 2 * SIDE, h: 92 },
+  aleta_delantera_izq: { x: L, y: 48, w: SIDE, h: 102, lateral: true },
+  aleta_delantera_dch: { x: R - SIDE, y: 48, w: SIDE, h: 102, lateral: true },
+  luna_delantera: { x: L + SIDE, y: 140, w: R - L - 2 * SIDE, h: 44 },
+  techo: { x: L + SIDE, y: 184, w: R - L - 2 * SIDE, h: 112 },
+  puerta_delantera_izq: { x: L, y: 150, w: SIDE, h: 88, lateral: true },
+  puerta_delantera_dch: { x: R - SIDE, y: 150, w: SIDE, h: 88, lateral: true },
+  puerta_trasera_izq: { x: L, y: 238, w: SIDE, h: 86, lateral: true },
+  puerta_trasera_dch: { x: R - SIDE, y: 238, w: SIDE, h: 86, lateral: true },
+  luna_trasera: { x: L + SIDE, y: 296, w: R - L - 2 * SIDE, h: 36 },
+  porton: { x: L + SIDE, y: 332, w: R - L - 2 * SIDE, h: 72 },
+  aleta_trasera_izq: { x: L, y: 324, w: SIDE, h: 80, lateral: true },
+  aleta_trasera_dch: { x: R - SIDE, y: 324, w: SIDE, h: 80, lateral: true },
+  paragolpes_trasero_izq: { x: L, y: 404, w: 50, h: 32 },
+  paragolpes_trasero_centro: { x: L + 50, y: 404, w: 52, h: 32 },
+  paragolpes_trasero_dch: { x: R - 50, y: 404, w: 50, h: 32 },
+  retrovisor_izq: { x: L - 18, y: 150, w: 18, h: 14, lateral: true },
+  retrovisor_dch: { x: R, y: 150, w: 18, h: 14, lateral: true },
+};
+
+/** Piezas que no tienen caja propia en el esquema: se colocan sobre la más cercana. */
+const ZONE_ALIAS: Record<string, string> = {
+  estribo_izq: 'puerta_delantera_izq',
+  estribo_dch: 'puerta_delantera_dch',
+  faro_izq: 'paragolpes_delantero_izq',
+  faro_dch: 'paragolpes_delantero_dch',
+  piloto_izq: 'paragolpes_trasero_izq',
+  piloto_dch: 'paragolpes_trasero_dch',
+};
+
+const TIRE_BOX: Record<TirePosition, Box> = {
+  front_left: { x: L - 22, y: 70, w: 20, h: 62 },
+  front_right: { x: R + 2, y: 70, w: 20, h: 62 },
+  rear_left: { x: L - 22, y: 330, w: 20, h: 62 },
+  rear_right: { x: R + 2, y: 330, w: 20, h: 62 },
+};
+const LLANTA: Record<string, TirePosition> = {
+  llanta_delantera_izq: 'front_left',
+  llanta_delantera_dch: 'front_right',
+  llanta_trasera_izq: 'rear_left',
+  llanta_trasera_dch: 'rear_right',
+};
+
+/** Punto del daño en el esquema según las convenciones de CONTRATO.md. */
+function damagePoint(d: Dano): { x: number; y: number } | null {
+  const tire = LLANTA[d.zona];
+  const b = tire ? TIRE_BOX[tire] : ZONE_BOX[ZONE_ALIAS[d.zona] ?? d.zona];
+  if (!b) return null;
+  const u = Math.min(1, Math.max(0, d.u));
+  const v = Math.min(1, Math.max(0, d.v));
+  if (b.lateral || tire) return { x: b.x + b.w / 2, y: b.y + u * b.h }; // u: delante -> detrás
+  if (d.zona === 'capo' || d.zona === 'techo') return { x: b.x + u * b.w, y: b.y + v * b.h }; // v: delante -> detrás
+  return { x: b.x + u * b.w, y: b.y + b.h / 2 }; // u: izquierda -> derecha
+}
+
+export const ZONE_NAMES: Record<string, string> = {
+  capo: 'Capó',
+  techo: 'Techo',
+  porton: 'Portón',
+  luna_delantera: 'Luna delantera',
+  luna_trasera: 'Luna trasera',
+  paragolpes_delantero_izq: 'Paragolpes del. izq.',
+  paragolpes_delantero_centro: 'Paragolpes del. centro',
+  paragolpes_delantero_dch: 'Paragolpes del. der.',
+  paragolpes_trasero_izq: 'Paragolpes tras. izq.',
+  paragolpes_trasero_centro: 'Paragolpes tras. centro',
+  paragolpes_trasero_dch: 'Paragolpes tras. der.',
+  aleta_delantera_izq: 'Aleta del. izq.',
+  aleta_delantera_dch: 'Aleta del. der.',
+  aleta_trasera_izq: 'Aleta tras. izq.',
+  aleta_trasera_dch: 'Aleta tras. der.',
+  puerta_delantera_izq: 'Puerta del. izq.',
+  puerta_delantera_dch: 'Puerta del. der.',
+  puerta_trasera_izq: 'Puerta tras. izq.',
+  puerta_trasera_dch: 'Puerta tras. der.',
+  estribo_izq: 'Estribo izq.',
+  estribo_dch: 'Estribo der.',
+  retrovisor_izq: 'Retrovisor izq.',
+  retrovisor_dch: 'Retrovisor der.',
+  faro_izq: 'Faro izq.',
+  faro_dch: 'Faro der.',
+  piloto_izq: 'Piloto izq.',
+  piloto_dch: 'Piloto der.',
+  llanta_delantera_izq: 'Llanta del. izq.',
+  llanta_delantera_dch: 'Llanta del. der.',
+  llanta_trasera_izq: 'Llanta tras. izq.',
+  llanta_trasera_dch: 'Llanta tras. der.',
+};
+export const zoneName = (z: string) => ZONE_NAMES[z] ?? POSITION_LABEL[z as TirePosition] ?? z.replace(/_/g, ' ');
+
+const BODY_PATH = `M ${L + 34} 22 H ${R - 34} Q ${R} 22 ${R} 64 V 396 Q ${R} 436 ${R - 30} 436 H ${L + 30} Q ${L} 436 ${L} 396 V 64 Q ${L} 22 ${L + 34} 22 Z`;
+
+function onActivate(fn: () => void) {
+  return (e: KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      fn();
+    }
+  };
+}
+
+export function VehicleDiagram({
+  tires,
+  danos,
+  selectedTire,
+  selectedDano,
+  zoneFilter,
+  onSelectTire,
+  onSelectDano,
+  onSelectZone,
+}: {
+  tires: Record<TirePosition, TireAnalysis>;
+  danos: Dano[];
+  selectedTire: TirePosition | null;
+  selectedDano: number | null;
+  zoneFilter: string | null;
+  onSelectTire: (t: TirePosition) => void;
+  onSelectDano: (id: number) => void;
+  onSelectZone: (z: string | null) => void;
+}) {
+  const damaged = new Set(danos.map((d) => ZONE_ALIAS[d.zona] ?? d.zona));
+
+  return (
+    <svg className="diagram" viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Esquema del vehículo visto desde arriba">
+      <defs>
+        <clipPath id="body-clip">
+          <path d={BODY_PATH} />
+        </clipPath>
+      </defs>
+
+      {/* Carrocería y zonas clicables */}
+      <path d={BODY_PATH} className="body" />
+      <g clipPath="url(#body-clip)">
+        {Object.entries(ZONE_BOX)
+          .filter(([z]) => !z.startsWith('retrovisor'))
+          .map(([z, b]) => (
+            <rect
+              key={z}
+              x={b.x}
+              y={b.y}
+              width={b.w}
+              height={b.h}
+              className={cx('zone', damaged.has(z) && 'has-damage', zoneFilter === z && 'is-active', z.startsWith('luna') && 'glass')}
+              role="button"
+              tabIndex={0}
+              aria-pressed={zoneFilter === z}
+              aria-label={`${zoneName(z)}${damaged.has(z) ? ', con daños' : ''}`}
+              onClick={() => onSelectZone(zoneFilter === z ? null : z)}
+              onKeyDown={onActivate(() => onSelectZone(zoneFilter === z ? null : z))}
+            >
+              <title>{zoneName(z)}</title>
+            </rect>
+          ))}
+      </g>
+      <path d={BODY_PATH} className="body-outline" />
+      {(['retrovisor_izq', 'retrovisor_dch'] as const).map((z) => {
+        const b = ZONE_BOX[z]!;
+        return (
+          <rect
+            key={z}
+            x={b.x}
+            y={b.y}
+            width={b.w}
+            height={b.h}
+            rx={5}
+            className={cx('zone mirror', damaged.has(z) && 'has-damage', zoneFilter === z && 'is-active')}
+            role="button"
+            tabIndex={0}
+            aria-label={zoneName(z)}
+            onClick={() => onSelectZone(zoneFilter === z ? null : z)}
+            onKeyDown={onActivate(() => onSelectZone(zoneFilter === z ? null : z))}
+          />
+        );
+      })}
+      <text x={W / 2} y={14} className="dir-label" textAnchor="middle">
+        DELANTE
+      </text>
+
+      {/* Neumáticos */}
+      {POSITIONS.map((p) => {
+        const b = TIRE_BOX[p];
+        const t = tires[p];
+        const health = tireHealth(t.tread_depth);
+        const life = lifeRatio(t.tread_depth);
+        const left = p.endsWith('left');
+        const pct = life == null ? '—' : `${Math.round(life * 100)}%`;
+        return (
+          <g
+            key={p}
+            className={cx('tire', `is-${health}`, selectedTire === p && 'is-selected')}
+            role="button"
+            tabIndex={0}
+            aria-pressed={selectedTire === p}
+            aria-label={`${POSITION_LABEL[p]}: ${life == null ? 'sin medir' : `${Math.round(life * 100)} % de vida útil`}`}
+            onClick={() => onSelectTire(p)}
+            onKeyDown={onActivate(() => onSelectTire(p))}
+          >
+            {/* Zona de toque: la rueda y su etiqueta de % */}
+            <rect x={left ? b.x - 58 : b.x - 6} y={b.y - 6} width={b.w + 64} height={b.h + 12} rx={10} className="tire-hit" />
+            <rect x={b.x - 4} y={b.y - 4} width={b.w + 8} height={b.h + 8} rx={8} className="tire-ring" />
+            <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={6} className="tire-body" />
+            <text
+              x={left ? b.x - 10 : b.x + b.w + 10}
+              y={b.y + b.h / 2 + 5}
+              textAnchor={left ? 'end' : 'start'}
+              className="tire-pct"
+            >
+              {pct}
+            </text>
+          </g>
+        );
+      })}
+
+      {/* Daños 360° */}
+      {danos.map((d) => {
+        const pt = damagePoint(d);
+        if (!pt) return null;
+        return (
+          <g
+            key={d.id}
+            className={cx('marker', `is-${d.severidad}`, d.estado === 'pendiente_verificar' && 'is-pending', selectedDano === d.id && 'is-selected')}
+            role="button"
+            tabIndex={0}
+            aria-label={`Daño ${d.id}: ${d.descripcion} en ${zoneName(d.zona)}`}
+            onClick={() => onSelectDano(d.id)}
+            onKeyDown={onActivate(() => onSelectDano(d.id))}
+          >
+            <circle cx={pt.x} cy={pt.y} r={14} className="marker-hit" />
+            <circle cx={pt.x} cy={pt.y} r={8} className="marker-dot" />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}

@@ -1,0 +1,63 @@
+import { LogOut } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/auth/AuthContext';
+import { ROLE_META } from '@/auth/roles';
+import type { Intervention } from '@/data/types';
+import { initials } from '@/lib/format';
+import { HistoryMenu } from './HistoryMenu';
+import { PlateSearch } from './PlateSearch';
+
+/** Cabecera negro carbón: logo, matrícula, historial y usuario; debajo, el vehículo y sus 3 acciones. */
+export function AppHeader({
+  plates,
+  current,
+  onSelect,
+  history,
+  children,
+}: {
+  plates: { plate: string; label: string }[];
+  current: string;
+  onSelect: (plate: string) => void;
+  history: Intervention[];
+  children?: ReactNode;
+}) {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const name = user?.name ?? '';
+
+  return (
+    <header className="app-header">
+      <div className="app-header-top">
+        <img className="app-logo" src="/rodi-assets/rodilogo.png" alt="Rodi Motor Services" width={653} height={470} />
+        <PlateSearch plates={plates} current={current} onSelect={onSelect} />
+        <HistoryMenu items={history} plate={current} />
+        <div className="app-user">
+          <span className="avatar" aria-hidden>
+            {initials(name)}
+          </span>
+          <span className="app-user-text">
+            <strong>{name}</strong>
+            <span>
+              {user ? ROLE_META[user.role].title : ''}
+              {user?.isDemo ? ' · demo' : ''}
+            </span>
+          </span>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Cerrar sesión"
+            title="Cerrar sesión"
+            onClick={() => {
+              logout();
+              navigate('/login', { replace: true });
+            }}
+          >
+            <LogOut aria-hidden />
+          </button>
+        </div>
+      </div>
+      {children}
+    </header>
+  );
+}

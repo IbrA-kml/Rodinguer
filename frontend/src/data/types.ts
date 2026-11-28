@@ -1,212 +1,150 @@
 /**
- * Modelo de dominio del frontend de RODI VISION.
- *
- * Estos tipos son el contrato entre la interfaz y los futuros servicios
- * (API `server/`, módulo de IA `backend/`, visor 3D). La UI solo depende de
- * ellos, nunca de cómo se obtienen los datos.
+ * Tipos del panel. Copian los contratos de los backends del equipo:
+ * - Neumáticos (FastAPI de Marc, `backend/app/schemas/tire.py`, rama demo):
+ *   `TireAnalysis`, `SidewallResult`, `DotInfo`, `TreadDepthResult`.
+ * - Daños 360° (IA de Jordi, `ia360/CONTRATO.md`, rama ia-360): `ficha.json`.
+ * Los campos se llaman igual que en el JSON para poder usar las respuestas tal cual.
  */
 
-export type InspectionType = 'recepcion' | 'pre_entrega' | 'mantenimiento' | 'peritaje';
+export type TirePosition = 'front_left' | 'front_right' | 'rear_left' | 'rear_right';
 
-export type InspectionStatus = 'borrador' | 'en_curso' | 'pendiente_validacion' | 'completada';
+/* ---------- Neumáticos (backend/app/schemas/tire.py) ---------- */
 
-export type Severity = 'leve' | 'moderada' | 'grave';
-
-export type DamageType =
-  | 'aranazo'
-  | 'abolladura'
-  | 'grieta'
-  | 'pintura'
-  | 'rotura'
-  | 'desgaste'
-  | 'corrosion'
-  | 'otro';
-
-/** Estado de la revisión humana de un daño. */
-export type DamageReviewStatus = 'pendiente' | 'confirmada' | 'descartada';
-
-/** Origen del daño: detectado por el modelo de IA o añadido por un técnico. */
-export type DamageSource = 'ia' | 'manual';
-
-export type TirePosition = 'del_izq' | 'del_der' | 'tras_izq' | 'tras_der';
-
-export type TireStatus = 'correcto' | 'atencion' | 'sustituir';
-
-export type VehiclePart =
-  | 'parachoques_delantero'
-  | 'capo'
-  | 'faro_izquierdo'
-  | 'faro_derecho'
-  | 'parabrisas'
-  | 'techo'
-  | 'aleta_delantera_izquierda'
-  | 'aleta_delantera_derecha'
-  | 'puerta_delantera_izquierda'
-  | 'puerta_delantera_derecha'
-  | 'puerta_trasera_izquierda'
-  | 'puerta_trasera_derecha'
-  | 'retrovisor_izquierdo'
-  | 'retrovisor_derecho'
-  | 'aleta_trasera_izquierda'
-  | 'aleta_trasera_derecha'
-  | 'maletero'
-  | 'parachoques_trasero'
-  | 'piloto_izquierdo'
-  | 'piloto_derecho'
-  | 'llanta_delantera_izquierda'
-  | 'llanta_delantera_derecha'
-  | 'llanta_trasera_izquierda'
-  | 'llanta_trasera_derecha';
-
-export interface Client {
-  name: string;
-  phone?: string;
-  email?: string;
+export interface DotInfo {
+  raw: string;
+  plant_code?: string | null;
+  date_code?: string | null;
+  week?: number | null;
+  year?: number | null;
+  age_years?: number | null;
 }
+
+export interface SidewallResult {
+  raw_text?: string | null;
+  size_text?: string | null;
+  width_mm?: number | null;
+  aspect_ratio?: number | null;
+  rim_inches?: number | null;
+  load_index?: number | null;
+  speed_rating?: string | null;
+  brand?: string | null;
+  model?: string | null;
+  dot?: DotInfo | null;
+  confidence?: number;
+  warnings?: string[];
+  source?: 'ai' | 'manual';
+}
+
+export type TreadMethod =
+  | 'not_measured'
+  | 'manual_gauge'
+  | 'interval_classifier'
+  | 'calibrated_geometry'
+  | 'coin_reference';
+
+export interface TreadDepthResult {
+  inner_mm: number | null;
+  center_mm: number | null;
+  outer_mm: number | null;
+  method: TreadMethod;
+  notes?: string[];
+}
+
+export interface TireAnalysis {
+  tire_id: TirePosition | string | null;
+  sidewall: SidewallResult | null;
+  tread_depth: TreadDepthResult;
+  requires_review: boolean;
+  review_reasons: string[];
+  model_versions?: Record<string, string>;
+  processing_ms?: number | null;
+}
+
+/** Respuesta de POST /demo/coin (una zona medida con la moneda de 1 €). */
+export interface CoinResult {
+  zone: 'inner' | 'center' | 'outer';
+  depth_mm: number | null;
+  confidence: number;
+  warnings: string[];
+}
+
+/* ---------- Daños 360° (ia360/CONTRATO.md · ficha.json) ---------- */
+
+export type Severidad = 'alta' | 'media' | 'baja';
+export type EstadoDano = 'confirmado' | 'pendiente_verificar';
+
+export interface Dano {
+  id: number;
+  zona: string;
+  /** Posición dentro de la pieza, 0-1 (ver CONTRATO.md). */
+  u: number;
+  v: number;
+  tipo: string;
+  descripcion: string;
+  severidad: Severidad;
+  confianza: number;
+  estado: EstadoDano;
+  t_video: [number, number];
+  /** Rutas relativas al ficha.json, p. ej. "evidencias/03_capo_frame.jpg". */
+  frame: string | null;
+  recorte: string | null;
+  bbox?: [number, number, number, number];
+  grupo: string | null;
+  vista?: string;
+  metodo_zona?: string;
+}
+
+export interface Ficha {
+  fuente: string;
+  matricula: string;
+  carroceria: string;
+  zonas_sin_ver: string[];
+  meta?: { keyframes?: number; segundos?: number };
+  danos: Dano[];
+}
+
+/* ---------- Vehículo ---------- */
 
 export interface Vehicle {
-  id: string;
   plate: string;
-  brand: string;
+  make: string;
   model: string;
-  year?: number;
-  mileage: number;
-  color?: string;
-  client: Client;
+  year: number | null;
+  odometer_km: number | null;
 }
 
-/** Caja delimitadora normalizada (0–1) sobre la fotografía. */
-export interface BoundingBox {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-export interface Damage {
+export interface Intervention {
   id: string;
-  part: VehiclePart;
-  type: DamageType;
-  severity: Severity;
-  source: DamageSource;
-  /** Confianza del modelo (0–1). Solo existe si source === 'ia'. */
-  confidence?: number;
-  status: DamageReviewStatus;
-  photoId?: string;
-  /** Fotografía de origen enviada por la API (`image_url`), si no está entre los medios de la inspección. */
-  photoUrl?: string;
-  bbox?: BoundingBox;
-  /**
-   * Punto del daño sobre el vehículo en coordenadas normalizadas (0–1), independientes
-   * del modelo 3D: x 0 = lado derecho → 1 = lado izquierdo; y 0 = suelo → 1 = techo;
-   * z 0 = trasera → 1 = frontal. El visor lo apoya sobre la superficie de la pieza.
-   */
-  position?: VehiclePoint;
-  notes?: string;
-  detectedAt: string;
-}
-
-/** Coordenadas normalizadas (0–1) sobre la caja del vehículo. */
-export interface VehiclePoint {
-  x: number;
-  y: number;
-  z: number;
-}
-
-export interface TireDepth {
-  /** Profundidad del dibujo en mm. */
-  inner: number;
-  center: number;
-  outer: number;
-}
-
-export interface Tire {
-  position: TirePosition;
-  brand: string;
-  size: string;
-  loadIndex: number;
-  speedCode: string;
-  dot?: string;
-  depth: TireDepth;
-  photoId?: string;
-}
-
-export type PhotoAngle =
-  | 'frontal'
-  | 'trasera'
-  | 'lateral_izquierdo'
-  | 'lateral_derecho'
-  | 'tres_cuartos_delantero'
-  | 'tres_cuartos_trasero'
-  | 'detalle'
-  | 'neumatico';
-
-export interface InspectionMedia {
-  id: string;
-  kind: 'foto' | 'video';
-  angle: PhotoAngle;
-  label: string;
-  /** URL real de la imagen. En los datos de demostración no hay fotografías. */
-  url?: string;
-  capturedAt?: string;
-}
-
-export interface Inspection {
-  id: string;
-  code: string;
-  vehicle: Vehicle;
-  type: InspectionType;
-  status: InspectionStatus;
-  /** Paso actual del proceso guiado (0–5). */
-  step: number;
-  technician: string;
-  createdAt: string;
-  updatedAt: string;
-  media: InspectionMedia[];
-  tires: Tire[];
-  damages: Damage[];
-  notes?: string;
-  validatedBy?: string;
-}
-
-export type ActivityKind =
-  | 'inspeccion_creada'
-  | 'inspeccion_completada'
-  | 'danio_confirmado'
-  | 'danio_descartado'
-  | 'neumatico_alerta'
-  | 'informe_generado';
-
-export interface Activity {
-  id: string;
-  kind: ActivityKind;
-  message: string;
-  at: string;
-  inspectionId?: string;
-}
-
-export interface AppNotification {
-  id: string;
+  date: string; // ISO
   title: string;
-  description: string;
-  at: string;
-  read: boolean;
-  inspectionId?: string;
+  odometer_km: number | null;
+  workshop: string;
 }
 
-export interface NewInspectionInput {
-  plate: string;
-  brand: string;
-  model: string;
-  year?: number;
-  mileage: number;
-  clientName: string;
-  clientPhone?: string;
-  clientEmail?: string;
-  type: InspectionType;
-  notes?: string;
+/* ---------- Bolsa de trabajo del taller ---------- */
+
+export type JobStatus = 'en_cola' | 'en_box' | 'listo';
+
+export interface WorkshopJob {
+  mechanic: string | null;
+  bay: number | null;
+  status: JobStatus;
+  /** Hora de entrada en la cola (ISO). */
+  queued_at: string;
 }
 
-export type InspectionPatch = Partial<
-  Pick<Inspection, 'status' | 'step' | 'tires' | 'damages' | 'media' | 'notes' | 'validatedBy'>
->;
+export interface VehicleRecord {
+  vehicle: Vehicle;
+  history: Intervention[];
+  /** Sesión del backend FastAPI (/demo/session). null = aún no se ha enviado nada. */
+  session: string | null;
+  /** Una entrada por rueda, tal como la devuelve /demo/sidewall + /demo/coin. */
+  tires: Record<TirePosition, TireAnalysis>;
+  ficha: Ficha | null;
+  /** URL base para resolver `frame`/`recorte` de la ficha. */
+  evidenceBase: string | null;
+  /** Asignación en el taller; null = el vehículo no está en la bolsa de trabajo. */
+  job: WorkshopJob | null;
+  /** true si los datos no vienen del backend (demo). */
+  sample: boolean;
+}

@@ -1,75 +1,67 @@
-/* RODI VISION — design tokens */
+/* RODI VISION — tokens. Colores tomados del logo real (public/rodi-assets/rodilogo.png). */
 :root {
   /* Marca */
-  --yellow: #f5c400;
-  --yellow-hover: #e3b600;
-  --yellow-soft: #fff6cc;
-  --yellow-ink: #6b5500;
-  --black: #17191c;
-  --black-2: #22252a;
-  --black-3: #2e3238;
-  --gray-50: #f4f5f6;
-  --gray-100: #eceef0;
-  --gray-200: #e1e4e8;
-  --gray-300: #c9ced5;
-  --gray-400: #9aa1ab;
-  --gray-500: #6b727d;
-  --gray-600: #4b515a;
+  --graphite: #444649;
+  --graphite-2: #2f3134;
+  --carbon: #111214;
+  --carbon-2: #1b1c1f;
+  --carbon-3: #2a2c30;
+  --carbon-line: #34363b;
+  --yellow: #ffd100;
+  --yellow-hover: #ffdd3d;
+  --yellow-soft: #fff7d1;
+  --paper: #f9f9fa;
   --white: #ffffff;
 
-  /* Semánticos */
-  --success: #13804b;
-  --success-soft: #e3f5ec;
-  --warning: #b25e00;
-  --warning-soft: #fff0dc;
+  /* Neutros */
+  --bg: #eeeff1;
+  --ink: #1f2023;
+  --muted: #5f6266;
+  --subtle: #727579;
+  --line: #e3e4e7;
+  --line-strong: #cfd1d5;
+  --gray-500: #6b6e72;
+
+  /* Estado */
+  --ok: #17773f;
+  --ok-soft: #e4f4ea;
+  --warn: #d98a00;
+  --warn-ink: #8a5600;
+  --warn-soft: #fff1d6;
   --danger: #c62828;
   --danger-soft: #fde8e8;
-  --info: #2457c5;
-  --info-soft: #e6eeff;
 
-  --text: var(--black);
-  --text-muted: var(--gray-500);
-  --text-subtle: var(--gray-400);
-  --border: var(--gray-200);
-  --border-strong: var(--gray-300);
-  --surface: var(--white);
-  --surface-2: var(--gray-50);
-  --focus: 0 0 0 3px rgba(245, 196, 0, 0.45);
+  /* Estado sobre negro (barras, puntos, insignias con texto carbón) */
+  --st-ok: #2bd06a;
+  --st-warn: #ffa31a;
+  --st-crit: #ff5a5f;
+  --st-none: #5b5e64;
+
+  --focus: 0 0 0 3px rgba(255, 209, 0, 0.75);
+  --font-cond: 'Barlow Condensed', 'Arial Narrow', var(--font);
 
   /* Tipografía */
   --font: 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --fs-xs: 12px;
   --fs-sm: 13px;
-  --fs-md: 14px;
+  --fs-md: 15px;
   --fs-lg: 16px;
-  --fs-xl: 20px;
-  --fs-2xl: 26px;
-  --fs-3xl: 32px;
-
-  /* Espaciado */
-  --s-1: 4px;
-  --s-2: 8px;
-  --s-3: 12px;
-  --s-4: 16px;
-  --s-5: 20px;
-  --s-6: 24px;
-  --s-8: 32px;
-  --s-10: 40px;
 
   /* Forma */
-  --radius-sm: 8px;
-  --radius: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 24px;
   --radius-full: 999px;
-  --shadow-sm: 0 1px 2px rgba(23, 25, 28, 0.05);
-  --shadow: 0 1px 3px rgba(23, 25, 28, 0.06), 0 6px 16px -8px rgba(23, 25, 28, 0.1);
-  --shadow-lg: 0 12px 40px -12px rgba(23, 25, 28, 0.28);
+  --shadow: 0 1px 2px rgba(31, 32, 35, 0.04), 0 8px 24px -16px rgba(31, 32, 35, 0.18);
+  --shadow-lg: 0 24px 64px -24px rgba(31, 32, 35, 0.35);
 
-  /* Layout */
-  --sidebar-w: 240px;
-  --header-h: 64px;
-  --mobile-nav-h: 64px;
-  --content-max: 1360px;
-
+  --page-pad: 40px;
+  --page-max: 1440px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (max-width: 720px) {
+  :root {
+    --page-pad: 16px;
+  }
 }

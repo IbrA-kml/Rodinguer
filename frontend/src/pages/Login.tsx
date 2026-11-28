@@ -3,7 +3,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { demoAllowed, useAuth } from '@/auth/AuthContext';
 import { SessionLoading } from '@/auth/SessionLoading';
-import { Button } from '@/components/ui';
+import { Button } from '@/components/Button';
 
 type FieldErrors = { operator?: string; pin?: string };
 
