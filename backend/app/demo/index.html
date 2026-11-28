@@ -73,6 +73,25 @@ progress{width:100%}
 .dmg img{width:96px;height:96px;object-fit:cover;border-radius:8px;background:#000;cursor:zoom-in}
 .sev-alta{border-color:var(--bad);color:var(--bad)} .sev-media{border-color:var(--warn);color:var(--warn)} .sev-baja{border-color:var(--muted);color:var(--muted)}
 .chip.pending{border-style:dashed}
+.carsvg{display:block;width:100%;max-width:340px;margin:8px auto 0}
+.carsvg .wheel{cursor:pointer}
+.carsvg .wheel rect{fill:var(--ink);transition:fill .15s}
+.carsvg .wheel.done rect{fill:var(--ok)}
+.carsvg .wheel:hover rect,.carsvg .wheel:focus rect{fill:var(--accent)}
+.carsvg .wheel text{font:600 11px var(--font);fill:var(--ink)}
+.carsvg .body{fill:var(--surface);stroke:var(--line);stroke-width:2}
+.carsvg .glass{fill:var(--line)}
+.carsvg .lbl{font:600 11px var(--font);fill:var(--muted);letter-spacing:.08em}
+.tire .go{font-size:13px;color:var(--accent);font-weight:600}
+.guide{position:fixed;inset:0;z-index:20;background:rgba(10,12,14,.72);display:grid;place-items:end center;
+  padding:0 max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-right))}
+.guide .sheet{background:var(--surface);border-radius:16px;max-width:560px;width:100%;padding:18px;display:grid;gap:12px;max-height:92vh;overflow:auto}
+.guide svg{width:100%;height:auto;max-height:42vh}
+.guide ol{margin:0;padding-left:20px;display:grid;gap:4px}
+.guide .row label{display:flex;gap:8px;align-items:center;font-size:14px}
+.illus{width:100%;height:auto;max-height:180px}
+.ink{stroke:var(--ink)} .fill-ink{fill:var(--ink)} .fill-muted{fill:var(--muted)} .fill-acc{fill:var(--accent)}
+.stroke-acc{stroke:var(--accent)} .fill-surface{fill:var(--surface)} .fill-line{fill:var(--line)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:no-preference){button{transition:transform .08s}button:active{transform:scale(.98)}}
 </style>
@@ -96,8 +115,20 @@ progress{width:100%}
 
 <!-- HUB -->
 <section id="v-hub" hidden>
-  <h2>Tria què vols provar</h2>
-  <p class="muted small">Vehicle vist des de dalt.</p>
+  <h2>Tria un pneumàtic</h2>
+  <p class="muted small">Cotxe vist des de dalt. Toca una roda per fer-ne el flanc i la profunditat.</p>
+  <svg class="carsvg" viewBox="0 0 260 360" role="group" aria-label="Cotxe vist des de dalt">
+    <text class="lbl" x="130" y="14" text-anchor="middle">DAVANT</text>
+    <rect class="body" x="62" y="24" width="136" height="312" rx="46"/>
+    <path class="glass" d="M82 92 Q130 70 178 92 L170 126 Q130 114 90 126 Z"/>
+    <path class="glass" d="M90 262 Q130 274 170 262 L178 292 Q130 310 82 292 Z"/>
+    <g class="wheel" data-tire="front_left" tabindex="0"><rect x="34" y="64" width="26" height="62" rx="7"/><text x="22" y="56" text-anchor="start">Davant esq.</text></g>
+    <g class="wheel" data-tire="front_right" tabindex="0"><rect x="200" y="64" width="26" height="62" rx="7"/><text x="238" y="56" text-anchor="end">Davant dta.</text></g>
+    <g class="wheel" data-tire="rear_left" tabindex="0"><rect x="34" y="232" width="26" height="62" rx="7"/><text x="22" y="312" text-anchor="start">Darrere esq.</text></g>
+    <g class="wheel" data-tire="rear_right" tabindex="0"><rect x="200" y="232" width="26" height="62" rx="7"/><text x="238" y="312" text-anchor="end">Darrere dta.</text></g>
+    <text class="lbl" x="130" y="354" text-anchor="middle">DARRERE</text>
+  </svg>
+  <p class="muted small">Esquerra i dreta des del seient del conductor. Verd = ja té flanc i profunditat.</p>
   <div class="car" id="car">
     <div class="axle">Davant</div>
     <button class="tire" data-tire="front_left"></button>
@@ -120,6 +151,17 @@ progress{width:100%}
 
   <div class="stack card">
     <div class="step"><b>1</b><h3>Foto del flanc</h3></div>
+    <svg class="illus" viewBox="0 0 320 170" aria-hidden="true">
+      <g fill="none" stroke-linecap="round">
+        <path class="stroke-acc" stroke-width="4" d="M30 16h26M30 16v26M290 16h-26M290 16v26M30 154h26M30 154v-26M290 154h-26M290 154v-26"/>
+        <circle class="ink" stroke-width="22" cx="160" cy="85" r="58"/>
+        <circle class="ink" stroke-width="2" cx="160" cy="85" r="30"/>
+        <path class="stroke-acc" stroke-width="3" d="M8 40l26 14M4 70l30 8M8 100l26-4"/>
+      </g>
+      <text class="fill-surface" font-size="9" font-weight="700" x="160" y="33" text-anchor="middle">205/55 R16 91V</text>
+      <text class="fill-muted" font-size="10" x="20" y="132">llum</text><text class="fill-muted" font-size="10" x="20" y="144">de costat</text>
+      <text class="fill-muted" font-size="10" x="300" y="85" text-anchor="end">roda</text><text class="fill-muted" font-size="10" x="300" y="97" text-anchor="end">sencera</text>
+    </svg>
     <p class="tip">Roda sencera dins la foto, mòbil paral·lel al flanc. Il·lumina de costat (llanterna o llum rasant): el text és en relleu negre sobre negre.</p>
     <button data-shot="sidewall">Fer foto del flanc</button>
     <div id="sw-out"></div>
@@ -133,7 +175,21 @@ progress{width:100%}
 
   <div class="stack card">
     <div class="step"><b>3</b><h3>Profunditat amb moneda d'1 €</h3></div>
-    <p class="tip">Posa la moneda dreta dins del solc, tocant el fons, i fes la foto de cara, a 10–15 cm. La moneda ha d'ocupar com a mínim un terç de la foto.</p>
+    <svg class="illus" viewBox="0 0 320 170" aria-hidden="true">
+      <circle class="fill-acc" cx="160" cy="88" r="56"/>
+      <circle fill="none" class="ink" stroke-width="2" cx="160" cy="88" r="38" opacity=".45"/>
+      <text class="fill-ink" font-size="18" font-weight="800" x="160" y="72" text-anchor="middle">1 €</text>
+      <rect class="fill-ink" x="10" y="104" width="300" height="58" rx="6"/>
+      <path fill="none" class="stroke-acc" stroke-width="2" stroke-dasharray="6 5" d="M10 104h300"/>
+      <path fill="none" stroke="#9aa3ab" stroke-width="1.5" stroke-dasharray="3 4" d="M104 144h112"/>
+      <text fill="#cfd5da" font-size="10" x="160" y="158" text-anchor="middle">fons del solc (amagat per la goma)</text>
+      <text class="fill-muted" font-size="10" x="314" y="98" text-anchor="end">vora de la goma</text>
+      <path fill="none" class="stroke-acc" stroke-width="2" d="M262 18v26M254 36l8 8 8-8"/>
+      <text class="fill-muted" font-size="10" x="10" y="16">la moneda entra al solc</text>
+      <text class="fill-muted" font-size="10" x="10" y="28">com en una ranura</text>
+      <text class="fill-muted" font-size="10" x="276" y="16" text-anchor="end">foto de cara</text>
+    </svg>
+    <p class="tip">Fica la moneda dins del solc com si l'entressis per una ranura, dreta i tocant el fons. Fes la foto de cara a la moneda, a 10–15 cm: la goma n'ha de tapar la part de baix.</p>
     <div class="zones" id="zones"></div>
   </div>
 
@@ -163,6 +219,17 @@ progress{width:100%}
     <div id="dmg-out"></div>
   </div>
 </section>
+
+<div class="guide" id="guide" hidden role="dialog" aria-modal="true" aria-labelledby="guide-title">
+  <div class="sheet">
+    <h3 id="guide-title"></h3>
+    <div id="guide-art"></div>
+    <ol id="guide-list"></ol>
+    <div class="row"><label><input type="checkbox" id="guide-skip"> No tornis a mostrar aquesta ajuda</label></div>
+    <button id="guide-go">Fer la foto</button>
+    <button id="guide-cancel" class="secondary">Cancel·lar</button>
+  </div>
+</div>
 
 <input id="file-img" type="file" accept="image/*" capture="environment" hidden>
 <input id="file-vid" type="file" accept="video/*" capture="environment" hidden>
@@ -200,6 +267,30 @@ async function shrink(file, max = 2048){
 }
 
 function pick(kind, cb){ pending = cb; const inp = kind === "video" ? $("#file-vid") : $("#file-img"); inp.value = ""; inp.click(); }
+
+// Visual guide shown right before the camera opens (can be skipped per type)
+const GUIDES = {
+  sidewall: { title: "Foto del flanc", art: () => document.querySelector("#v-tire .illus").outerHTML,
+    steps: ["Tota la roda dins la foto, centrada.", "Mòbil paral·lel al flanc (no de biaix).", "Llum de costat: llanterna del mòbil o llum rasant.", "Sense zoom ni flaix."] },
+  coin: { title: "Foto de la moneda", art: () => document.querySelectorAll("#v-tire .illus")[1].outerHTML,
+    steps: ["Fica la moneda d'1 € dins del solc com en una ranura, dreta i tocant el fons.", "Mòbil de cara a la moneda, a 10–15 cm: la goma n'ha de tapar la part de baix.", "La moneda ha d'ocupar un terç de la foto.", "Darrere de la moneda només goma (ni mà ni terra clar).", "No la posis damunt de les barretes de desgast (TWI)."] },
+  video: { title: "Vídeo 360°", art: () => VIDEO_SVG,
+    steps: ["Comença pel davant del cotxe.", "Fes la volta sencera caminant a poc a poc, a 1,5 m.", "Mòbil vertical, 40–60 s, sense zoom.", "Millor 1080p que 4K: puja més ràpid."] },
+};
+const VIDEO_SVG = `<svg class="illus" viewBox="0 0 320 170" aria-hidden="true"><rect class="fill-line" x="120" y="45" width="80" height="80" rx="18"/>
+  <circle fill="none" class="stroke-acc" stroke-width="3" stroke-dasharray="8 6" cx="160" cy="85" r="70"/>
+  <path class="fill-acc" d="M226 62l12 4-4 12z"/><text class="fill-muted" font-size="10" x="160" y="89" text-anchor="middle">cotxe</text>
+  <text class="fill-muted" font-size="10" x="160" y="10" text-anchor="middle">comença pel davant</text></svg>`;
+function guided(kind, cb){
+  const g = GUIDES[kind];
+  if (store.get("rodi-guide-skip-" + kind) === "1") return pick(kind === "video" ? "video" : "img", cb);
+  $("#guide-title").textContent = g.title;
+  $("#guide-art").innerHTML = g.art();
+  $("#guide-list").replaceChildren(...g.steps.map(t => el("li", { textContent: t })));
+  $("#guide-skip").checked = false; $("#guide").hidden = false;
+  $("#guide-go").onclick = () => { if ($("#guide-skip").checked) store.set("rodi-guide-skip-" + kind, "1"); $("#guide").hidden = true; pick(kind === "video" ? "video" : "img", cb); };
+  $("#guide-cancel").onclick = () => { $("#guide").hidden = true; };
+}
 $("#file-img").addEventListener("change", e => { const f = e.target.files[0]; if (f && pending) pending(f); });
 $("#file-vid").addEventListener("change", e => { const f = e.target.files[0]; if (f && pending) pending(f); });
 
@@ -228,8 +319,12 @@ async function openHub(){
       el("span", { className: "chip" + (s.size_ai ? " done" : ""), textContent: s.size_ai ? "Flanc: " + s.size_ai : "Flanc" }),
       el("span", { className: "chip" + (coins ? " done" : ""), textContent: "Moneda " + coins + "/3" }),
       el("span", { className: "chip" + (s.truth ? " done" : ""), textContent: "Referència" }));
-    btn.replaceChildren(el("span", { className: "name", textContent: TIRES[t] }), chips);
+    btn.replaceChildren(el("span", { className: "name", textContent: TIRES[t] }), chips, el("span", { className: "go", textContent: "Toca per provar ›" }));
     btn.onclick = () => openTire(t);
+    const w = document.querySelector(`.wheel[data-tire="${t}"]`);
+    w.classList.toggle("done", !!s.size_ai && coins > 0);
+    w.onclick = () => openTire(t);
+    w.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openTire(t); } };
   });
   $("#go-video").textContent = "Vídeo 360° del vehicle" + (summary.videos.length ? " (" + summary.videos.length + " desat" + (summary.videos.length > 1 ? "s" : "") + ")" : "");
   show("hub");
@@ -246,11 +341,13 @@ function openTire(t){
   renderZones(); show("tire");
 }
 
-document.querySelector('[data-shot="sidewall"]').onclick = () => pick("img", async f => {
+document.querySelector('[data-shot="sidewall"]').onclick = () => guided("sidewall", async f => {
   const out = $("#sw-out"); out.replaceChildren(el("p", { className: "spinner", textContent: "Analitzant el flanc…" }));
-  const fd = new FormData(); fd.append("session", session); fd.append("tire", tire); fd.append("image", await shrink(f), "flanc.jpg");
+  const blob = await shrink(f);
+  const fd = new FormData(); fd.append("session", session); fd.append("tire", tire); fd.append("image", blob, "flanc.jpg");
   try {
     const r = await api("/demo/sidewall", { method: "POST", body: fd }); const sw = r.sidewall || {};
+    const photo = await regionsPhoto(URL.createObjectURL(blob), sw.regions || []);
     const nn = v => v == null || v === "" ? "no llegit" : String(v);
     const kv = el("dl", { className: "kv" });
     [["Marca", sw.brand], ["Model", sw.model], ["Càrrega / velocitat", sw.load_index ? sw.load_index + (sw.speed_rating || "") : null],
@@ -258,13 +355,32 @@ document.querySelector('[data-shot="sidewall"]').onclick = () => pick("img", asy
      ["Confiança", sw.confidence != null ? Math.round(sw.confidence * 100) + " %" : null],
      ["Temps", r.processing_ms != null ? (r.processing_ms / 1000).toFixed(1) + " s" : null]]
       .forEach(([k, v]) => kv.append(el("dt", { textContent: k }), el("dd", { textContent: nn(v) })));
-    const nodes = [el("div", { className: "big", textContent: sw.size_text || "Mida no llegida" }), kv];
+    const nodes = [photo, el("div", { className: "big", textContent: sw.size_text || "Mida no llegida" }), kv];
     if (r.requires_review && r.review_reasons?.length) nodes.push(el("p", { className: "review", textContent: "Cal revisar: " + r.review_reasons.join(" · ") }));
     out.replaceChildren(...nodes);
     if (!$("#truth-size").value && sw.size_text) $("#truth-size").value = sw.size_text;
     summary.tires[tire].size_ai = sw.size_text;
   } catch (e) { out.replaceChildren(el("p", { className: "err", textContent: "Error: " + e.message })); }
 });
+
+const REGION_NAMES = { Size: "Mida", DOT: "DOT", Brand: "Marca", Model: "Model" };
+async function regionsPhoto(url, regions){
+  const img = el("img", { src: url, alt: "Foto del flanc" });
+  await new Promise(res => { img.onload = res; img.onerror = res; });
+  const W = img.naturalWidth || 1, H = img.naturalHeight || 1, ns = "http://www.w3.org/2000/svg", sw = Math.max(2, W / 250);
+  const svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("preserveAspectRatio", "none");
+  for (const r of regions){
+    if (!r.bbox || r.label === "full_image") continue;
+    const b = r.bbox, rect = document.createElementNS(ns, "rect"), t = document.createElementNS(ns, "text");
+    const color = r.label === "Size" ? "#f0ad25" : "#3fa7f0";
+    Object.entries({ x: b.x1, y: b.y1, width: b.x2 - b.x1, height: b.y2 - b.y1, fill: "none", stroke: color, "stroke-width": sw }).forEach(([k, v]) => rect.setAttribute(k, v));
+    Object.entries({ x: b.x1, y: Math.max(b.y1 - sw * 2, sw * 8), fill: color, "font-size": sw * 8, "font-weight": 700 }).forEach(([k, v]) => t.setAttribute(k, v));
+    t.textContent = (REGION_NAMES[r.label] || r.label) + (r.text ? ": " + r.text : "");
+    svg.append(rect, t);
+  }
+  const box = el("div", { className: "photo" }, img); box.append(svg);
+  return box;
+}
 
 const TIPS = [
   [/too small/, "Acosta't més: la moneda surt massa petita."],
@@ -283,7 +399,7 @@ function renderZones(){
   for (const [z, name] of Object.entries(ZONES)){
     const zone = el("div", { className: "zone", id: "zone-" + z });
     zone.append(el("div", { className: "row" }, el("h3", { textContent: name })),
-                el("button", { className: "secondary", textContent: "Foto moneda · " + name, onclick: () => pick("img", f => coin(z, f)) }),
+                el("button", { className: "secondary", textContent: "Foto moneda · " + name, onclick: () => guided("coin", f => coin(z, f)) }),
                 el("div", { className: "zone-out" }));
     box.append(zone);
     const prev = summary.tires[tire]?.coin?.[z];
@@ -335,7 +451,7 @@ $("#save-truth").onclick = async () => {
 };
 
 // ---------- video ----------
-document.querySelector('[data-shot="video"]').onclick = () => pick("video", f => {
+document.querySelector('[data-shot="video"]').onclick = () => guided("video", f => {
   const prog = $("#vid-prog"), out = $("#vid-out"); prog.hidden = false; prog.value = 0;
   out.replaceChildren(el("p", { className: "spinner", textContent: "Pujant " + (f.size / 1e6).toFixed(0) + " MB…" }));
   const fd = new FormData(); fd.append("session", session); fd.append("video", f, f.name || "video.mp4");
@@ -396,9 +512,10 @@ function renderFicha(id, r){
 }
 
 // ---------- boot ----------
-const prev = store.get("rodi-demo-session");
+const qs = new URLSearchParams(location.search).get("s");
+const prev = qs || store.get("rodi-demo-session");
 if (prev){ setSession(prev); $("#resume").hidden = false; }
-show("start");
+if (qs) openHub(); else show("start");
 </script>
 </body>
 </html>
