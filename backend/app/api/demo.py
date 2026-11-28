@@ -341,8 +341,22 @@ def frame_values(texts: list[str]) -> dict:
     """Votable values of one frame: size parts, load/speed, brand and DOT date."""
     from ai.tires.parser.tire_code import match_brand, parse_dot
 
+    from ai.tires.ocr_reader.sidewall_fast import parse_size
+
     out = {}
     for t in texts:
+        # tyre grammar first (accepts '.'/',' as slash, rejects impossible sizes, '391V' -> 91V)
+        p = parse_size(t)
+        if p:
+            m = re.match(r"(T?)(\d{3})/(\d{2})(ZR|R|D)(\d{2})", p["size"])
+            whole = {"width": m[2], "aspect": m[3], "construction": m[4], "rim": m[5]}
+            if m[1]:
+                whole["prefix"] = m[1]
+            if p.get("service"):
+                whole["service"] = p["service"]
+            for k, v in whole.items():
+                out.setdefault(k, v)
+            continue
         for k, v in size_parts(t).items():
             out.setdefault(k, v)
     joined = " ".join(t for t in texts if t)

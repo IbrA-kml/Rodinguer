@@ -7,6 +7,8 @@ ultralytics==8.4.220
 opencv-python-headless==5.1.0.95
 paddlepaddle==3.3.1        # paddlepaddle-gpu on CUDA machines
 paddleocr==3.7.0
+rapidocr==3.10.0           # fast sidewall reader (PP-OCRv6 in ONNX), default; RODI_READER=paddle for the old path
+onnxruntime==1.32.0
 numpy==2.3.5
 pyyaml==6.0.2
 pillow==13.0.0
