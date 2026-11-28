@@ -29,17 +29,20 @@ cd rodi-view-eps
 
 Treballem a GitHub: cada `git push` a GitHub se sincronitza automàticament amb el mirror d'**Entire** (`/gh/IbrA-kml/rodi-view-eps`).
 
-### Activar Entire localment en un nou clon
+### Activar Entire i Entire Memories (Brain) en un nou clon
 
-El repositori ja inclou la configuració compartida d'Entire (`.entire/settings.json`) i hooks/skills per a **Claude Code, Codex, Antigravity, Cursor i Copilot CLI**. En fer un clon nou, instal·la els git hooks locals amb:
+El repositori ja inclou la configuració compartida d'Entire (`.entire/settings.json`, `.entire/agent-guide.md`) i hooks/skills per a **Claude Code, Codex, Antigravity, Cursor i Copilot CLI**. En fer un clon nou, executa:
 
 ```bash
 entire configure --force
-entire status
-entire doctor
+entire plugin install brain
+entire plugin install graph --yes
+entire brain setup
+entire brain connect
+entire brain memories sync
 ```
 
-*(Si vols utilitzar comandes de núvol com `entire trail` o `entire search`, inicia sessió prèviament amb `entire login`.)*
+*(Assegura't d'estar autenticat amb `entire login` perquè `entire brain connect` i `entire brain memories sync` comparteixin les memòries amb tot l'equip a Entire Memories.)*
 
 ## Branques i estat actual
 

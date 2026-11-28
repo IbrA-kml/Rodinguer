@@ -15,3 +15,8 @@ Abans d'editar cap fitxer o proposar arquitectura, llegeix en aquest ordre:
 - **Entire:** aquest repo té Entire habilitat (`.entire/settings.json` + `.claude/settings.json` + skills `.claude/skills/entire/`). Consulta `entire agent-help` per inspeccionar checkpoints/sessions; cada push a GitHub se sincronitza amb `/gh/IbrA-kml/rodi-view-eps`.
 - **Protecció d'entrenaments actius:** comprova `pgrep -fl "train_|queue.sh"` abans de fer `git checkout` o modificar fitxers a `backend/`.
 - **Handoff obligatori:** en acabar una fita o mesurar mètriques reals, actualitza la Secció 7 de [`docs/SHARED_MEMORY.md`](./docs/SHARED_MEMORY.md).
+
+<!-- entire-agent:begin -->
+Read .entire/agent-guide.md for this repository's workflow, source inspection, and verification guidance.
+@.entire/agent-guide.md
+<!-- entire-agent:end -->

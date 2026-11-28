@@ -27,6 +27,7 @@ backend/runs/
 backend/logs/
 backend/checkpoints/
 backend/models/*.pt
+backend/models/*.json
 backend/models/*.onnx
 *.pt
 *.pth
