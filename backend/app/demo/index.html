@@ -425,7 +425,7 @@ async function renderSidewall(r, photoUrl, scanNote){
 function sizeLabel(sw){
   if (sw.width_mm != null && sw.size_text) return sw.size_text;
   if (sw.aspect_ratio != null && sw.rim_inches != null)
-    return `…/${sw.aspect_ratio} R${sw.rim_inches}` + (sw.load_index ? ` ${sw.load_index}${sw.speed_rating || ""}` : "") + " · falta l'amplada";
+    return `…/${sw.aspect_ratio} ${sw.construction || "R"}${sw.rim_inches}` + (sw.load_index ? ` ${sw.load_index}${sw.speed_rating || ""}` : "") + " · falta l'amplada";
   return "Mida no llegida";
 }
 

@@ -139,12 +139,19 @@ def _scan(c, sid, tire, n):
 
 def test_size_parts_from_noisy_ocr():
     from app.api.demo import size_parts
-    assert size_parts("205/55R16") == {"width": "205", "aspect": "55", "rim": "16"}
-    assert size_parts("205155R16 94W") == {"width": "205", "aspect": "55", "rim": "16", "service": "94W"}
-    assert size_parts("5155R16") == {"aspect": "55", "rim": "16"}       # width cut off
-    assert size_parts("HE 155R16") == {"aspect": "55", "rim": "16"}     # no "155R16" full size
-    assert size_parts("203/55R16") == {"aspect": "55", "rim": "16"}     # 203 does not exist
+    R = {"construction": "R"}
+    assert size_parts("205/55R16") == {"width": "205", "aspect": "55", "rim": "16", **R}
+    assert size_parts("205155R16 94W") == {"width": "205", "aspect": "55", "rim": "16", "service": "94W", **R}
+    assert size_parts("5155R16") == {"aspect": "55", "rim": "16", **R}       # width cut off
+    assert size_parts("HE 155R16") == {"aspect": "55", "rim": "16", **R}     # no "155R16" full size
+    assert size_parts("203/55R16") == {"aspect": "55", "rim": "16", **R}     # 203 does not exist
+    assert size_parts("205/55816") == {"width": "205", "aspect": "55", "rim": "16", **R}  # R read as 8
     assert size_parts("GOODYEAR") == {}
+    # spare wheel of the 2026-11-28 test: diagonal (D), temporary (T), service with a hyphen
+    assert size_parts("25/70D17-98M") == {"aspect": "70", "rim": "17", "construction": "D", "service": "98M"}
+    assert size_parts("T125/70D17-98M")["prefix"] == "T"
+    assert size_parts("225/40ZR18 92Y")["construction"] == "ZR"
+    assert size_parts("USE 060-N0 FK-090") == {}
 
 
 def test_generic_sidewall_words_are_not_a_brand():
@@ -295,3 +302,27 @@ def test_deferred_scan_unreadable_video(client):
     j = c.post("/demo/scan/upload", data={"session": sid, "tire": "front_left"},
                files={"video": ("x.mp4", b"not a video", "video/mp4")}).json()
     assert j["status"] == "error" and c.get(f"/demo/scan/job/{sid}/front_left").json()["status"] == "error"
+
+
+def test_scan_spare_wheel_size(client, monkeypatch):
+    _script(monkeypatch, [["MAX. LOAL 0214393 5/70D17-98M"], ["T125/70D17-98M"], ["T125/70D17 98M"]])
+    c, _ = client
+    sid = c.post("/demo/session").json()["session"]
+    c.post("/demo/scan/start", data={"session": sid, "tire": "front_left"})
+    last = _scan(c, sid, "front_left", 3)[-1]
+    assert last["fields"]["size"]["value"] == "T125/70 D17" and last["size_done"]
+    fin = c.post("/demo/scan/finish", data={"session": sid, "tire": "front_left"}).json()
+    assert fin["sidewall"]["size_text"].replace(" ", "") == "T125/70D1798M"
+    assert fin["sidewall"]["construction"] == "D" and fin["sidewall"]["load_index"] == 98
+
+
+def test_unconfirmed_width_is_not_shown(client, monkeypatch):
+    """Spare wheel of the 2026-11-28 test: '325' read once for 125, aspect and rim read 3 times."""
+    _script(monkeypatch, [["5/70D17-98M"], ["325/70D17-98M"], ["70D17-98M"]])
+    c, _ = client
+    sid = c.post("/demo/session").json()["session"]
+    c.post("/demo/scan/start", data={"session": sid, "tire": "front_left"})
+    _scan(c, sid, "front_left", 3)
+    sw = c.post("/demo/scan/finish", data={"session": sid, "tire": "front_left"}).json()["sidewall"]
+    assert sw.get("size_text") is None and sw.get("width_mm") is None
+    assert sw["aspect_ratio"] == 70 and sw["rim_inches"] == 17 and sw["construction"] == "D" and sw["load_index"] == 98

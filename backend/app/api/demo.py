@@ -206,29 +206,37 @@ _GENERIC_WORDS = re.compile(r"\b(RADIAL|TUBELESS|REINFORCED|EXTRA|LOAD|STEEL|MAD
 _scan_lock = threading.Lock()
 _ocr_lock = threading.Lock()
 
-_SIZE_FULL = re.compile(r"(\d{3})[/1IL|\\]?(\d{2})Z?R(\d{2})")
-_SIZE_PART = re.compile(r"(\d{2})Z?R(\d{2})")
-_SERVICE = re.compile(r"R\d{2}(\d{2,3})([HJKLMNPQRSTUVWY])")
+# construction: R (radial), ZR, D (diagonal, spare wheels), B; OCR often reads R as 8.
+# T in front = temporary spare (e.g. T125/70D17 98M).
+_SIZE_FULL = re.compile(r"(T)?(\d{3})([/1IL|\\]?)(\d{2})(ZR|R|8|D|B)(\d{2})")
+_SIZE_PART = re.compile(r"(\d{2})(ZR|R|D|B)(\d{2})")
+_SERVICE = re.compile(r"(?:ZR|R|8|D|B)\d{2}-?(\d{2,3})([HJKLMNPQRSTUVWY])")
 
 
 def size_parts(text: str) -> dict:
-    """Width / aspect / rim / service from noisy OCR text (a slash read as 1, I or L is ok)."""
-    t = re.sub(r"\s+", "", (text or "").upper()).replace("O", "0")
+    """Width / aspect / rim / construction / service from noisy OCR text.
+
+    Accepts a slash read as 1, I or L, R read as 8, O read as 0 and S read as 5.
+    """
+    t = re.sub(r"\s+", "", (text or "").upper()).replace("O", "0").replace("S", "5")
     out = {}
     m = _SIZE_FULL.search(t)
+    if m and m[5] == "8" and not m[3]:
+        m = None  # "8" as R only after a slash: digit runs like 108200 are not sizes
     if m:
-        w, a, r = int(m[1]), int(m[2]), int(m[3])
+        prefix, w, a, c, r = m[1], int(m[2]), int(m[4]), m[5], int(m[6])
         if 125 <= w <= 355 and w % 10 == 5:
             out["width"] = str(w)
+            if prefix:
+                out["prefix"] = prefix
     else:
         m = _SIZE_PART.search(t)
         if not m:
             return out
-        a, r = int(m[1]), int(m[2])
-    if 25 <= a <= 85 and a % 5 == 0:
-        out["aspect"] = str(a)
-    if 12 <= r <= 24:
-        out["rim"] = str(r)
+        a, c, r = int(m[1]), m[2], int(m[3])
+    if not (25 <= a <= 85 and a % 5 == 0 and 12 <= r <= 24):
+        return {}  # aspect and rim must both exist, or nothing of it counts
+    out.update(aspect=str(a), rim=str(r), construction="R" if c == "8" else c)
     s = _SERVICE.search(t)
     if s and 60 <= int(s[1]) <= 125:
         out["service"] = f"{int(s[1])}{s[2]}"
@@ -255,8 +263,9 @@ def _turn(img: np.ndarray, deg: float) -> np.ndarray:
 def ocr_texts(reader, img: np.ndarray, k: int) -> list[str]:
     """PaddleOCR on sidewall close-ups, as few reads as possible (~0.3 s each on the Mac Mini).
 
-    1 read when the fitted frame already gives a whole size; else one more turned +-8 deg;
-    every 3rd frame one larger turn for the tilted text on the sides (DOT, brand).
+    1 read when the fitted frame already gives a whole size; else one more turned +-8 deg
+    (both turns when the first read saw part of the size); every 3rd frame one larger turn
+    for the tilted text on the sides (DOT, brand).
     """
     half = _fit(img, 960)
 
@@ -264,8 +273,10 @@ def ocr_texts(reader, img: np.ndarray, k: int) -> list[str]:
         return " ".join(line.text for line in reader.read(v))
 
     texts = [read(half)]
-    if not all(p in size_parts(texts[0]) for p in SIZE_PARTS):
-        texts.append(read(_turn(half, -8 if k % 2 else 8)))
+    first = size_parts(texts[0])
+    if not all(p in first for p in SIZE_PARTS):
+        turns = (-8, 8) if first else ((-8,) if k % 2 else (8,))
+        texts += [read(_turn(half, d)) for d in turns]
     if k % 3 == 0:
         texts.append(read(_turn(half, SCAN_TURNS[(k // 3) % len(SCAN_TURNS)])))
     return texts
@@ -302,8 +313,10 @@ def scan_status(state: dict) -> dict:
     votes = state["votes"]
     parts = {p: _leader(votes.get(p, {})) for p in SIZE_PARTS}
     w, a, r = (parts[p][0] for p in SIZE_PARTS)
+    c = _leader(votes.get("construction", {}))[0] or "R"
+    t = _leader(votes.get("prefix", {}))[0] or ""
     fields = {"size": {
-        "value": f"{w or '…'}/{a or '…'} R{r or '…'}" if (a or r) else None,
+        "value": f"{t}{w or '…'}/{a or '…'} {c}{r or '…'}" if (a or r) else None,
         "votes": min(parts[p][1] for p in SIZE_PARTS),
         "done": all(parts[p][2] for p in SIZE_PARTS), "required": True,
         "parts": {p: {"value": v, "votes": n, "done": ok} for p, (v, n, ok) in parts.items()}}}
@@ -418,16 +431,22 @@ def build_scan_analysis(tire: str, state: dict) -> dict:
     capture = max(reads, key=lambda n: sum(1 for k, v in reads[n]["values"].items() if voted.get(k) == v))
     sw = {"regions": [], "raw_text": " | ".join(t for t in reads[capture]["texts"] if t) or None,
           "warnings": [f"merged from {st['frames']} video frames"], "flags": [], "source": "ai"}
-    parts = {p: F["size"]["parts"][p]["value"] for p in SIZE_PARTS}
+    # only confirmed parts (MIN_VOTES): a width read once ('325' for 125) is not shown
+    parts = {p: v["value"] if v["done"] else None for p, v in F["size"]["parts"].items()}
+    service = F["service"]["value"] if F["service"]["votes"] >= MIN_VOTES else None
+    constr = _leader(state["votes"].get("construction", {}))[0] or "R"
     if all(parts.values()):
-        text = f"{parts['width']}/{parts['aspect']} R{parts['rim']}" + (f" {F['service']['value']}" if F["service"]["value"] else "")
+        text = F["size"]["value"] + (f" {service}" if service else "")
         p = parse_tire_text(text)
         sw.update(size_text=p.size_text, width_mm=p.width_mm, aspect_ratio=p.aspect_ratio,
                   construction=p.construction, rim_inches=p.rim_inches, load_index=p.load_index,
                   load_kg=p.load_kg, speed_rating=p.speed_rating, speed_kmh=p.speed_kmh)
     else:  # partial size: shown as partial by the page, never completed by guessing
         sw.update(aspect_ratio=int(parts["aspect"]) if parts["aspect"] else None,
-                  rim_inches=float(parts["rim"]) if parts["rim"] else None)
+                  rim_inches=float(parts["rim"]) if parts["rim"] else None,
+                  construction=constr if parts["rim"] else None)
+        if service and parts["rim"]:
+            sw.update(load_index=int(service[:-1]), speed_rating=service[-1])
     if F["brand"]["value"]:
         sw["brand"] = F["brand"]["value"].title()
     if F["dot"]["value"]:
@@ -468,6 +487,7 @@ def scan_finish(session: str = Form(...), tire: str = Form(...)) -> dict:
 SCAN_SAMPLES_PER_S = 3
 SCAN_MAX_FRAMES = 90
 SCAN_EXTRA_FRAMES = 10   # after the size is confirmed, frames still read for brand/DOT
+SCAN_NEIGHBOUR_STEP = 3  # frames apart of the extra reads after a frame that saw the size
 _SCAN_IMAGE_RE = re.compile(r"^scan_[0-9_]+\.jpg$")
 _scan_job_lock = threading.Lock()
 
@@ -513,6 +533,7 @@ def run_scan_job(video_path: Path, d: Path, tire: str) -> None:
             reader = get_pipeline().reader
             state = _new_scan()
             todo, cap, i, size_at = set(wanted), cv2.VideoCapture(str(video_path)), 0, None
+            n_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
             while todo:
                 ok, f = cap.read()
                 if not ok:
@@ -526,6 +547,12 @@ def run_scan_job(video_path: Path, d: Path, tire: str) -> None:
                     values = frame_values(texts)
                     state["frames"] += 1
                     state["ms_total"] += ms
+                    # the size is on screen only briefly: read the next frames too for more votes
+                    if size_at is None and any(p in values for p in SIZE_PARTS):
+                        extra = {j for j in range(i + SCAN_NEIGHBOUR_STEP, i + SCAN_NEIGHBOUR_STEP * 5, SCAN_NEIGHBOUR_STEP)
+                                 if j < n_frames} - todo
+                        todo |= extra
+                        job["total"] = job.get("total", 0) + len(extra)
                     if values:
                         name = f"scan_{video_path.stem.split('_')[1]}_{i:05d}.jpg"
                         cv2.imwrite(str(d / name), _fit(f, 1600), [cv2.IMWRITE_JPEG_QUALITY, 88])
