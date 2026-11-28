@@ -55,7 +55,7 @@ class Status:
 
 
 # Rough share of the total time per stage (CPU, 720p, 150 frames, 3000 iters).
-STAGES = {"frames": (0.0, 0.08), "sfm": (0.08, 0.35), "splat": (0.35, 0.97), "export": (0.97, 1.0)}
+STAGES = {"frames": (0.0, 0.04), "sfm": (0.04, 0.5), "splat": (0.5, 0.97), "export": (0.97, 1.0)}
 
 
 def stage(st: Status, name: str, frac: float = 0.0, **kw):
@@ -191,15 +191,27 @@ def run_sfm(work: Path, threads: int, preview: Path) -> dict:
     pycolmap.extract_features(str(db), str(img), camera_mode=pycolmap.CameraMode.SINGLE,
                               reader_options=ro, extraction_options=eo, device=pycolmap.Device.cpu)
     mo = pycolmap.FeatureMatchingOptions(); mo.num_threads = threads; mo.use_gpu = False
-    po = pycolmap.SequentialPairingOptions(); po.overlap = 12; po.quadratic_overlap = True; po.num_threads = threads
+    po = pycolmap.SequentialPairingOptions(); po.overlap = 15; po.quadratic_overlap = True; po.num_threads = threads
     pycolmap.match_sequential(str(db), matching_options=mo, pairing_options=po, device=pycolmap.Device.cpu)
-    op = pycolmap.IncrementalPipelineOptions(); op.num_threads = threads
-    recs = pycolmap.incremental_mapping(str(db), str(img), str(sp), options=op)
+    total = len(list(img.glob("*.jpg")))
+    # Global mapper (GLOMAP in COLMAP 4): on a real 25 s walk-around it placed 240/240 frames in
+    # one model, vs 146/240 in 3 pieces for the incremental mapper. Incremental stays as fallback.
+    recs = {}
+    method = "global"
+    try:
+        r = pycolmap.global_mapping(str(db), str(img), str(sp), options=pycolmap.GlobalPipelineOptions())
+        recs = r if isinstance(r, dict) else ({0: r} if r is not None else {})
+    except Exception:  # noqa: BLE001
+        recs = {}
+    if not recs or max(x.num_reg_images() for x in recs.values()) < 0.5 * total:
+        method = "incremental"
+        shutil.rmtree(sp, ignore_errors=True); sp.mkdir()
+        op = pycolmap.IncrementalPipelineOptions(); op.num_threads = threads
+        recs = pycolmap.incremental_mapping(str(db), str(img), str(sp), options=op)
     if not recs:
         raise RuntimeError("la reconstrucció 3D (SfM) no ha pogut situar els fotogrames")
     best_k = max(recs, key=lambda k: recs[k].num_reg_images())
     rec = recs[best_k]
-    total = len(list(img.glob("*.jpg")))
     # Pose-flip check: consecutive frames of a continuous walk-around never turn > 120°.
     ims = sorted(rec.images.values(), key=lambda im: im.name)
     flips = 0
@@ -219,7 +231,7 @@ def run_sfm(work: Path, threads: int, preview: Path) -> dict:
         pass
     return {"registered": rec.num_reg_images(), "total": total, "models": len(recs),
             "points3d": rec.num_points3D(), "reproj_px": round(rec.compute_mean_reprojection_error(), 3),
-            "pose_flips": flips}
+            "pose_flips": flips, "method": method}
 
 
 # ----------------------------------------------------------------------------- 3. OpenSplat
@@ -347,8 +359,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("video", type=Path)
     ap.add_argument("out", type=Path)
-    ap.add_argument("--iters", type=int, default=2000)
-    ap.add_argument("--frames", type=int, default=120)
+    ap.add_argument("--iters", type=int, default=2500)
+    ap.add_argument("--frames", type=int, default=240)
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--downscale", type=int, default=0, help="OpenSplat image downscale (0 = auto: 2 if long side > 900 px)")
     ap.add_argument("--opensplat", default=os.environ.get("OPENSPLAT_BIN", "opensplat"))
