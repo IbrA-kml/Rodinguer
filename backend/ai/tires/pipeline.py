@@ -19,7 +19,7 @@ from app.schemas.tire import (
 
 from .ocr_reader.paddle_reader import PaddleReader
 from .parser.tire_code import match_brand, parse_dot, parse_tire_text
-from .preprocessing.image_ops import Circle, detect_tire_circle, fit_circle, ocr_variants
+from .preprocessing.image_ops import Circle, best_circle, ocr_variants
 from .sidewall_detector.detector import DEFAULT_WEIGHTS, Detection, SidewallDetector
 
 log = logging.getLogger(__name__)
@@ -46,16 +46,8 @@ def _score_text(label: str, text: str, ocr_score: float) -> float:
 
 
 def _estimate_circle(img: np.ndarray, dets: list[Detection]) -> Circle | None:
-    """Tire centre from the detected text regions (they lie on a ring)."""
-    h, w = img.shape[:2]
-    if len(dets) >= 3:
-        centers = np.array([((d.box[0] + d.box[2]) / 2, (d.box[1] + d.box[3]) / 2) for d in dets])
-        c = fit_circle(centers)
-        if c is not None:
-            res = np.abs(np.hypot(centers[:, 0] - c.cx, centers[:, 1] - c.cy) - c.r)
-            if 0.15 * min(h, w) < c.r < max(h, w) and res.mean() < 0.12 * c.r:
-                return c
-    return detect_tire_circle(img)
+    """Tire centre: best of (fit through region centres, Hough candidates)."""
+    return best_circle(img, [d.box for d in dets])
 
 
 @dataclass
@@ -69,10 +61,12 @@ class RegionRead:
 
 class SidewallPipeline:
     def __init__(self, reader: PaddleReader, detector: SidewallDetector | None = None,
-                 full_image_fallback: bool = True):
+                 full_image_fallback: bool = True, line_reader=None):
         self.reader = reader
         self.detector = detector
         self.full_image_fallback = full_image_fallback
+        # specialised recognizer for Size/DOT strips (CRNN); PaddleOCR for the rest
+        self.line_reader = line_reader
 
     @classmethod
     def default(cls, weights=DEFAULT_WEIGHTS, device: str = "cpu") -> "SidewallPipeline":
@@ -81,14 +75,22 @@ class SidewallPipeline:
             detector = SidewallDetector(weights, device=device)
         except FileNotFoundError as e:
             log.warning("%s - running OCR-only baseline", e)
-        return cls(PaddleReader(device=device), detector)
+        line_reader = None
+        try:
+            from .ocr_reader.crnn import CRNNReader
+            line_reader = CRNNReader(device="cpu")
+        except FileNotFoundError as e:
+            log.warning("%s - Size/DOT read with PaddleOCR", e)
+        return cls(PaddleReader(device=device), detector, line_reader=line_reader)
 
     # ------------------------------------------------------------------
     def _read_region(self, img: np.ndarray, det: Detection, circle: Circle | None) -> RegionRead:
         best = RegionRead(det, "", 0.0, 0.0, None)
         for name, var in ocr_variants(img, det.box, circle):
             if name.startswith("unwrap"):
-                line = self.reader.recognize_line(var)
+                use_crnn = self.line_reader is not None and det.label in ("Size", "DOT")
+                line = (self.line_reader if use_crnn else self.reader).recognize_line(var)
+                name = f"{name}+crnn" if use_crnn else name
                 text, s = line.text, line.score
             else:
                 lines = self.reader.read(var)
@@ -192,6 +194,8 @@ class SidewallPipeline:
             reasons.append("service description (load/speed) not read")
         reasons.append("tread depth not measured")
         versions = {"ocr": self.reader.version}
+        if self.line_reader is not None:
+            versions["size_dot_reader"] = self.line_reader.version
         if self.detector:
             versions["sidewall_detector"] = self.detector.version
         return TireAnalysis(

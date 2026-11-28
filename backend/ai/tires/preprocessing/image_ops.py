@@ -69,21 +69,74 @@ def fit_circle(points: np.ndarray) -> Circle | None:
     return Circle(float(cx), float(cy), float(math.sqrt(r2)))
 
 
-def detect_tire_circle(img: np.ndarray) -> Circle | None:
-    """Fallback: Hough transform for the outer tire contour on a downscaled image."""
+def hough_circles(img: np.ndarray, max_n: int = 6) -> list[Circle]:
+    """Candidate tire contours (outer edge or rim) from a downscaled image."""
     g = to_gray(img)
     h, w = g.shape
     s = 512 / max(h, w)
-    small = cv2.resize(g, (int(w * s), int(h * s)))
-    small = cv2.medianBlur(small, 5)
+    small = cv2.medianBlur(cv2.resize(g, (int(w * s), int(h * s))), 5)
     m = min(small.shape)
-    circles = cv2.HoughCircles(small, cv2.HOUGH_GRADIENT, dp=1.5, minDist=m,
-                               param1=120, param2=40, minRadius=int(m * 0.25),
-                               maxRadius=int(m * 0.6))
-    if circles is None:
+    out: list[Circle] = []
+    for p2 in (40, 25):
+        circles = cv2.HoughCircles(small, cv2.HOUGH_GRADIENT, dp=1.5, minDist=m // 8,
+                                   param1=120, param2=p2, minRadius=int(m * 0.15),
+                                   maxRadius=int(m * 0.6))
+        if circles is not None:
+            out += [Circle(cx / s, cy / s, r / s) for cx, cy, r in circles[0][:max_n]]
+        if out:
+            break
+    return out
+
+
+def detect_tire_circle(img: np.ndarray) -> Circle | None:
+    """Fallback: strongest Hough circle."""
+    c = hough_circles(img, 1)
+    return c[0] if c else None
+
+
+def circle_score(c: Circle, boxes: list[tuple[float, float, float, float]]) -> float:
+    """How well ``c`` explains text regions as thin arcs around it.
+
+    For the right centre every region is long along the arc and thin radially, so
+    the median arc-length / radial-thickness ratio is high. A wrong centre makes
+    regions look short and thick (squashed strips).
+    """
+    ratios = []
+    for b in boxes:
+        r_in, r_out, t0, t1 = box_polar_extent(b, c, pad=0)
+        thick = max(r_out - r_in, 1.0)
+        if thick > 0.8 * c.r or (t1 - t0) > np.radians(200):
+            ratios.append(0.0)
+            continue
+        ratios.append((t1 - t0) * (r_in + r_out) / 2 / thick)
+    return float(np.median(ratios)) if ratios else 0.0
+
+
+def best_circle(img: np.ndarray, boxes: list[tuple[float, float, float, float]],
+                extra_points: np.ndarray | None = None) -> Circle | None:
+    """Pick the tire centre among several candidates by ``circle_score``."""
+    h, w = img.shape[:2]
+    cands: list[Circle] = []
+    if len(boxes) >= 3:
+        centers = np.array([((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) for b in boxes])
+        c = fit_circle(centers)
+        if c is not None:
+            cands.append(c)
+    if extra_points is not None and len(extra_points) >= 3:
+        c = fit_circle(extra_points)
+        if c is not None:
+            cands.append(c)
+    cands += hough_circles(img)
+    # keep plausible centres: inside the image (with margin) and a sane radius
+    cands = [c for c in cands if -0.2 * w < c.cx < 1.2 * w and -0.2 * h < c.cy < 1.2 * h
+             and 0.1 * min(h, w) < c.r < 1.5 * max(h, w)]
+    if not cands:
         return None
-    cx, cy, r = circles[0][0]
-    return Circle(cx / s, cy / s, r / s)
+    if not boxes:
+        return cands[0]
+    scored = [(circle_score(c, boxes), i, c) for i, c in enumerate(cands)]
+    best = max(scored)
+    return best[2] if best[0] > 1.5 else None
 
 
 def unwrap_sector(img: np.ndarray, c: Circle, r_in: float, r_out: float,
@@ -124,6 +177,32 @@ def polar_extent(points: np.ndarray, c: Circle, pad: float = 0.15) -> tuple[floa
     return (max(r_in - dr, 1.0), r_out + dr, ref + rel.min() - da, ref + rel.max() + da)
 
 
+def box_polar_extent(box: tuple[float, float, float, float], c: Circle,
+                     pad: float = 0.15) -> tuple[float, float, float, float]:
+    """Polar extent of an axis-aligned box around a text arc.
+
+    Angles come from the box border. The radial band is where the ray from the
+    tire centre through the box centre crosses the box: for a diagonal arc this
+    is much tighter than the corners' radii (which include empty corners).
+    """
+    _, _, t0, t1 = polar_extent(box_corners(*box), c, pad=pad)
+    x1, y1, x2, y2 = box
+    mx, my = (x1 + x2) / 2 - c.cx, (y1 + y2) / 2 - c.cy
+    n = math.hypot(mx, my) or 1.0
+    ux, uy = mx / n, my / n
+    lo, hi = 0.0, float("inf")
+    for u, a, b0, b1 in ((ux, c.cx, x1, x2), (uy, c.cy, y1, y2)):
+        if abs(u) < 1e-9:
+            continue
+        ta, tb = (b0 - a) / u, (b1 - a) / u
+        lo, hi = max(lo, min(ta, tb)), min(hi, max(ta, tb))
+    if not np.isfinite(hi) or hi <= lo:
+        r_in, r_out, _, _ = polar_extent(box_corners(*box), c, pad=pad)
+        return r_in, r_out, t0, t1
+    dr = (hi - lo) * pad
+    return max(lo - dr, 1.0), hi + dr, t0, t1
+
+
 def box_corners(x1: float, y1: float, x2: float, y2: float, n: int = 5) -> np.ndarray:
     """Sample points along a box border (more robust polar extent than 4 corners)."""
     xs = np.linspace(x1, x2, n)
@@ -141,11 +220,16 @@ def crop_box(img: np.ndarray, x1: float, y1: float, x2: float, y2: float, pad: f
 
 
 def ocr_variants(img: np.ndarray, box: tuple[float, float, float, float],
-                 circle: Circle | None, line_height: int = 48) -> list[tuple[str, np.ndarray]]:
-    """Candidate images for one detected region, best-first."""
+                 circle: Circle | None, line_height: int = 48,
+                 points: np.ndarray | None = None) -> list[tuple[str, np.ndarray]]:
+    """Candidate images for one region, best-first. ``points`` (e.g. an annotated
+    polygon) gives a tighter radial band than the box."""
     variants: list[tuple[str, np.ndarray]] = []
     if circle is not None:
-        r_in, r_out, t0, t1 = polar_extent(box_corners(*box), circle)
+        if points is not None and len(points) >= 3:
+            r_in, r_out, t0, t1 = polar_extent(points, circle, pad=0.12)
+        else:
+            r_in, r_out, t0, t1 = box_polar_extent(box, circle)
         # A box much wider than the sidewall ring means the circle is wrong.
         if r_out - r_in < circle.r * 0.8 and (t1 - t0) < math.radians(200):
             strip = unwrap_sector(img, circle, r_in, r_out, t0, t1, out_h=line_height)

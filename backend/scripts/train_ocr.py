@@ -47,14 +47,14 @@ def cmd_export(args):
     import numpy as np
     from ai.tires.datasets.yolo_io import parse_label_line, source_group
     from ai.tires.ocr_reader.paddle_reader import PaddleReader
-    from ai.tires.preprocessing.image_ops import fit_circle, ocr_variants
+    from ai.tires.preprocessing.image_ops import best_circle, ocr_variants
     import yaml
 
     root = Path(args.split_root)
     names = yaml.safe_load((root / "data.yaml").read_text())["names"]
     # provenance "group" = physical tire (photo bursts merged by pHash in prepare_datasets)
     tire_of = {r["file"]: r["group"] for r in csv.DictReader(open(root / "provenance.csv"))}
-    reader = PaddleReader()
+    reader = None if args.no_ocr else PaddleReader()
     out_img = OCR_DIR / "crops"
     out_img.mkdir(parents=True, exist_ok=True)
     tsv = OCR_DIR / "labels_todo.tsv"
@@ -74,24 +74,29 @@ def cmd_export(args):
                 h, wd = img.shape[:2]
                 lbl = root / split / "labels" / f"{p.stem}.txt"
                 anns = [a for a, _ in map(parse_label_line, lbl.read_text().splitlines()) if a]
-                boxes = []
+                boxes, polys = [], []
                 for a in anns:
                     x1, y1, x2, y2 = a.bbox_xyxy()
                     boxes.append((names[a.cls], (x1 * wd, y1 * h, x2 * wd, y2 * h)))
-                centers = np.array([((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) for _, b in boxes])
-                circle = fit_circle(centers) if len(centers) >= 3 else None
+                    polys.append(np.array([(x * wd, y * h) for x, y in zip(a.coords[0::2], a.coords[1::2])])
+                                 if a.kind == "polygon" else None)
+                # polygon points follow the text arcs: strong evidence for the centre
+                pts = np.array([(x * wd, y * h) for a in anns if a.kind == "polygon"
+                                for x, y in zip(a.coords[0::2], a.coords[1::2])])
+                circle = best_circle(img, [b for _, b in boxes], pts if len(pts) else None)
                 for i, (label, box) in enumerate(boxes):
                     if args.labels and label not in args.labels:
                         continue
-                    variants = ocr_variants(img, box, circle, line_height=args.height)
+                    variants = ocr_variants(img, box, circle, line_height=args.height,
+                                            points=polys[i])
                     if not variants:
                         continue
                     _, strip = variants[0]
-                    line = reader.recognize_line(strip)
+                    line = reader.recognize_line(strip) if reader else None
                     crop_name = f"{split}_{g}_{i}_{label}.png"
                     cv2.imwrite(str(out_img / crop_name), strip)
-                    w.writerow([f"crops/{crop_name}", split, g, p.name, label, line.text,
-                                f"{line.score:.3f}", ""])
+                    w.writerow([f"crops/{crop_name}", split, g, p.name, label,
+                                line.text if line else "", f"{line.score:.3f}" if line else "", ""])
                     n += 1
     print(f"{n} strips -> {tsv}. Fill 'transcription' (empty = unreadable).")
 
@@ -152,7 +157,9 @@ a = sub.add_parser("chars"); a.add_argument("--epochs", type=int); a.add_argumen
 b = sub.add_parser("export-crops")
 b.add_argument("--split-root", default=str(ROOT / "data/processed/sidewall_detection"))
 b.add_argument("--labels", nargs="*", help="only these region labels (e.g. Size DOT Model)")
-b.add_argument("--height", type=int, default=64); b.set_defaults(fn=cmd_export)
+b.add_argument("--height", type=int, default=64)
+b.add_argument("--no-ocr", action="store_true", help="skip the PaddleOCR pre-fill (faster)")
+b.set_defaults(fn=cmd_export)
 c = sub.add_parser("paddle-config"); c.add_argument("--tsv", required=True); c.set_defaults(fn=cmd_paddle_config)
 args = ap.parse_args()
 args.fn(args)
