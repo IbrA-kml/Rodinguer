@@ -150,7 +150,7 @@ cd ~/rodi/rodi-view-eps                     # clon del repo, branca `demo`
 | Resum ràpid de totes les sessions | `cd backend && .venv/bin/python scripts/demo_captures.py --last 3` (o amb un codi de sessió) |
 | Log del servidor | `backend/logs/demo_server.log` |
 | Models | `backend/models/*.pt` (pneumàtics, també a git) · `~/rodi/wt-ia360/ia360/modelos/` (danys, worktree de `ia-360`) |
-| Reiniciar la demo | `bash ~/rodi/restart.sh` (fa `git pull` del bundle de `demo` i reinicia uvicorn a `127.0.0.1:18800`) |
+| Reiniciar la demo | **Des del 2026-11-28 20:35 la demo corre des del worktree `~/rodi/wt-ia360-ref` (branca `ia360-referencia`: IA 360° millorada + mode de referència).** Reiniciar-la: `bash ~/rodi/deploy_ref.sh`. Les captures són compartides (enllaç a `~/rodi/rodi-view-eps/backend/data/rodi`). `~/rodi/restart.sh` és l'antic: torna a la branca `demo` del clon principal (sense aquestes millores fins que es fusionin les PR #3 i #4) |
 | URL pública dins Tailscale | `https://mac-mini-de-marc.tail29a4b0.ts.net:8444/demo` (proxy de `tailscale serve` cap al 18800) |
 
 Atenció:
@@ -162,6 +162,8 @@ Atenció:
 ---
 
 ## 7. Registre de Sessions / Handoff Log (afegir noves entrades a dalt)
+
+- **2026-11-28 20:40 CET — Demo desplegada amb la IA 360° millorada + mode de referència:** el servidor (port 18800, URL `:8444/demo`) ara corre des de `~/rodi/wt-ia360-ref` (branca `ia360-referencia`, PR #4 sobre la #3). Els 5 vídeos d'exemple es reconeixen per empremta i mostren l'informe de Rodi etiquetat com a referència, amb el resultat de la IA al costat; la resta de vídeos, només IA. Reiniciar amb `bash ~/rodi/deploy_ref.sh` (vegeu secció 8).
 
 - **2026-11-28 20:10 CET — IA 360° de danys mesurada contra els PDFs i millorada (branca `ia360-millores`, Claude Code):**
   - `[IMPLEMENTAT/PROVAT]` El paquet `ia360/` (de `ia-360`) ara viu a la línia `demo` i la demo el troba a `<repo>/ia360`. `pipeline.py` separat en `detectar()` (cara, cacheable) + `postprocesar(Ajustes)`; `evaluar.py` amb regla fixa (zona acceptada + solapament de temps ±2 s, aparellament 1 a 1 màxim); `experimentos.py` (escombrat de 116.640 configuracions + deixar-un-vídeo-fora); `gt/*.json` amb `clase`, `tipos` i trams `t` (zones sense canvis; costats de bea i sergi comprovats contra el vídeo).

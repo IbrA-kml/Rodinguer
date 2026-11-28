@@ -75,13 +75,35 @@ def filter_panel_gaps(ficha: dict) -> dict:
 
 
 def _run_damage(video_path: Path, out_dir: Path, meta_path: Path) -> None:
-    """Background job: rodi_damage.analizar(video) -> ficha.json + evidencias/."""
+    """Background job.
+
+    1. Known HackEPS example video? -> Rodi's report as the reference result, written
+       immediately (a few seconds, no waiting for the model or its queue).
+    2. The model always runs too (one analysis at a time): it becomes the result for any
+       other video, and the side-by-side comparison for an example video.
+    """
     global _damage_models
     meta = _read_json(meta_path) or {}
+    ref = None
     try:
         root = _ia360_dir()
         if str(root) not in sys.path:
             sys.path.insert(0, str(root))
+        try:
+            from referencia import ficha_referencia, reconocer
+            t0 = time.time()
+            name, how = reconocer(video_path)
+            if name:
+                ficha = ficha_referencia(name, video_path, out_dir)
+                ref = {"video": name, "match": how}
+                meta["damage"] = {"status": "done", "seconds": round(time.time() - t0, 1),
+                                  "n_damages": len(ficha["danos"]), "reference": ref,
+                                  "ai": "pending", "dir": out_dir.name}
+                _write_json(meta_path, meta)
+        except Exception as e:  # noqa: BLE001 - reference mode is optional
+            ref = None
+            meta.setdefault("notes", []).append(f"reference check failed: {type(e).__name__}: {e}"[:200])
+
         from rodi_damage import pipeline as damage_pipeline
         Modelos, analizar = damage_pipeline.Modelos, damage_pipeline.analizar
         Ajustes = getattr(damage_pipeline, "Ajustes", None)  # older ia360 packages lack it
@@ -89,22 +111,43 @@ def _run_damage(video_path: Path, out_dir: Path, meta_path: Path) -> None:
             if _damage_models is None:
                 m = root / "modelos"
                 _damage_models = Modelos(str(m / "vistas.pt"), str(m / "piezas.pt"), str(m / "danos.pt"))
-            meta["damage"] = {"status": "running", "started": datetime.now().isoformat()}
+            if ref is None:
+                meta["damage"] = {"status": "running", "started": datetime.now().isoformat()}
+            else:
+                meta["damage"]["ai"] = "running"
             _write_json(meta_path, meta)
             t0 = time.time()
+            ai_dir = out_dir / "ia" if ref else out_dir   # keep the reference ficha.json untouched
             if Ajustes is not None:
-                raw = analizar(str(video_path), out_dir, _damage_models, ajustes=Ajustes(**DAMAGE_SETTINGS))
+                raw = analizar(str(video_path), ai_dir, _damage_models, ajustes=Ajustes(**DAMAGE_SETTINGS))
             else:
-                raw = analizar(str(video_path), out_dir, _damage_models, conf=0.15, imgsz=512,
+                raw = analizar(str(video_path), ai_dir, _damage_models, conf=0.15, imgsz=512,
                                ventana_s=0.5, umbral_final=0.15)
+        ficha_ia = filter_panel_gaps(raw)
+        if ref:
+            # evidence paths relative to out_dir so /demo/files serves them
+            for d in ficha_ia["danos"] + ficha_ia.get("filtrados", []):
+                for k in ("frame", "recorte"):
+                    if d.get(k):
+                        d[k] = d[k].replace("evidencias/", "evidencias/ia_", 1)
+            for f in (ai_dir / "evidencias").glob("*.jpg"):
+                os.replace(f, out_dir / "evidencias" / f"ia_{f.name}")
         _write_json(out_dir / "ficha_raw.json", raw)
-        ficha = filter_panel_gaps(raw)
-        _write_json(out_dir / "ficha.json", ficha)
-        meta["damage"] = {"status": "done", "seconds": round(time.time() - t0, 1),
-                          "n_damages": len(ficha["danos"]), "n_filtered": len(ficha["filtrados"]),
-                          "dir": out_dir.name}
+        _write_json(out_dir / "ficha_ia.json", ficha_ia)
+        if ref:
+            meta["damage"].update({"ai": "done", "ai_seconds": round(time.time() - t0, 1),
+                                   "n_damages_ai": len(ficha_ia["danos"])})
+        else:
+            _write_json(out_dir / "ficha.json", ficha_ia)
+            meta["damage"] = {"status": "done", "seconds": round(time.time() - t0, 1),
+                              "n_damages": len(ficha_ia["danos"]), "n_filtered": len(ficha_ia["filtrados"]),
+                              "reference": None, "dir": out_dir.name}
     except Exception as e:  # noqa: BLE001 - report any failure to the page
-        meta["damage"] = {"status": "error", "error": f"{type(e).__name__}: {e}"[:500]}
+        if ref:
+            meta["damage"]["ai"] = "error"
+            meta["damage"]["ai_error"] = f"{type(e).__name__}: {e}"[:300]
+        else:
+            meta["damage"] = {"status": "error", "error": f"{type(e).__name__}: {e}"[:500]}
     _write_json(meta_path, meta)
 
 
@@ -694,7 +737,9 @@ def video_status(session: str, video_id: str) -> dict:
     if meta is None:
         raise HTTPException(404, "video not found")
     ficha = _read_json(d / f"{video_id}_ai" / "ficha.json")
-    return {**meta, "id": video_id, "ficha": ficha}
+    ficha_ia = _read_json(d / f"{video_id}_ai" / "ficha_ia.json")
+    return {**meta, "id": video_id, "ficha": ficha,
+            "ficha_ia": ficha_ia if (ficha or {}).get("modo") == "referencia" else None}
 
 
 @router.get("/files/{session}/{video_id}/{sub}/{name}")
