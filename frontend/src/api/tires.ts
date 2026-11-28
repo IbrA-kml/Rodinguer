@@ -47,7 +47,25 @@ export interface SidewallParseResult {
   source?: string | null;
 }
 
-export type TreadDepthMethod = 'manual_gauge' | 'not_measured' | (string & {});
+export type TreadDepthMethod = 'manual_gauge' | 'coin_reference' | 'not_measured' | (string & {});
+
+export type TreadZone = 'inner' | 'center' | 'outer';
+
+export type TreadCoinLineSource = 'auto' | 'manual';
+
+export interface TreadCoinResult {
+  zone: TreadZone;
+  depth_mm: number | null;
+  confidence: number | null;
+  /** [cx, cy, r] en píxels de la imatge original (naturalWidth × naturalHeight). */
+  coin: [number, number, number] | null;
+  /** Posició Y de la línia de la goma en píxels de la imatge original (naturalHeight). */
+  tread_line_y: number | null;
+  line_source: TreadCoinLineSource | null;
+  mm_per_px: number | null;
+  method: 'coin_reference' | (string & {});
+  warnings: string[];
+}
 
 export type TreadDepthInterval =
   | [number, number]
@@ -231,6 +249,39 @@ export function normalizeTreadDepthResult(value: unknown): TreadDepthResult {
     method,
     interval_estimate,
     notes: asNullableString(obj.notes),
+  };
+}
+
+function asTreadZone(value: unknown, fallback: TreadZone): TreadZone {
+  if (value === 'inner' || value === 'center' || value === 'outer') return value;
+  return fallback;
+}
+
+function asCoinTuple(value: unknown): [number, number, number] | null {
+  if (!Array.isArray(value) || value.length < 3) return null;
+  const cx = asNullableNumber(value[0]);
+  const cy = asNullableNumber(value[1]);
+  const r = asNullableNumber(value[2]);
+  if (cx === null || cy === null || r === null || r <= 0) return null;
+  return [cx, cy, r];
+}
+
+export function normalizeTreadCoinResult(value: unknown, fallbackZone: TreadZone): TreadCoinResult {
+  const obj = asRecord(value) ?? {};
+  const rawSource = asNullableString(obj.line_source);
+  const line_source: TreadCoinLineSource | null =
+    rawSource === 'auto' || rawSource === 'manual' ? rawSource : null;
+
+  return {
+    zone: asTreadZone(obj.zone, fallbackZone),
+    depth_mm: asNullableNumber(obj.depth_mm),
+    confidence: asNullableNumber(obj.confidence),
+    coin: asCoinTuple(obj.coin),
+    tread_line_y: asNullableNumber(obj.tread_line_y),
+    line_source,
+    mm_per_px: asNullableNumber(obj.mm_per_px),
+    method: asNullableString(obj.method) ?? 'coin_reference',
+    warnings: asStringArray(obj.warnings),
   };
 }
 
@@ -639,4 +690,29 @@ export async function submitManualTread(
   }
 
   return normalizeTreadDepthResult(data);
+}
+
+/**
+ * Mesura la profunditat del solc amb una moneda d'1 € com a referència (`POST /tires/tread/coin`).
+ * `treadLineY` (opcional) indica la posició Y en píxels de la imatge original (`naturalHeight`).
+ */
+export async function measureTreadWithCoin(
+  image: File,
+  zone: TreadZone,
+  treadLineY?: number,
+  options?: TiresApiRequestOptions,
+): Promise<TreadCoinResult> {
+  const form = new FormData();
+  form.append('image', image);
+  form.append('zone', zone);
+  if (typeof treadLineY === 'number' && Number.isFinite(treadLineY)) {
+    form.append('tread_line_y', String(Math.round(treadLineY)));
+  }
+
+  const data = await requestJson(
+    '/tires/tread/coin',
+    { method: 'POST', body: form },
+    { timeoutMs: SIDEWALL_TIMEOUT_MS, ...options },
+  );
+  return normalizeTreadCoinResult(data, zone);
 }
