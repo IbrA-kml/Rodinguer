@@ -13,6 +13,7 @@ ways up. The size and DOT are then decoded with the tyre grammar, so impossible 
 
 from __future__ import annotations
 
+import os
 import re
 import time
 from collections import Counter
@@ -73,6 +74,8 @@ def parse_size(text: str) -> dict | None:
             # the oval around the load index is read as a leading 1/3/0: "391V" -> 91
             cands = [li] + ([li[1:]] if len(li) == 3 else [])
             for c2 in cands:
+                if pre == "T" and sp != "M":
+                    break  # temporary spares are always speed M ('98T' is a misread)
                 if sp in SPEEDS and _load_ok(int(c2), w):
                     out["service"] = f"{int(c2)}{sp}"
                     break
@@ -80,12 +83,14 @@ def parse_size(text: str) -> dict | None:
     return None
 
 
-def parse_service(text: str, width: int) -> str | None:
+def parse_service(text: str, width: int, spare: bool = False) -> str | None:
     t = _digits_fix(text.upper())
     m = re.fullmatch(r"\W*[0-9]?(\d{2,3})\s?([A-Z])\W*", t.replace(" ", ""))
     if not m:
         return None
     li, sp = m.group(1), m.group(2)
+    if spare and sp != "M":
+        return None
     for c in [li] + ([li[1:]] if len(li) == 3 else []):
         if sp in SPEEDS and _load_ok(int(c), width):
             return f"{int(c)}{sp}"
@@ -110,6 +115,10 @@ def dot_candidates(text: str) -> list[tuple[str, int]]:
         d = parse_dot(t[t.find("DOT"):])
         if d and dot_date_ok(d):
             out.append((d, 3))
+    # end of the DOT code read without 'DOT': plant/size letters then the date ('KA1P2822')
+    m2 = re.fullmatch(r"\W*([A-Z0-9]{3,5})(\d{4})\W*", t.replace(" ", ""))
+    if m2 and re.search(r"[A-Z]", m2.group(1)) and dot_date_ok(m2.group(2)):
+        out.append((m2.group(2), 2))
     m = re.fullmatch(r"\W*([0-9OIlSZB]{4,5})(\W*)", t.replace(" ", ""))
     if m:
         code = m.group(1).translate(_FIX)
@@ -163,9 +172,37 @@ def _crop(img: np.ndarray, box) -> np.ndarray:
     return np.ascontiguousarray(crop)
 
 
+def _cross_check(small, strong):
+    """One line read by both recognizers -> the read to keep, or an empty one.
+
+    Each checks the other (eval_photos 2026-11-29): medium read the Falken spare size that
+    small could not, but also misread sizes small had right (R16 -> R15, 55 -> 85) and
+    invented DOT dates (3325 for 3625). So: two different sizes -> nothing; a size only
+    one of them reads -> that one; a DOT date from medium only if small saw it too."""
+    ts, tm = small[0], strong[0]
+    ps, pm = parse_size(ts), parse_size(tm)
+    if ps and pm:
+        return strong if ps["size"] == pm["size"] else ("", 0.0, small[2])
+    if pm:
+        # a size only medium reads: small must have seen most of its digits, in order
+        # ('T125/R0D17-98' fits 'T125/70D17-98'; '205/55R1' does not fit '205/55R20')
+        ds = [c for c in _digits_fix(ts.upper()) if c.isdigit()]
+        dm = iter(c for c in _digits_fix(tm.upper()) if c.isdigit())
+        if len(ds) >= 5 and all(c in dm for c in ds):
+            return strong
+        return small
+    if ps:
+        return small
+    small_dots = {d for d, _ in dot_candidates(ts)}
+    if all(d in small_dots for d, _ in dot_candidates(tm)):
+        return strong
+    return small
+
+
 class SidewallReader:
     def __init__(self, rec: str = "small", det: str = "small", version: str = "PP-OCRv6",
-                 det_side: int = 960, threads: int = 0):
+                 det_side: int = 960, threads: int = 0,
+                 strong: str | None = os.environ.get("RODI_STRONG_REC", "medium") or None):
         from rapidocr import ModelType, OCRVersion, RapidOCR
         ver, det_t, rec_t = OCRVersion(version), ModelType(det), ModelType(rec)
         params = {
@@ -178,8 +215,27 @@ class SidewallReader:
         if threads:
             params["EngineConfig.onnxruntime.intra_op_num_threads"] = threads
         self.engine = RapidOCR(params=params)
+        # Field test 2026-11-29 (Falken spare, photos at ~50 cm): the small recognizer read
+        # 'T125/R0D17' (the 7 not even in its top 4), PP-OCRv6 medium 'T125/70D17-98'
+        # (0.94). Medium is ~6x slower, so it only re-reads the lines with digits.
+        # grammar decoding (grammar_ctc) completed digits the reader never saw (05/65R16 -> 205/65R16):
+        # off unless RODI_GRAMMAR=1
+        self.use_grammar = os.environ.get("RODI_GRAMMAR", "0") == "1"
+        self.strong = None
+        if strong:
+            try:
+                sp = {"Global.log_level": "error", "Rec.ocr_version": ver,
+                      "Rec.model_type": ModelType(strong)}
+                if threads:
+                    sp["EngineConfig.onnxruntime.intra_op_num_threads"] = threads
+                self.strong = RapidOCR(params=sp)
+                self.strong._load_rec_model()
+            except Exception as e:  # noqa: BLE001 - model not downloadable here: small only
+                import logging
+                logging.getLogger(__name__).warning("strong recognizer %s unavailable: %s", strong, e)
+                self.strong = None
         self.det_side = det_side
-        self.name = f"{version}:{det}-det+{rec}-rec@{det_side}"
+        self.name = f"{version}:{det}-det+{rec}-rec" + (f"+{strong}-reread" if self.strong else "") + f"@{det_side}"
 
     def _detect(self, img, side=None):
         det = self.engine._load_det_model() if hasattr(self.engine, "_load_det_model") else None
@@ -190,12 +246,41 @@ class SidewallReader:
         out = self.engine(img, use_det=True, use_cls=False, use_rec=False)
         return [] if out.boxes is None else list(out.boxes)
 
-    def _recognize(self, crops):
+    def _recognize(self, crops, with_probs: bool = False, strong: bool = False):
+        """(text, score[, probs]) per crop. probs (T x C softmax, padding cut) feed the
+        grammar decoder; the text is the usual greedy CTC decoding."""
         if not crops:
             return []
-        from rapidocr.ch_ppocr_rec import TextRecInput
-        out = self.engine._load_rec_model()(TextRecInput(img=crops))
-        return list(zip(out.txts or [], out.scores or []))
+        import math
+        rec = (self.strong if strong and self.strong else self.engine)._load_rec_model()
+        chars = rec.postprocess_op.character
+        _, H, W0 = rec.rec_image_shape
+        order = sorted(range(len(crops)), key=lambda i: crops[i].shape[1] / crops[i].shape[0])
+        out: list = [None] * len(crops)
+        for b in range(0, len(order), 6):
+            ids = order[b:b + 6]
+            ratio = max(W0 / H, max(crops[i].shape[1] / crops[i].shape[0] for i in ids))
+            batch = np.stack([rec.resize_norm_img(crops[i], ratio) for i in ids]).astype(np.float32)
+            preds = rec.session(batch)
+            Wp = int(H * ratio)
+            for j, i in enumerate(ids):
+                pr = preds[j]
+                rw = min(Wp, int(math.ceil(H * crops[i].shape[1] / crops[i].shape[0])))
+                pr = pr[:max(1, int(math.ceil(pr.shape[0] * rw / Wp)))]
+                idx, mx = pr.argmax(1), pr.max(1)
+                keep = [t for t in range(len(idx)) if idx[t] != 0 and (t == 0 or idx[t] != idx[t - 1])]
+                text = "".join(chars[idx[t]] for t in keep)
+                score = float(mx[keep].mean()) if keep else 0.0
+                out[i] = (text, score, pr) if with_probs else (text, score)
+        return out
+
+    def _grammar(self):
+        if getattr(self, "_gdec", None) is None:
+            from .grammar_ctc import GrammarDecoder
+            self._gdec = GrammarDecoder(self.engine._load_rec_model().postprocess_op.character)
+            if self.strong is not None:
+                assert list(self.strong._load_rec_model().postprocess_op.character) == list(self._gdec.chars)
+        return self._gdec
 
     def read_texts(self, img: np.ndarray, max_lines: int = 14, side: int | None = None) -> list[tuple[str, float, float]]:
         """(text, score, box_area) for each detected line, read both ways up (best kept)."""
@@ -210,13 +295,34 @@ class SidewallReader:
             area = cv2.contourArea(np.asarray(b, np.float32))
             crops += [c, np.ascontiguousarray(np.rot90(c, 2))]
             meta.append(area)
-        res = self._recognize(crops)
+        res = self._recognize(crops, with_probs=True)
+        small_res = list(res)
+        if self.strong is not None:
+            # re-read with the strong recognizer the lines that may be the size or the DOT
+            def numeric(t):
+                return sum(ch.isdigit() for ch in t) >= 3 or "/" in t or "DOT" in t.upper()
+            pick = [i for i in range(len(meta)) if any(numeric(r[0]) for r in res[2 * i:2 * i + 2])][:6]
+            if pick:
+                again = self._recognize([crops[2 * i + k] for i in pick for k in (0, 1)],
+                                        with_probs=True, strong=True)
+                for n, i in enumerate(pick):
+                    for k in (0, 1):
+                        res[2 * i + k] = _cross_check(res[2 * i + k], again[2 * n + k])
         texts = []
         for i, area in enumerate(meta):
             pair = res[2 * i: 2 * i + 2]
             if not pair:
                 continue
-            texts += [(t, float(s), area) for t, s in pair if t]
+            texts += [(t, float(sc), area) for t, sc, _ in pair if t]
+            # lines that look like a size: decode the most likely *valid* size from the
+            # character probabilities ('T125/R0DI7' greedy -> T125/70D17), added as one
+            # more line so the same voting sees it
+            for t, sc, pr in small_res[2 * i: 2 * i + 2]:  # grammar validated on small only
+                if self.use_grammar and sum(ch.isdigit() for ch in t) >= 4 and len(t) >= 6:
+                    g = self._grammar().decode_size(pr)
+                    if g:
+                        texts.append((g["size"] + (" " + g["service_raw"] if "service_raw" in g else ""),
+                                       g["p_mean"], area))
         return texts
 
     def read(self, img: np.ndarray, budget_s: float = 2.0) -> dict:
@@ -235,13 +341,17 @@ class SidewallReader:
             raw += [t for t, _, _ in texts]
             strings = [t for t, s, _ in texts if s >= 0.3]
             # also try neighbours joined: the size and "91V" often come as two lines
-            joined = strings + [a + " " + b for a in strings[:6] for b in strings[:6] if a is not b]
-            for s in joined:
+            for s in strings:  # size from one line; joins only add the load/speed
                 p = parse_size(s)
                 if p:
                     votes[p["size"]] += 1
                     if "service" in p:
                         svc_votes[p["service"]] += 1
+                    for b in strings[:6]:
+                        if b is not s:
+                            pj = parse_size(s + " " + b)
+                            if pj and pj["size"] == p["size"] and "service" in pj and "service" not in p:
+                                svc_votes[pj["service"]] += 1
             for s in strings:
                 for d, wgt in dot_candidates(s):
                     dot_votes[d] += wgt
@@ -253,7 +363,7 @@ class SidewallReader:
             width = int(re.search(r"(\d{3})/", out["size"]).group(1))
             if not svc_votes:
                 for s in raw:
-                    sv = parse_service(s, width)
+                    sv = parse_service(s, width, out["size"].startswith("T"))
                     if sv:
                         svc_votes[sv] += 1
             if svc_votes:
@@ -306,13 +416,19 @@ class SidewallReader:
             texts = self.read_texts(im, side=side)
             raw += [t for t, _, _ in texts]
             strings = [t for t, sc, _ in texts if sc >= 0.3]
-            joined = strings + [a + " " + b for a in strings[:6] for b in strings[:6] if a is not b]
-            for t in joined:
+            # the size must come from one line; joining lines only adds the load/speed
+            # ('205/55R' + '20...' joined made a 205/55R20 no line had)
+            for t in strings:
                 p = parse_size(t)
                 if p:
                     sizes[p["size"]] += 1
                     if "service" in p:
                         svcs[p["service"]] += 1
+                    for b in strings[:6]:
+                        if b is not t:
+                            pj = parse_size(t + " " + b)
+                            if pj and pj["size"] == p["size"] and "service" in pj and "service" not in p:
+                                svcs[pj["service"]] += 1
             for t in strings:
                 for d, wgt in dot_candidates(t):
                     dots[d] += wgt
@@ -324,7 +440,7 @@ class SidewallReader:
         if size and not svcs:
             width = int(re.search(r"(\d{3})/", size).group(1))
             for t in raw:
-                sv = parse_service(t, width)
+                sv = parse_service(t, width, size.startswith("T"))
                 if sv:
                     svcs[sv] += 1
         return {"size": size, "service": svcs.most_common(1)[0][0] if svcs else None,
