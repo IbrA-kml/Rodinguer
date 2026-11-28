@@ -756,6 +756,11 @@ function renderReferencia(id, r){
     el("p", { className: "review", textContent: `Resultat de referència: s'ha reconegut el vídeo d'exemple «${f.referencia?.video}». Els danys són els de l'informe d'inspecció de Rodi, no una detecció de la IA.` })];
   f.danos.forEach(d => { if (d.recorte) nodes.push(damageRow(d, file)); else nodes.push(el("p", { textContent: `${d.descripcion} · ${prettyZone(d.zona)}` })); });
   const ia = r.ficha_ia;
+  if (!ia && (r.damage.ai === "pending" || r.damage.ai === "running")){
+    nodes.push(el("p", { className: "spinner", textContent: "La IA encara està analitzant aquest vídeo per comparar-lo amb l'informe…" }));
+    pollTimer = setTimeout(() => pollDamage(id), 4000);
+  }
+  if (r.damage.ai === "error") nodes.push(el("p", { className: "err small", textContent: "La IA no ha pogut analitzar el vídeo: " + (r.damage.ai_error || "") }));
   if (ia){
     const det = el("details", {}, el("summary", { className: "small", textContent: `Resultat de la IA per a aquest vídeo: ${ia.danos.length} deteccions (${ia.danos.filter(d => d.confianza >= SURE).length} amb confiança ≥ 50 %)` }));
     ia.danos.forEach(d => det.append(damageRow(d, file)));
