@@ -72,7 +72,13 @@ const VEHICLE_COLUMNS = `
       WHERE orders.vehicle_id = v.id AND orders.status NOT IN ('completed', 'cancelled')
       ORDER BY orders.created_at DESC, orders.id DESC
       LIMIT 1
-   ) review) AS review`;
+   ) review) AS review,
+  (SELECT row_to_json(done) FROM (
+     SELECT orders.order_number, orders.completed_at
+       FROM work_orders orders
+      WHERE orders.vehicle_id = v.id AND orders.status = 'completed'
+      ORDER BY orders.completed_at DESC NULLS LAST LIMIT 1
+   ) done) AS last_review`;
 
 /** GET /api/client/vehicles — vehículos del usuario (mecánico/admin: los de todos). */
 clientRouter.get('/vehicles', requireAuth, async (req, res) => {
@@ -149,6 +155,18 @@ clientRouter.post('/vehicles/:id/review', requireAuth, async (req, res) => {
     if (open.rows[0]) {
       res.json({ order: open.rows[0], already: true });
       return;
+    }
+    // Nova revisió (p. ex. el mes següent): si l'anterior ja està tancada (informe aprovat), el
+    // cotxe comença net — una sessió de IA nova en pujar el vídeo o les fotos, i els danys que
+    // el client havia afegit es queden a la revisió anterior.
+    const closed = await pool.query(
+      `SELECT s.session_id FROM vehicle_ai_sessions s JOIN ai_inspection_reports r ON r.session_id = s.session_id
+        WHERE s.vehicle_id = $1 AND r.approved_at IS NOT NULL`,
+      [vehicle.id]
+    );
+    if (closed.rows[0]) {
+      await pool.query('DELETE FROM vehicle_ai_sessions WHERE vehicle_id = $1', [vehicle.id]);
+      await pool.query('UPDATE vehicle_damage_reports SET deleted_at = NOW() WHERE vehicle_id = $1 AND deleted_at IS NULL', [vehicle.id]);
     }
     const { rows } = await pool.query(
       `INSERT INTO work_orders (order_number, workshop_id, vehicle_id, client_id, status, notes)
@@ -267,14 +285,14 @@ clientRouter.get('/vehicles/:id', requireAuth, async (req, res) => {
       ),
       // Sesión de la IA del vehículo (vehicle_ai_sessions) y su informe: vídeo 360°, danys i model 3D
       pool.query(
-        `SELECT s.session_id, r.report->'damage_360' AS damage_360
+        `SELECT s.session_id, r.report->'damage_360' AS damage_360, r.approved_at
            FROM vehicle_ai_sessions s
            LEFT JOIN ai_inspection_reports r ON r.session_id = s.session_id
           WHERE s.vehicle_id = $1`,
         [access.id]
       ),
     ]);
-    const aiRow = aiReport.rows[0] as { session_id: string; damage_360: AiVideo[] | null } | undefined;
+    const aiRow = aiReport.rows[0] as { session_id: string; damage_360: AiVideo[] | null; approved_at: string | null } | undefined;
     // el vídeo más reciente con resultado (los ids video360_<epoch> ordenan por fecha)
     const aiVideo = [...(aiRow?.damage_360 ?? [])].reverse().find((v) => v.ficha) ?? null;
     res.json({
@@ -284,6 +302,8 @@ clientRouter.get('/vehicles/:id', requireAuth, async (req, res) => {
             videoId: aiVideo?.id ?? null,
             ficha: aiVideo?.ficha ?? null,
             ficha_ia: aiVideo?.ficha_ia ?? null,
+            // informe aprovat: la revisió està tancada i els danys ja no es poden tocar
+            approved_at: aiRow.approved_at ?? null,
           }
         : null,
       vehicle: vehicle.rows[0],

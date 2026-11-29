@@ -29,6 +29,8 @@ export interface ClientVehicle {
   tires_photographed: number;
   /** Revisión abierta en el taller (orden de trabajo); null = no enviado a revisión. */
   review?: { id: string; order_number: string; status: string; created_at: string; assigned: boolean } | null;
+  /** Última revisió acabada (l'informe s'ha enviat al client). */
+  last_review?: { order_number: string; completed_at: string | null } | null;
 }
 
 export interface VideoJob {
@@ -61,7 +63,7 @@ export interface VehicleDetail {
   videos: VideoJob[];
   photos: TirePhoto[];
   /** Sesión de la IA del vehículo: vídeo 360° analizado, daños (informe Rodi / IA) y modelo 3D. */
-  ai?: { session: string; videoId: string | null; ficha: Ficha | null; ficha_ia: Ficha | null } | null;
+  ai?: { session: string; videoId: string | null; ficha: Ficha | null; ficha_ia: Ficha | null; approved_at?: string | null } | null;
 }
 
 export interface NewVehicle {

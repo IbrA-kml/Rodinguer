@@ -34,6 +34,8 @@ export function ApproveSheet({
   const [plate, setPlate] = useState(PLATE_RE.test(record.vehicle.plate) ? record.vehicle.plate : '');
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
+  // segon pas: «Estàs segur?» — un cop enviat, la revisió queda tancada
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -127,14 +129,29 @@ export function ApproveSheet({
             </p>
           )}
         </div>
-        <footer className="modal-foot">
-          <Button variant="secondary" onClick={onClose} disabled={busy}>
-            Cancel·la
-          </Button>
-          <Button icon={<Send />} onClick={send} loading={busy} disabled={!plateOk && !email.trim()}>
-            Aprova i envia
-          </Button>
-        </footer>
+        {confirming ? (
+          <footer className="modal-foot approve-confirm" role="alertdialog" aria-labelledby="approve-confirm-q" aria-describedby="approve-confirm-note">
+            <div className="approve-confirm-text">
+              <strong id="approve-confirm-q">Estàs segur?</strong>
+              <small id="approve-confirm-note">No hi ha volta enrere: la revisió es tanca i ni tu ni el client podreu modificar els danys.</small>
+            </div>
+            <Button variant="secondary" onClick={() => setConfirming(false)} disabled={busy}>
+              Torna
+            </Button>
+            <Button icon={<Send />} onClick={send} loading={busy} autoFocus>
+              Sí, envia l’informe
+            </Button>
+          </footer>
+        ) : (
+          <footer className="modal-foot">
+            <Button variant="secondary" onClick={onClose} disabled={busy}>
+              Cancel·la
+            </Button>
+            <Button icon={<Send />} onClick={() => setConfirming(true)} disabled={!plateOk && !email.trim()}>
+              Aprova i envia
+            </Button>
+          </footer>
+        )}
       </div>
     </div>
   );

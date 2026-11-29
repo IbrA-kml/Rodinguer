@@ -41,6 +41,18 @@ const MAX_VIDEO_BYTES = 250 * 1024 * 1024;
 const MAX_PHOTO_BYTES = 25 * 1024 * 1024;
 
 /** Ficha de un vehículo del cliente: grabar el 360° y hacer fotos a las ruedas. */
+/**
+ * Últim vídeo de la revisió en curs. Amb una revisió nova oberta, els vídeos d'abans (de la
+ * revisió ja tancada) no compten: el cotxe comença net fins que se'n puja un de nou.
+ */
+function currentJob(data: Detail | null) {
+  const job = data?.videos[0];
+  const review = data?.vehicle.review;
+  if (!job) return null;
+  if (review && new Date(job.created_at) < new Date(review.created_at)) return null;
+  return job;
+}
+
 export default function VehicleDetail() {
   const { id = '' } = useParams();
   const location = useLocation();
@@ -177,7 +189,7 @@ export default function VehicleDetail() {
   const data = load.state === 'ok' ? load.data : null;
   // el 3D del vídeo més nou: el que s'acaba de passar a la IA (ai_ref) o el de l'informe
   const view3d = useMemo(() => {
-    const ref = data?.videos[0]?.ai_ref;
+    const ref = currentJob(data)?.ai_ref;
     if (ref && ref.includes('/')) {
       const [session, videoId] = ref.split('/');
       return { session, videoId };
@@ -190,7 +202,7 @@ export default function VehicleDetail() {
       const extra = isReference(data.ai.ficha) ? (data.ai.ficha_ia?.danos ?? []).map((d) => ({ ...d, id: viewerId('ia', d.id) })) : [];
       return [...data.ai.ficha.danos, ...extra].filter(isSure);
     }
-    const v = data?.videos[0];
+    const v = currentJob(data);
     return v?.status === 'completed' ? (v.ai_ficha?.danos ?? []).filter(isSure) : [];
   }, [data]);
   const photographed = data ? new Set(data.photos.filter((p) => p.tire_position !== 'spare').map((p) => p.tire_position)).size : 0;
@@ -269,7 +281,7 @@ export default function VehicleDetail() {
             <ClientReportCard plate={data.vehicle.license_plate} />
             <ClientDamagesCard
               videoId={data.ai?.videoId ?? null}
-              ficha={data.ai?.ficha ?? data.videos[0]?.ai_ficha ?? null}
+              ficha={data.ai?.ficha ?? currentJob(data)?.ai_ficha ?? null}
               fichaIa={data.ai?.ficha_ia ?? null}
               feedback={feedback}
               draft={draft}
@@ -290,6 +302,7 @@ export default function VehicleDetail() {
                 const { report } = await addReport(apiFetch, id, body);
                 setFeedback((fb) => ({ ...fb, reports: [...fb.reports, report] }));
               }}
+              locked={!!data.ai?.approved_at || !!feedback.locked}
               onDelete={async (reportId) => {
                 await deleteReport(apiFetch, id, reportId);
                 setFeedback((fb) => ({ ...fb, reports: fb.reports.filter((x) => x.id !== reportId), verdicts: fb.verdicts.filter((v) => v.dano_key !== reportKey(reportId)) }));

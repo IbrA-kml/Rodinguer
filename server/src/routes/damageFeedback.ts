@@ -25,6 +25,20 @@ const verdictSchema = z.object({
 });
 
 const notFound = { error: 'vehicle_not_found', message: 'Ese vehículo no existe o no es tuyo.' };
+/**
+ * Un cop el taller ha aprovat l'informe de la revisió en curs (la sessió de IA del vehicle),
+ * els danys queden tancats: ni el client ni el taller els poden canviar.
+ */
+async function isLocked(vehicleId: string): Promise<boolean> {
+  const { rows } = await pool.query(
+    `SELECT 1 FROM vehicle_ai_sessions s JOIN ai_inspection_reports r ON r.session_id = s.session_id
+      WHERE s.vehicle_id = $1 AND r.approved_at IS NOT NULL`,
+    [vehicleId]
+  );
+  return rows.length > 0;
+}
+const lockedError = { error: 'locked', message: 'La revisió ja està tancada: els danys no es poden modificar.' };
+
 const dbError = (res: import('express').Response, err: unknown) =>
   res.status(503).json({ error: 'tigerdata_unavailable', message: (err as Error).message });
 
@@ -47,7 +61,7 @@ damageFeedbackRouter.get('/:id/damage-feedback', requireAuth, async (req, res) =
          FROM vehicle_damage_verdicts WHERE vehicle_id = $1 ORDER BY updated_at ASC`,
       [vehicle.id]
     );
-    res.json({ reports: reports.rows, verdicts: verdicts.rows });
+    res.json({ reports: reports.rows, verdicts: verdicts.rows, locked: await isLocked(vehicle.id) });
   } catch (err) {
     dbError(res, err);
   }
@@ -65,6 +79,10 @@ damageFeedbackRouter.post('/:id/damage-reports', requireAuth, async (req, res) =
     const vehicle = await findAccessibleVehicle(user, String(req.params.id));
     if (!vehicle) {
       res.status(404).json(notFound);
+      return;
+    }
+    if (await isLocked(vehicle.id)) {
+      res.status(409).json(lockedError);
       return;
     }
     const userId = await resolveDbUserId(user);
@@ -89,6 +107,10 @@ damageFeedbackRouter.delete('/:id/damage-reports/:reportId', requireAuth, async 
     const vehicle = await findAccessibleVehicle(user, String(req.params.id));
     if (!vehicle) {
       res.status(404).json(notFound);
+      return;
+    }
+    if (await isLocked(vehicle.id)) {
+      res.status(409).json(lockedError);
       return;
     }
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(reportId)) {
@@ -130,6 +152,10 @@ damageFeedbackRouter.put('/:id/damage-verdicts', requireAuth, async (req, res) =
     const vehicle = await findAccessibleVehicle(user, String(req.params.id));
     if (!vehicle) {
       res.status(404).json(notFound);
+      return;
+    }
+    if (await isLocked(vehicle.id)) {
+      res.status(409).json(lockedError);
       return;
     }
     if (b.verdict === null) {

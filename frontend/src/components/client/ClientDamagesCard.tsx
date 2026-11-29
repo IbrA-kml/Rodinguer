@@ -1,4 +1,4 @@
-import { Check, ChevronDown, MapPin, Plus, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, Lock, MapPin, Plus, Trash2, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/Button';
 import { MARKABLE_ZONES, zoneName } from '@/components/panel/VehicleDiagram';
@@ -32,6 +32,7 @@ export function ClientDamagesCard({
   onVerdict,
   onAdd,
   onDelete,
+  locked = false,
 }: {
   videoId: string | null;
   ficha: Ficha | null;
@@ -44,6 +45,8 @@ export function ClientDamagesCard({
   onVerdict: (key: string, verdict: Verdict | null) => Promise<void>;
   onAdd: (r: { zona: string; u: number; v: number; descripcion: string; severidad: Severidad }) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
+  /** Revisió tancada (informe enviat): només es poden veure. */
+  locked?: boolean;
 }) {
   const votes = verdictMap(feedback.verdicts);
   const main = mainSource(ficha);
@@ -97,7 +100,11 @@ export function ClientDamagesCard({
             {v?.taller && <> · <span className={cx('verdict-tag', `is-${v.taller.verdict}`)}>Taller: {v.taller.verdict === 'accepta' ? 'confirmat' : 'descartat'}</span></>}
           </span>
         </span>
-        <VerdictButtons value={v?.cliente?.verdict ?? null} onChange={(x) => onVerdict(key, x)} />
+        {locked ? (
+          v?.cliente && <span className={cx('verdict-tag', `is-${v.cliente.verdict}`)}>{v.cliente.verdict === 'accepta' ? 'Acceptat' : 'Refutat'}</span>
+        ) : (
+          <VerdictButtons value={v?.cliente?.verdict ?? null} onChange={(x) => onVerdict(key, x)} />
+        )}
       </li>
     );
   };
@@ -108,7 +115,13 @@ export function ClientDamagesCard({
         <h2 id="cd-title">Danys del teu cotxe</h2>
         <span className="cd-count num">{sure.length + feedback.reports.length}</span>
       </div>
-      <p className="cd-intro">Digues si hi estàs d’acord. El taller veu la teva resposta.</p>
+      {locked ? (
+        <p className="locked-note">
+          <Lock aria-hidden /> Revisió tancada: el taller ja t’ha enviat l’informe i els danys no es poden modificar.
+        </p>
+      ) : (
+        <p className="cd-intro">Digues si hi estàs d’acord. El taller veu la teva resposta.</p>
+      )}
 
       {detected.length === 0 && feedback.reports.length === 0 && <p className="cd-empty">Encara no hi ha cap dany detectat.</p>}
       {sure.length > 0 && <ul className="cd-list">{sure.map(row)}</ul>}
@@ -141,9 +154,11 @@ export function ClientDamagesCard({
                       {t && <> · <span className={cx('verdict-tag', `is-${t.verdict}`)}>Taller: {t.verdict === 'accepta' ? 'confirmat' : 'descartat'}</span></>}
                     </span>
                   </span>
-                  <button type="button" className="icon-btn cd-del" aria-label={`Esborra «${r.descripcion}»`} onClick={() => onDelete(r.id)}>
-                    <Trash2 aria-hidden />
-                  </button>
+                  {!locked && (
+                    <button type="button" className="icon-btn cd-del" aria-label={`Esborra «${r.descripcion}»`} onClick={() => onDelete(r.id)}>
+                      <Trash2 aria-hidden />
+                    </button>
+                  )}
                 </li>
               );
             })}
@@ -151,7 +166,7 @@ export function ClientDamagesCard({
         </>
       )}
 
-      {!open ? (
+      {locked ? null : !open ? (
         <Button variant="secondary" icon={<Plus />} onClick={() => setOpen(true)}>
           Afegeix un dany que no surt
         </Button>

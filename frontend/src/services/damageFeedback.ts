@@ -35,6 +35,8 @@ export interface VerdictRow {
 export interface DamageFeedback {
   reports: ClientReport[];
   verdicts: VerdictRow[];
+  /** L'informe de la revisió ja s'ha enviat: els danys no es poden modificar. */
+  locked?: boolean;
 }
 
 export const EMPTY_FEEDBACK: DamageFeedback = { reports: [], verdicts: [] };

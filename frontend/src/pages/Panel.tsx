@@ -1,4 +1,4 @@
-import { Box, CircleCheck, CircleDot, FileDown, Loader2, Send, Video } from 'lucide-react';
+import { Box, CircleCheck, CircleDot, FileDown, Loader2, Lock, Send, Video } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/Button';
@@ -608,6 +608,12 @@ export default function Panel() {
                 <p className="empty-sub">Grava’l perquè la IA marqui els danys a l’esquema.</p>
               </div>
             ) : (
+              <>
+              {record.approval && (
+                <p className="locked-note">
+                  <Lock aria-hidden /> Revisió tancada: l’informe ja s’ha enviat al client i els danys no es poden modificar.
+                </p>
+              )}
               <DamageList
                 items={items}
                 openKey={openKey}
@@ -616,9 +622,10 @@ export default function Panel() {
                 onClearZone={() => setZoneFilter(null)}
                 hot={hot}
                 onHot={setHot}
-                onVerdict={record.sample ? undefined : onVerdict}
-                folded={folded}
+                onVerdict={record.sample || record.approval ? undefined : onVerdict}
+                folded={record.approval ? { [POSSIBLES]: { hint: folded[POSSIBLES].hint } } : folded}
               />
+              </>
             )}
           </section>
           {isChoosing && <ChalkStrike />}

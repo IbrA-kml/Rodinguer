@@ -357,3 +357,49 @@ html.fs-lock, html.fs-lock body { overflow: hidden; }
 .vv-bar { width: min(260px, 70%); height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); overflow: hidden; margin-top: 4px; }
 .vv-bar > span { display: block; height: 100%; background: var(--yellow); transition: width 0.25s linear; }
 @media (prefers-reduced-motion: reduce) { .vv-line { animation: none; top: 50%; } }
+
+/* «Estàs segur?» en enviar l'informe (no hi ha volta enrere) */
+.approve-confirm { flex-wrap: wrap; align-items: center; gap: 10px; }
+.approve-confirm-text { display: grid; gap: 2px; margin-right: auto; min-width: 200px; flex: 1 1 220px; }
+.approve-confirm-text strong { font-size: var(--fs-md); }
+.approve-confirm-text small { font-size: var(--fs-xs); color: var(--muted); line-height: 1.35; }
+.locked-note {
+  display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; border-radius: 10px;
+  font-size: var(--fs-sm); color: var(--muted); background: var(--bg);
+}
+.locked-note svg { width: 16px; height: 16px; flex: none; }
+.cl-review-done { display: grid; gap: 10px; }
+.cl-review-done .cl-muted { margin: 0; }
+
+/* Segell de Solana: xip discret + finestra compacta */
+.sol-seal { position: relative; display: inline-flex; }
+.sol-pill {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 2px 9px;
+  font: inherit; font-size: 11.5px; line-height: 1.2; cursor: pointer;
+  color: #7ee2a8; background: transparent; border: 1px solid #3f8f63; border-radius: 99px;
+}
+.sol-pill svg { width: 11px; height: 11px; }
+.sol-pill .sol-glyph { font-size: 13px; }
+.sol-pill.is-bad { color: #f08a7a; border-color: #b4503f; }
+.sol-pill.is-pending, .sol-pill.is-offline { color: #b5b8bd; border-color: #6b6e74; }
+.sol-pill:hover { filter: brightness(1.15); }
+.sol-pill:focus-visible, .sol-link:focus-visible, .sol-act:focus-visible { outline: 2px solid var(--yellow, #f2d14b); outline-offset: 2px; }
+.sol-pop {
+  position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: min(280px, calc(100vw - 32px));
+  padding: 10px 12px; font-size: 12px; color: #eef0ee; background: #1d2024;
+  border: 1px solid #3a3e44; border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.sol-pop p { margin: 0 0 6px; }
+.sol-status { font-weight: 700; font-size: 13px; }
+.sol-status.is-ok { color: #7ee2a8; }
+.sol-status.is-bad { color: #f08a7a; }
+.sol-pop dl { margin: 0 0 8px; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
+.sol-pop dt { color: #9a9da2; }
+.sol-pop dd { margin: 0; text-align: right; font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+.sol-note { color: #b5b8bd; }
+.sol-err { color: #f08a7a; }
+.sol-link { display: inline-flex; align-items: center; gap: 4px; color: #8ec5ff; text-decoration: underline; }
+.sol-link svg { width: 12px; height: 12px; }
+.sol-act { display: block; margin-top: 8px; padding: 4px 12px; font: inherit; color: #111; background: var(--yellow, #f2d14b); border: 0; border-radius: 99px; cursor: pointer; }
+.sol-act:disabled { opacity: 0.6; cursor: progress; }
+@media (max-width: 480px) { .sol-pop { position: fixed; left: 16px; right: 16px; top: auto; bottom: 16px; width: auto; } }

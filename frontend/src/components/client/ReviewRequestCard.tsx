@@ -31,6 +31,22 @@ export function ReviewRequestCard({ vehicle, onSent }: { vehicle: ClientVehicle;
   return (
     <section className="cl-card cl-review" aria-labelledby="cl-review-title">
       <h2 id="cl-review-title">Revisió al taller</h2>
+      {!review && vehicle.last_review && (
+        <div className="cl-review-done">
+          <p className="cl-review-state">
+            <CircleCheck aria-hidden />
+            <span>
+              Revisió finalitzada
+              {vehicle.last_review.completed_at && ` el ${new Date(vehicle.last_review.completed_at).toLocaleDateString('ca-ES')}`}
+              <span className="cl-review-order num"> · ordre {vehicle.last_review.order_number}</span>
+            </span>
+          </p>
+          <p className="cl-muted">L’informe del taller és a sota. Quan tornis al taller (per exemple, el mes vinent), obre una revisió nova.</p>
+          <Button icon={<Send />} loading={busy} onClick={send}>
+            Obre una nova revisió
+          </Button>
+        </div>
+      )}
       {review ? (
         <p className="cl-review-state">
           {review.assigned ? <CircleCheck aria-hidden /> : <Hourglass aria-hidden />}
@@ -39,7 +55,7 @@ export function ReviewRequestCard({ vehicle, onSent }: { vehicle: ClientVehicle;
             <span className="cl-review-order num"> · ordre {review.order_number}</span>
           </span>
         </p>
-      ) : (
+      ) : vehicle.last_review ? null : (
         <>
           <p className="cl-muted">
             El taller encara no veu aquest vehicle. Quan tinguis el vídeo 360° i les fotos de les rodes, envia’l a revisió.

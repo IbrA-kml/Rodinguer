@@ -4,7 +4,7 @@ import { requireAuth, requireRole } from '../auth/roles.js';
 import { resolveDbUserId } from '../db/ownership.js';
 import { sessionForVehicle } from '../ai/bridge.js';
 import { pool } from '../db/tigerdata.js';
-import { CLUSTER, NoFundsError, explorerUrl, getSigner, memoFor, publishMemo, readMemo, reportHash } from '../solana/certify.js';
+import { CLUSTER, certifyApprovedInspection, explorerUrl, getSigner, lastCertifyError, latestCertificate, memoFor, readMemo, reportHash, verifyInspection } from '../solana/certify.js';
 
 /**
  * AI inspection results, written straight to Tiger Data by the AI backend
@@ -21,8 +21,10 @@ function scope(req: Parameters<typeof requireAuth>[0]): { where: string; params:
   if (user.role === 'cliente') return { where: 'WHERE lower(client_email) = lower($1)', params: [user.email || '-'] };
   // El taller no ve la inspección de un vehículo registrado que el cliente aún no ha enviado
   // a revisión (p. ej. la que crean sus fotos de ruedas).
+  // Una inspecció aprovada ja és una revisió acabada: surt de les llistes del taller
+  // (queda a l'historial del vehicle i a l'informe del client).
   return {
-    where: `WHERE NOT EXISTS (
+    where: `WHERE ai_inspection_reports.approved_at IS NULL AND NOT EXISTS (
               SELECT 1 FROM vehicles veh
                WHERE (veh.license_plate = ai_inspection_reports.license_plate
                       OR veh.license_plate = upper(ai_inspection_reports.vehicle_label))
@@ -171,6 +173,20 @@ inspectionsRouter.post('/:session/approve', requireAuth, requireRole('mecanico',
   const user = req.authUser!;
   const plate = licensePlate ? normalizePlate(licensePlate) : null;
   try {
+    // no hi ha volta enrere: un informe aprovat ja no es torna a aprovar ni es modifica
+    const done = await pool.query('SELECT approved_at FROM ai_inspection_reports WHERE session_id = $1 AND approved_at IS NOT NULL', [session]);
+    if (done.rows[0]) {
+      res.status(409).json({ error: 'already_approved', message: 'Aquest informe ja s’ha enviat al client i no es pot modificar.' });
+      return;
+    }
+    // el vehicle de la revisió: per la sessió de IA o per la matrícula; el client és el seu propietari
+    const veh = await pool.query<{ id: string; email: string }>(
+      `SELECT v.id, u.email FROM vehicles v JOIN users u ON u.id = v.owner_id
+        WHERE v.id IN (SELECT vehicle_id FROM vehicle_ai_sessions WHERE session_id = $1) OR v.license_plate = $2
+        ORDER BY (v.id IN (SELECT vehicle_id FROM vehicle_ai_sessions WHERE session_id = $1)) DESC LIMIT 1`,
+      [session, plate]
+    );
+    const vehicle = veh.rows[0] ?? null;
     const { rows } = await pool.query(
       `INSERT INTO ai_inspection_reports (session_id, license_plate, vehicle_label, client_email, report,
                                           approved_at, approved_by_sub, approved_by_name, approved_report)
@@ -182,8 +198,22 @@ inspectionsRouter.post('/:session/approve', requireAuth, requireRole('mecanico',
          approved_by_name = EXCLUDED.approved_by_name, approved_report = EXCLUDED.approved_report
        RETURNING session_id, license_plate, client_email, approved_at, approved_by_name`,
       [session, plate, [report.vehicle.make, report.vehicle.model].filter(Boolean).join(' ') || null,
-       clientEmail ?? null, JSON.stringify(report), user.sub, user.name]
+       clientEmail ?? vehicle?.email ?? null, JSON.stringify(report), user.sub, user.name]
     );
+    // la revisió queda acabada: l'ordre oberta del vehicle passa a «completed» (surt de les
+    // llistes del taller i el client veu «Revisió finalitzada»)
+    if (vehicle) {
+      const mechanicId = await resolveDbUserId(user);
+      await pool.query(
+        `UPDATE work_orders
+            SET status = 'completed', completed_at = NOW(), mechanic_id = COALESCE(mechanic_id, $2),
+                ai_summary = COALESCE(ai_summary, 'Informe d’inspecció enviat al client'), updated_at = NOW()
+          WHERE vehicle_id = $1 AND status NOT IN ('completed', 'cancelled')`,
+        [vehicle.id, mechanicId]
+      );
+    }
+    // certificat a Solana (devnet) de l'informe aprovat; mai falla l'aprovació
+    void certifyApprovedInspection(session, user.sub);
     res.json({ approved: rows[0] });
   } catch (e) {
     res.status(503).json({ error: 'tigerdata_unavailable', message: (e as Error).message });
@@ -191,39 +221,65 @@ inspectionsRouter.post('/:session/approve', requireAuth, requireRole('mecanico',
 });
 
 async function loadReport(req: Parameters<typeof requireAuth>[0], session: string) {
-  const { where, params } = scope(req);
+  // staff: any session (the shop list hides approved ones, but their certificate is still theirs to see);
+  // a client: only reports assigned to their email
+  const { where, params } = req.authUser!.role === 'cliente' ? scope(req) : { where: '', params: [] as unknown[] };
   const cond = `${where || 'WHERE TRUE'} AND session_id = $${params.length + 1}`;
-  const { rows } = await pool.query(`SELECT report FROM ai_inspection_reports ${cond}`, [...params, session]);
-  return (rows[0]?.report as Record<string, unknown> | undefined) ?? null;
+  const { rows } = await pool.query(
+    `SELECT approved_at, approved_report FROM ai_inspection_reports ${cond}`, [...params, session]);
+  return rows[0] as { approved_at: Date | null; approved_report: Record<string, unknown> | null } | undefined;
 }
 
 /**
- * POST /api/inspections/:session/certify — publish the SHA-256 of the inspection JSON on
+ * POST /api/inspections/:session/certify — publish the SHA-256 of the APPROVED report on
  * Solana (Memo program) and keep the transaction as its certificate.
  */
 inspectionsRouter.post('/:session/certify', requireAuth, requireRole('mecanico', 'admin'), async (req, res) => {
   const session = String(req.params.session);
   try {
-    const report = await loadReport(req, session);
-    if (!report) {
+    const row = await loadReport(req, session);
+    if (!row) {
       res.status(404).json({ error: 'not_found' });
       return;
     }
-    const sha256 = reportHash(report);
-    const memo = memoFor(session, sha256);
-    const { signature, signer } = await publishMemo(memo);
-    await pool.query(
-      `INSERT INTO inspection_certificates (session_id, report_sha256, network, tx_signature, signer_pubkey, memo, certified_by_sub)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [session, sha256, CLUSTER, signature, signer, memo, req.authUser!.sub]
-    );
-    res.json({ session, sha256, network: CLUSTER, signature, signer, memo, explorer: explorerUrl(signature) });
-  } catch (e) {
-    if (e instanceof NoFundsError) {
-      res.status(402).json({ error: 'no_funds', address: e.address, network: CLUSTER, message: e.message });
+    if (!row.approved_at || !row.approved_report) {
+      res.status(409).json({ error: 'not_approved', message: 'Cal aprovar la inspecció abans de certificar-la.' });
       return;
     }
+    await certifyApprovedInspection(session, req.authUser!.sub);
+    const cert = await latestCertificate(session);
+    const sha256 = reportHash(row.approved_report);
+    if (!cert || cert.report_sha256 !== sha256) {
+      const message = lastCertifyError(session) || 'No s’ha pogut certificar.';
+      if (/no té SOL/.test(message)) {
+        res.status(402).json({ error: 'no_funds', address: getSigner().publicKey.toBase58(), network: CLUSTER, message });
+      } else {
+        res.status(502).json({ error: 'certify_failed', message });
+      }
+      return;
+    }
+    res.json({ session, sha256, network: cert.network, signature: cert.tx_signature, signer: cert.signer_pubkey,
+               memo: cert.memo, explorer: explorerUrl(cert.tx_signature) });
+  } catch (e) {
     res.status(502).json({ error: 'certify_failed', message: (e as Error).message });
+  }
+});
+
+/**
+ * GET /api/inspections/:session/solana/verify — recompute the hash of the approved report,
+ * read the memo back from the chain and compare.
+ */
+inspectionsRouter.get('/:session/solana/verify', requireAuth, async (req, res) => {
+  const session = String(req.params.session);
+  try {
+    const row = await loadReport(req, session);
+    if (!row || (req.authUser!.role === 'cliente' && !row.approved_at)) {
+      res.status(404).json({ error: 'not_found' });
+      return;
+    }
+    res.json(await verifyInspection(session));
+  } catch (e) {
+    res.status(503).json({ error: 'verify_failed', message: (e as Error).message });
   }
 });
 
@@ -234,11 +290,12 @@ inspectionsRouter.post('/:session/certify', requireAuth, requireRole('mecanico',
 inspectionsRouter.get('/:session/certificate', requireAuth, async (req, res) => {
   const session = String(req.params.session);
   try {
-    const report = await loadReport(req, session);
-    if (!report) {
+    const row = await loadReport(req, session);
+    if (!row) {
       res.status(404).json({ error: 'not_found' });
       return;
     }
+    const report = row.approved_report ?? {};
     const { rows } = await pool.query(
       `SELECT certified_at, report_sha256, network, tx_signature, signer_pubkey, memo
          FROM inspection_certificates WHERE session_id = $1 ORDER BY certified_at DESC LIMIT 1`,
