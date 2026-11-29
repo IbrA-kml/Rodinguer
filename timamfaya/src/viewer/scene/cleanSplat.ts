@@ -28,9 +28,9 @@ const MIN_ALPHA = 30;
 const GROUND_Y = 0.05;
 /** Below this height (m) the distance limit is LOW_ZONE_DIST: leaves lie around the wheels. */
 const LOW_ZONE_Y = 0.3;
-const LOW_ZONE_DIST = 0.08;
+const LOW_ZONE_DIST = 0.12;
 /** Farther than this from the object's surface (metres): not the car. */
-const MAX_DIST = 0.22; // only far floaters / background go: keep the real skin
+const MAX_DIST = 0.45; // car.splat is already cut to the car: only far floaters go (a generic template must not crop the real car)
 /** Any axis larger than this (metres) in the raw splat: a smear, not worth fixing. */
 const DROP_SCALE = 0.3;
 /** Snap target sits this far outside the surface (metres). */
