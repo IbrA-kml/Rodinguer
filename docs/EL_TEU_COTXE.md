@@ -31,6 +31,7 @@ Penjats al repo a `backend/recon/models/<clau>/`:
 | Carpeta | Què és |
 |---|---|
 | `angel/` | vídeo d'exemple de Rodi `angel.mp4` (reconegut per empremta, `ia360/referencia.py`) |
+| `jordi/` | vídeo d'exemple de Rodi `jordi.mp4` (Renault Mégane; reconegut per empremta). Reconstrucció parcial: `align.ok = false`, es mostra en cru |
 | `sha256-f2f72581…ca87/` | vídeo de prova del Cupra Leon (reconegut pel sha256 exacte del fitxer); `status.json` porta `"car_model": "cupra-leon"` |
 
 Contingut de cada carpeta (el **vídeo original mai** hi és):
@@ -43,6 +44,7 @@ Contingut de cada carpeta (el **vídeo original mai** hi és):
 | `preview/sfm.json` | càmeres (posició/rotació), núvol de punts i intrínsecs |
 | `preview/tex/fNNNN.jpg` | 16 fotogrames de 480 px per pintar el model 3D amb els colors reals |
 
+Si la màquina no té el worker de reconstrucció (pycolmap/OpenSplat), els precalculats es fan servir igualment.
 En penjar un vídeo, `recon.py` busca, per ordre: `models/<exemple>`, cache del Mac `<exemple>`,
 `models/sha256-<hash>`, cache del Mac `hash/<hash>`. Si en troba un, el resultat surt **a l'instant**
 (`"source": "precalculada"`). Per afegir-ne un de nou: generar-lo (secció 7) i copiar-ne la carpeta aquí.
