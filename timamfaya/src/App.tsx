@@ -175,6 +175,7 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
   const [carModePick, setCarModePick] = useState<RealCarMode | null>(null);
   // Default: the cleaned reconstruction snapped onto the coloured model ("Combinat").
   const carMode: RealCarMode = carModePick ?? 'combinat';
+  const [modelOverlay, setModelOverlay] = useState(0); // Combinat slider: 3D model over the reconstruction
   const [realState, setRealState] = useState<RealCarState>({ splat: 'loading', bake: 'loading', clean: 'loading' });
   const onRealStatus = useCallback<NonNullable<RealCarProps['onStatus']>>((part, st) => {
     setRealState(prev => (prev[part] === st ? prev : { ...prev, [part]: st }));
@@ -193,6 +194,7 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
           splatUrl: reconFileUrl(session, videoId, (fit.car_splat ?? 0) > 500 ? 'car.splat' : 'model.splat'),
           transform: fit.splat_transform,
           mode: carMode,
+          overlay: modelOverlay,
           bakeColors: true,
           sfmUrl: previewUrl(session, videoId, 'sfm.json'),
           texBase: `/demo/recon/${encodeURIComponent(session)}/${encodeURIComponent(videoId)}/preview`,
@@ -201,7 +203,7 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
           onCleanProgress,
         }
       : undefined),
-    [fitted, fit, session, videoId, carMode, onRealStatus, onBakeProgress, onCleanProgress],
+    [fitted, fit, session, videoId, carMode, modelOverlay, onRealStatus, onBakeProgress, onCleanProgress],
   );
   const fitBox = fitted && fit ? fit.box_m : undefined;
   const liveHref = session && videoId ? `?s=${encodeURIComponent(session)}&v=${encodeURIComponent(videoId)}&live=1` : '';
@@ -334,7 +336,7 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
         </header>
 
         {fitted && recon.status && (
-          <RealCarBar mode={carMode} onMode={setCarModePick} status={recon.status} state={realState} liveHref={liveHref} />
+          <RealCarBar mode={carMode} onMode={setCarModePick} overlay={modelOverlay} onOverlay={setModelOverlay} status={recon.status} state={realState} liveHref={liveHref} />
         )}
 
         {(mode === 'generic' || fitted) && <>

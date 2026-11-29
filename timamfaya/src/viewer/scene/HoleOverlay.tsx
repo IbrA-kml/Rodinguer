@@ -53,26 +53,29 @@ function holeAlpha(mesh: THREE.Mesh, centers: Float32Array, alphas: Float32Array
   return out;
 }
 
-function overlayMaterial(src: THREE.Material): THREE.Material {
+function overlayMaterial(src: THREE.Material, mix: { value: number }): THREE.Material {
   const mat = src.clone() as THREE.MeshStandardMaterial;
   mat.transparent = true;
-  mat.opacity = (src.opacity ?? 1) * HOLE_OPACITY;
+  mat.opacity = src.opacity ?? 1;
   mat.depthWrite = false;
   mat.colorWrite = true;
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uMix = mix;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float holeAlpha;\nvarying float vHoleAlpha;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHoleAlpha = holeAlpha;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vHoleAlpha;')
-      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= vHoleAlpha;');
+      .replace('#include <common>', '#include <common>\nvarying float vHoleAlpha;\nuniform float uMix;')
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>\ngl_FragColor.a *= max(vHoleAlpha * ${HOLE_OPACITY.toFixed(3)}, uMix);`);
   };
   mat.customProgramCacheKey = () => 'timamfaya-hole-overlay';
   return mat;
 }
 
-export function HoleOverlay({ meshes, centers, alphas, visible }: { meshes: THREE.Mesh[]; centers: Float32Array; alphas: Float32Array; visible: boolean }) {
+export function HoleOverlay({ meshes, centers, alphas, visible, mix = 0 }: { meshes: THREE.Mesh[]; centers: Float32Array; alphas: Float32Array; visible: boolean; mix?: number }) {
   const [ready, setReady] = useState<THREE.Mesh[] | null>(null);
+  const [mixU] = useState(() => ({ value: 0 }));
+  mixU.value = Math.min(1, Math.max(0, mix)); // shared uniform: no recompiles while sliding
 
   useEffect(() => {
     let cancelled = false;
@@ -94,7 +97,7 @@ export function HoleOverlay({ meshes, centers, alphas, visible }: { meshes: THRE
         geo.setIndex(mesh.geometry.getIndex());
         geo.setAttribute('holeAlpha', new THREE.BufferAttribute(alpha, 1));
         const src = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-        const o = new THREE.Mesh(geo, overlayMaterial(src));
+        const o = new THREE.Mesh(geo, overlayMaterial(src, mixU));
         o.renderOrder = OVERLAY_ORDER;
         o.raycast = () => {}; // taps and pin placement keep using the real meshes
         o.layers.mask = mesh.layers.mask;

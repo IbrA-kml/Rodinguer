@@ -27,13 +27,15 @@ export interface RealCarState {
 interface Props {
   mode: RealCarMode;
   onMode: (m: RealCarMode) => void;
+  overlay: number;
+  onOverlay: (v: number) => void;
   status: ReconStatus;
   state: RealCarState;
   liveHref: string;
 }
 
 /** "El teu cotxe" with the fitted car: Combinat · Només real · Només model + honest badges. */
-export function RealCarBar({ mode, onMode, status, state, liveHref }: Props) {
+export function RealCarBar({ mode, onMode, overlay, onOverlay, status, state, liveHref }: Props) {
   const conf = status.align?.sign_confidence ?? 0;
   const baked = state.bake === 'ready';
   const combined = mode === 'combinat';
@@ -65,6 +67,21 @@ export function RealCarBar({ mode, onMode, status, state, liveHref }: Props) {
           </button>
         ))}
       </div>
+      {mode === 'combinat' && (
+        <label className="realcar-slider" title="Quant tapa el model 3D la reconstrucció del vídeo">
+          <span>Model per sobre</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={Math.round(overlay * 100)}
+            onChange={(e) => onOverlay(Number(e.target.value) / 100)}
+            aria-label="Model 3D per sobre de la reconstrucció"
+          />
+          <output>{Math.round(overlay * 100)} %</output>
+        </label>
+      )}
       <span className={`recon-badge ${q === 'bona' || !q ? 'q-bona' : `q-${q}`}`} role="status">
         {q && q !== 'bona' ? <AlertTriangle size={13} aria-hidden="true" /> : <Sparkles size={13} aria-hidden="true" />}
         {badge}

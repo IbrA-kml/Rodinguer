@@ -193,7 +193,7 @@ function SceneBody(props: SceneProps & { templateUrl: string | null }) {
         </Suspense>
       )}
       {realCar && cleaned && (
-        <HoleOverlay meshes={cleanMeshes} centers={cleaned.centers} alphas={cleaned.alphas} visible={combined} />
+        <HoleOverlay meshes={cleanMeshes} centers={cleaned.centers} alphas={cleaned.alphas} visible={combined} mix={realCar.overlay ?? 0} />
       )}
       {realCar && mode !== 'real' && cleanUrl && (
         // Kept mounted in "Només model" (hidden) so switching back is instant.
