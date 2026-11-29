@@ -37,7 +37,7 @@ export function HistoryMenu({ items, plate }: { items: Intervention[]; plate: st
       </button>
       {open && (
         <div className="history-pop" id={id}>
-          <p className="history-pop-title">Revisiones anteriores · {plate}</p>
+          <p className="history-pop-title">Revisions anteriors · {plate}</p>
           <HistoryStrip items={items} />
         </div>
       )}

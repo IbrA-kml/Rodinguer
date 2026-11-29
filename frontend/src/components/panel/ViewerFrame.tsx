@@ -24,7 +24,6 @@ export function ViewerFrame({
   videoId = null,
   onDano,
   focusDano = null,
-  bay = null,
   footer,
   children,
 }: {
@@ -36,12 +35,10 @@ export function ViewerFrame({
   onDano?: (id: number) => void;
   /** Daño elegido en la lista del panel: el 3D lo enfoca. */
   focusDano?: number | null;
-  /** Box del taller (bolsa de trabajo): se pinta en el suelo del esquema 2D. */
-  bay?: number | null;
   footer: ReactNode;
   children: ReactNode;
 }) {
-  const [mode, setMode] = useState<Mode>(videoId ? '3d' : '2d');
+  const [mode, setMode] = useState<Mode>('2d');
   const sep = MARC_3D_URL.includes('?') ? '&' : '?';
   const src =
     session && videoId
@@ -68,13 +65,13 @@ export function ViewerFrame({
     <section className="viewer" aria-labelledby="viewer-title">
       <div className="viewer-head">
         <h2 id="viewer-title">
-          <ChalkTitle>Vehículo</ChalkTitle>
+          <ChalkTitle>Vehicle</ChalkTitle>
         </h2>
-        <div className={cx('viewer-toggle', mode === '2d' && 'is-2d')} role="radiogroup" aria-label="Vista del vehículo">
+        <div className={cx('viewer-toggle', mode === '2d' && 'is-2d')} role="radiogroup" aria-label="Vista del vehicle">
           <span className="viewer-toggle-thumb" aria-hidden />
           {(
             [
-              ['3d', 'Modelo 3D'],
+              ['3d', 'Model 3D'],
               ['2d', 'Esquema 2D'],
             ] as const
           ).map(([m, label]) => (
@@ -99,7 +96,6 @@ export function ViewerFrame({
             <div className="viewer-floor" aria-hidden>
               <span className="floor-line is-left" />
               <span className="floor-line is-right" />
-              {bay != null && <span className="floor-bay">BOX {String(bay).padStart(2, '0')}</span>}
             </div>
             {children}
           </>
@@ -107,7 +103,7 @@ export function ViewerFrame({
           <iframe
             ref={frame}
             className="viewer-iframe"
-            title={`Modelo 3D del vehículo ${plate}`}
+            title={`Model 3D del vehicle ${plate}`}
             src={src}
             allow="fullscreen; xr-spatial-tracking"
             onLoad={() => frame.current?.contentWindow?.postMessage({ type: 'rodi:focus', id: focusDano }, viewerOrigin)}
@@ -115,8 +111,8 @@ export function ViewerFrame({
         ) : (
           <div className="viewer-empty">
             <Box aria-hidden />
-            <p>Graba el vídeo 360° para ver este coche en 3D.</p>
-            <p className="viewer-empty-sub">El render se reconstruye a partir del vídeo; los daños salen en «Daños 360°».</p>
+            <p>Grava un vídeo 360° per veure aquest cotxe en 3D.</p>
+            <p className="viewer-empty-sub">El model es reconstrueix a partir del vídeo. Els danys apareixen a «Danys 360°».</p>
           </div>
         )}
       </div>

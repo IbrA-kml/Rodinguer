@@ -167,7 +167,7 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
     try {
       await agentRef.current.startVoice();
     } catch {
-      push('note', 'Sin permiso para el micrófono. Puedes seguir escribiendo.');
+      push('note', 'No tens permís per utilitzar el micròfon. Pots continuar escrivint.');
     }
   };
 
@@ -219,23 +219,23 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
   const voiceLive = agent.voice && (agent.status === 'connected' || agent.status === 'connecting');
   const status = voiceLive
     ? agent.status === 'connecting'
-      ? 'Conectando micrófono…'
-      : 'Escuchando…'
+      ? 'S’està connectant el micròfon…'
+      : 'Escoltant…'
     : speaking
-      ? 'Hablando…'
+      ? 'Parlant…'
       : thinking && config.gemini
-        ? 'Pensando con Gemini…'
+        ? 'Gemini està pensant…'
         : source === 'local'
-          ? 'Gemini ocupado: respuesta local'
+          ? 'Gemini està ocupat. Resposta local.'
           : audioNote === 'blocked'
-            ? 'Audio bloqueado: solo texto'
+            ? 'Àudio bloquejat. Només text.'
             : audioNote === 'failed'
-              ? 'Voz no disponible: solo texto'
+              ? 'Veu no disponible. Només text.'
               : !config.tts
-                ? 'Solo texto'
+                ? 'Només text'
                 : muted
-                  ? 'Voz silenciada'
-                  : 'Voz activa';
+                  ? 'Veu silenciada'
+                  : 'Veu activa';
 
   return (
     <>
@@ -255,17 +255,17 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
         <span key={hop} className={cx('assist-perch', hop > 0 && 'is-hop')}>
           <RodiDoodle state={mascot} size={56} />
         </span>
-        <span className="assist-trigger-label">Asistente Rodi</span>
+        <span className="assist-trigger-label">Assistent Rodi</span>
       </button>
 
       {open && (
-        <section id={panelId} className="assist" role="dialog" aria-modal="false" aria-label="Asistente Rodi">
+        <section id={panelId} className="assist" role="dialog" aria-modal="false" aria-label="Assistent Rodi">
           <header className="assist-head">
             <span className="assist-mark" aria-hidden>
               <RodiDoodle state={mascot} size={34} />
             </span>
             <span className="assist-title">
-              <strong>Asistente Rodi</strong>
+              <strong>Assistent Rodi</strong>
               <span className="num">
                 {plate} · <span aria-live="polite">{status}</span>
               </span>
@@ -273,8 +273,8 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
             <button
               type="button"
               className="assist-icon"
-              aria-label="Nueva sesión"
-              title="Nueva sesión"
+              aria-label="Nova sessió"
+              title="Nova sessió"
               disabled={msgs.length === 0}
               onClick={newSession}
             >
@@ -285,14 +285,14 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
                 type="button"
                 className="assist-icon"
                 aria-pressed={!muted}
-                aria-label={muted ? 'Activar voz' : 'Silenciar voz'}
-                title={muted ? 'Activar voz' : 'Silenciar voz'}
+                aria-label={muted ? 'Activa la veu' : 'Silencia la veu'}
+                title={muted ? 'Activa la veu' : 'Silencia la veu'}
                 onClick={toggleMute}
               >
                 {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
               </button>
             )}
-            <button type="button" className="assist-icon" aria-label="Cerrar asistente" onClick={close}>
+            <button type="button" className="assist-icon" aria-label="Tanca l’assistent" onClick={close}>
               <X aria-hidden />
             </button>
           </header>
@@ -303,7 +303,7 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
               <RodiDoodle state={mascot} size={msgs.length ? 92 : 136} full />
               {msgs.length === 0 && (
                 <p className="assist-hello">
-                  Soy Rodi. Pregúntame por el {vehicleName(record.vehicle)}: ruedas, profundidad del dibujo o daños del vídeo 360°.
+                  Soc en Rodi. Pregunta’m pel {vehicleName(record.vehicle)}: rodes, profunditat del dibuix o danys del vídeo 360°.
                 </p>
               )}
             </div>
@@ -319,7 +319,7 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
               ),
             )}
             {thinking && (
-              <p className="assist-msg is-bot is-thinking" aria-label="Pensando">
+              <p className="assist-msg is-bot is-thinking" aria-label="Pensant">
                 <span />
                 <span />
                 <span />
@@ -337,14 +337,14 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
 
           <form className="assist-form" onSubmit={onSubmit}>
             <label className="sr-only" htmlFor={`${panelId}-q`}>
-              Pregunta al asistente
+              Pregunta a l’assistent
             </label>
             <input
               ref={inputRef}
               id={`${panelId}-q`}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="Pregunta por una rueda o un daño…"
+              placeholder="Pregunta per una roda o un dany…"
               autoComplete="off"
               enterKeyHint="send"
             />
@@ -353,13 +353,13 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
                 type="button"
                 className={cx('assist-icon', 'assist-mic', voiceLive && 'is-live')}
                 aria-pressed={voiceLive}
-                aria-label={voiceLive ? 'Terminar conversación de voz' : 'Hablar con el asistente'}
+                aria-label={voiceLive ? 'Acaba la conversa de veu' : 'Parla amb l’assistent'}
                 onClick={() => void toggleVoice()}
               >
                 {voiceLive ? <MicOff aria-hidden /> : <Mic aria-hidden />}
               </button>
             )}
-            <button type="submit" className="assist-send" aria-label="Enviar" disabled={!draft.trim() || thinking}>
+            <button type="submit" className="assist-send" aria-label="Envia" disabled={!draft.trim() || thinking}>
               {thinking ? <Loader2 className="spin" aria-hidden /> : <SendHorizontal aria-hidden />}
             </button>
           </form>

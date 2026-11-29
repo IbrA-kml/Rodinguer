@@ -80,36 +80,36 @@ function damagePoint(d: Dano): { x: number; y: number } | null {
 
 export const ZONE_NAMES: Record<string, string> = {
   capo: 'Capó',
-  techo: 'Techo',
-  porton: 'Portón',
-  luna_delantera: 'Luna delantera',
-  luna_trasera: 'Luna trasera',
-  paragolpes_delantero_izq: 'Paragolpes del. izq.',
-  paragolpes_delantero_centro: 'Paragolpes del. centro',
-  paragolpes_delantero_dch: 'Paragolpes del. der.',
-  paragolpes_trasero_izq: 'Paragolpes tras. izq.',
-  paragolpes_trasero_centro: 'Paragolpes tras. centro',
-  paragolpes_trasero_dch: 'Paragolpes tras. der.',
-  aleta_delantera_izq: 'Aleta del. izq.',
-  aleta_delantera_dch: 'Aleta del. der.',
-  aleta_trasera_izq: 'Aleta tras. izq.',
-  aleta_trasera_dch: 'Aleta tras. der.',
-  puerta_delantera_izq: 'Puerta del. izq.',
-  puerta_delantera_dch: 'Puerta del. der.',
-  puerta_trasera_izq: 'Puerta tras. izq.',
-  puerta_trasera_dch: 'Puerta tras. der.',
-  estribo_izq: 'Estribo izq.',
-  estribo_dch: 'Estribo der.',
-  retrovisor_izq: 'Retrovisor izq.',
-  retrovisor_dch: 'Retrovisor der.',
-  faro_izq: 'Faro izq.',
-  faro_dch: 'Faro der.',
-  piloto_izq: 'Piloto izq.',
-  piloto_dch: 'Piloto der.',
-  llanta_delantera_izq: 'Llanta del. izq.',
-  llanta_delantera_dch: 'Llanta del. der.',
-  llanta_trasera_izq: 'Llanta tras. izq.',
-  llanta_trasera_dch: 'Llanta tras. der.',
+  techo: 'Sostre',
+  porton: 'Porta del maleter',
+  luna_delantera: 'Parabrisa',
+  luna_trasera: 'Vidre posterior',
+  paragolpes_delantero_izq: 'Para-xocs dav. esq.',
+  paragolpes_delantero_centro: 'Para-xocs dav. centre',
+  paragolpes_delantero_dch: 'Para-xocs dav. dret',
+  paragolpes_trasero_izq: 'Para-xocs post. esq.',
+  paragolpes_trasero_centro: 'Para-xocs post. centre',
+  paragolpes_trasero_dch: 'Para-xocs post. dret',
+  aleta_delantera_izq: 'Aleta dav. esq.',
+  aleta_delantera_dch: 'Aleta dav. dreta',
+  aleta_trasera_izq: 'Aleta post. esq.',
+  aleta_trasera_dch: 'Aleta post. dreta',
+  puerta_delantera_izq: 'Porta dav. esq.',
+  puerta_delantera_dch: 'Porta dav. dreta',
+  puerta_trasera_izq: 'Porta post. esq.',
+  puerta_trasera_dch: 'Porta post. dreta',
+  estribo_izq: 'Llindar esq.',
+  estribo_dch: 'Llindar dret',
+  retrovisor_izq: 'Retrovisor esq.',
+  retrovisor_dch: 'Retrovisor dret',
+  faro_izq: 'Far esq.',
+  faro_dch: 'Far dret',
+  piloto_izq: 'Pilot esq.',
+  piloto_dch: 'Pilot dret',
+  llanta_delantera_izq: 'Llanta dav. esq.',
+  llanta_delantera_dch: 'Llanta dav. dreta',
+  llanta_trasera_izq: 'Llanta post. esq.',
+  llanta_trasera_dch: 'Llanta post. dreta',
 };
 export const zoneName = (z: string) => ZONE_NAMES[z] ?? POSITION_LABEL[z as TirePosition] ?? z.replace(/_/g, ' ');
 
@@ -157,7 +157,7 @@ export function VehicleDiagram({
   });
 
   return (
-    <svg className="diagram" viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Esquema del vehículo visto desde arriba">
+    <svg className="diagram" viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Esquema del vehicle vist des de dalt">
       <defs>
         <clipPath id="body-clip">
           <path d={BODY_PATH} />
@@ -207,7 +207,7 @@ export function VehicleDiagram({
               role="button"
               tabIndex={0}
               aria-pressed={zoneFilter === z}
-              aria-label={`${zoneName(z)}${damaged.has(z) ? ', con daños' : ''}`}
+              aria-label={`${zoneName(z)}${damaged.has(z) ? ', amb danys' : ''}`}
               onClick={() => onSelectZone(zoneFilter === z ? null : z)}
               onKeyDown={onActivate(() => onSelectZone(zoneFilter === z ? null : z))}
             >
@@ -257,7 +257,7 @@ export function VehicleDiagram({
             role="button"
             tabIndex={0}
             aria-pressed={selectedTire === p}
-            aria-label={`${POSITION_LABEL[p]}: ${life == null ? 'sin medir' : `${Math.round(life * 100)} % de vida útil`}`}
+            aria-label={`${POSITION_LABEL[p]}: ${life == null ? 'sense mesurar' : `${Math.round(life * 100)} % de vida útil`}`}
             onClick={() => onSelectTire(p)}
             onKeyDown={onActivate(() => onSelectTire(p))}
             {...hover(`t-${p}`)}
@@ -305,7 +305,7 @@ export function VehicleDiagram({
             )}
             role="button"
             tabIndex={0}
-            aria-label={`Daño ${d.id}: ${d.descripcion} en ${zoneName(d.zona)}`}
+            aria-label={`Dany ${d.id}: ${d.descripcion} a ${zoneName(d.zona)}`}
             onClick={() => onSelectDano(d.id)}
             onKeyDown={onActivate(() => onSelectDano(d.id))}
             {...hover(`d-${d.id}`)}

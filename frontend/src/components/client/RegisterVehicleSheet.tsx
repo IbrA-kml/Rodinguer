@@ -15,19 +15,19 @@ const MAX_YEAR = new Date().getFullYear() + 1;
 function validate(f: Record<FieldName, string>): Errors {
   const e: Errors = {};
   const plate = f.licensePlate.toUpperCase().replace(/[\s-]/g, '');
-  if (!plate) e.licensePlate = 'Escribe la matrícula.';
-  else if (!PLATE_RE.test(plate)) e.licensePlate = 'Matrícula no válida. Ejemplo: 1234 BCD.';
-  if (!f.make.trim()) e.make = 'Escribe la marca.';
-  if (!f.model.trim()) e.model = 'Escribe el modelo.';
+  if (!plate) e.licensePlate = 'Escriu la matrícula.';
+  else if (!PLATE_RE.test(plate)) e.licensePlate = 'Matrícula no vàlida. Exemple: 1234 BCD.';
+  if (!f.make.trim()) e.make = 'Escriu la marca.';
+  if (!f.model.trim()) e.model = 'Escriu el model.';
   if (f.year) {
     const y = Number(f.year);
     if (!Number.isInteger(y) || y < 1950 || y > MAX_YEAR) e.year = `Entre 1950 y ${MAX_YEAR}.`;
   }
   if (f.odometerKm) {
     const km = Number(f.odometerKm.replace(/\./g, ''));
-    if (!Number.isInteger(km) || km < 0) e.odometerKm = 'Solo números, sin decimales.';
+    if (!Number.isInteger(km) || km < 0) e.odometerKm = 'Només números enters.';
   }
-  if (f.vin && !/^[A-HJ-NPR-Z0-9]{17}$/i.test(f.vin.trim())) e.vin = 'El VIN tiene 17 caracteres (sin I, O ni Q).';
+  if (f.vin && !/^[A-HJ-NPR-Z0-9]{17}$/i.test(f.vin.trim())) e.vin = 'El VIN té 17 caràcters (sense I, O ni Q).';
   return e;
 }
 
@@ -87,7 +87,7 @@ export function RegisterVehicleSheet({ onClose, onCreated }: { onClose: () => vo
         for (const [k, msgs] of Object.entries(err.fields)) fe[k as FieldName] = msgs[0];
         setErrors(fe);
       } else {
-        setFormError(err instanceof Error ? err.message : 'No se ha podido registrar el vehículo.');
+        setFormError(err instanceof Error ? err.message : 'No s’ha pogut registrar el vehicle.');
       }
     } finally {
       setBusy(false);
@@ -117,8 +117,8 @@ export function RegisterVehicleSheet({ onClose, onCreated }: { onClose: () => vo
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
       <form ref={ref} className="modal cl-form" role="dialog" aria-modal="true" aria-labelledby="rv-title" onSubmit={submit} noValidate>
         <header className="modal-head">
-          <h2 id="rv-title">Registrar vehículo</h2>
-          <button type="button" className="icon-btn" aria-label="Cerrar" onClick={onClose} disabled={busy}>
+          <h2 id="rv-title">Registra el vehicle</h2>
+          <button type="button" className="icon-btn" aria-label="Tanca" onClick={onClose} disabled={busy}>
             <X aria-hidden />
           </button>
         </header>
@@ -133,15 +133,15 @@ export function RegisterVehicleSheet({ onClose, onCreated }: { onClose: () => vo
           })}
           <div className="cl-grid-2">
             {field('make', 'Marca', { placeholder: 'Seat', autoComplete: 'off' })}
-            {field('model', 'Modelo', { placeholder: 'León', autoComplete: 'off' })}
+            {field('model', 'Model', { placeholder: 'León', autoComplete: 'off' })}
           </div>
           <div className="cl-grid-2">
-            {field('year', 'Año', { inputMode: 'numeric', placeholder: '2021' })}
-            {field('odometerKm', 'Kilómetros', { inputMode: 'numeric', placeholder: '45000' })}
+            {field('year', 'Any', { inputMode: 'numeric', placeholder: '2021' })}
+            {field('odometerKm', 'Quilòmetres', { inputMode: 'numeric', placeholder: '45000' })}
           </div>
           <div className="cl-field">
             <span className="field-label" id="rv-type">
-              Tipo
+              Tipus
             </span>
             <div className="seg cl-seg-5" role="group" aria-labelledby="rv-type">
               {VEHICLE_TYPES.map((t) => (
@@ -161,10 +161,10 @@ export function RegisterVehicleSheet({ onClose, onCreated }: { onClose: () => vo
 
         <footer className="modal-foot">
           <Button variant="secondary" onClick={onClose} disabled={busy}>
-            Cancelar
+            Cancel·la
           </Button>
           <Button type="submit" loading={busy}>
-            Registrar vehículo
+            Registra el vehicle
           </Button>
         </footer>
       </form>

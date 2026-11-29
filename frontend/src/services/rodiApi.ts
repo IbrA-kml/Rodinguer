@@ -35,12 +35,12 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(`${RODI_API}${path}`, init);
   } catch {
-    throw new ApiError('No hay conexión con la API de IA de Rodi.');
+    throw new ApiError('No hi ha connexió amb l’API de la IA de Rodi.');
   }
   if (!res.ok) {
     const body = await res.json().catch(() => null);
     const detail = body && typeof body.detail === 'string' ? body.detail : `HTTP ${res.status}`;
-    throw new ApiError(`La API ha respondido con un error: ${detail}`);
+    throw new ApiError(`L’API ha respost amb un error: ${detail}`);
   }
   return res.json() as Promise<T>;
 }
@@ -63,9 +63,9 @@ export function uploadVideo(session: string, file: File, onProgress: (ratio: num
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) resolve(JSON.parse(xhr.responseText) as VideoUpload);
-      else reject(new ApiError(`La API ha respondido con un error: HTTP ${xhr.status}`));
+      else reject(new ApiError(`L’API ha respost amb un error HTTP ${xhr.status}`));
     };
-    xhr.onerror = () => reject(new ApiError('No hay conexión con la API de IA de Rodi.'));
+    xhr.onerror = () => reject(new ApiError('No hi ha connexió amb l’API de la IA de Rodi.'));
     xhr.send(form({ session, video: file }));
   });
 }

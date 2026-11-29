@@ -246,6 +246,14 @@
   height: auto;
   flex-shrink: 0;
 }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .cl-empty-tire {
+    transition: transform 0.4s var(--ease);
+  }
+  .cl-empty:hover .cl-empty-tire {
+    transform: rotate(-6deg);
+  }
+}
 .cl-empty-text {
   display: flex;
   flex-direction: column;

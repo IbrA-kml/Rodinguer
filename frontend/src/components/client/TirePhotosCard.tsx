@@ -16,8 +16,8 @@ import type { UploadState } from './Video360Card';
 export const PHOTO_POSITIONS: PhotoPosition[] = ['front_left', 'front_right', 'rear_left', 'rear_right', 'spare'];
 
 const KIND_HINT: Record<PhotoKind, string> = {
-  sidewall: 'De lado, con la rueda entera en la foto y la medida del flanco legible (por ejemplo, 225/45 R17).',
-  tread_general: 'Desde arriba, con la banda de rodadura de un borde al otro y los surcos bien enfocados.',
+  sidewall: 'De costat, amb la roda sencera a la foto i la mida del flanc llegible (per exemple, 225/45 R17).',
+  tread_general: 'Des de dalt, amb la banda de rodament sencera i els solcs ben enfocats.',
 };
 
 /** Fotos de las llantas: elegir rueda y tipo de foto, hacerla con la cámara o subirla, y ver las ya enviadas. */
@@ -53,7 +53,7 @@ export function TirePhotosCard({
     try {
       await onDelete(ph.photo_id);
     } catch (e) {
-      setDeleteError(e instanceof Error ? e.message : 'No se ha podido borrar la foto.');
+      setDeleteError(e instanceof Error ? e.message : 'No s’ha pogut suprimir la foto.');
     } finally {
       setDeleting(null);
     }
@@ -73,13 +73,13 @@ export function TirePhotosCard({
   return (
     <section className="cl-card cl-section" id="fotos-ruedas" aria-labelledby="tp-title" data-enter="card">
       <div className="cl-section-head">
-        <h2 id="tp-title">Fotos de las ruedas</h2>
-        <span className="cl-count num">{Math.min(4, new Set(photos.filter((p) => p.tire_position !== 'spare').map((p) => p.tire_position)).size)} de 4 con foto</span>
+        <h2 id="tp-title">Fotos de les rodes</h2>
+        <span className="cl-count num">{Math.min(4, new Set(photos.filter((p) => p.tire_position !== 'spare').map((p) => p.tire_position)).size)} de 4 amb foto</span>
       </div>
 
       <div className="cl-field">
         <span className="field-label" id="tp-pos">
-          Rueda
+          Roda
         </span>
         <div className="cl-tires" role="group" aria-labelledby="tp-pos">
           {PHOTO_POSITIONS.map((p) => {
@@ -87,7 +87,7 @@ export function TirePhotosCard({
             return (
               <button key={p} type="button" className={cx('cl-tire-btn', n > 0 && 'has-photo')} aria-pressed={position === p} onClick={() => onPosition(p)}>
                 <span>{PHOTO_POSITION_SHORT[p]}</span>
-                <span className="cl-tire-n num">{n ? `${n} ${n === 1 ? 'foto' : 'fotos'}` : 'Sin foto'}</span>
+                <span className="cl-tire-n num">{n ? `${n} ${n === 1 ? 'foto' : 'fotos'}` : 'Sense foto'}</span>
               </button>
             );
           })}
@@ -96,7 +96,7 @@ export function TirePhotosCard({
 
       <div className="cl-field">
         <span className="field-label" id="tp-kind">
-          Qué fotografiar
+          Què cal fotografiar
         </span>
         <div className="seg seg-2" role="group" aria-labelledby="tp-kind">
           {(['sidewall', 'tread_general'] as const).map((k) => (
@@ -111,7 +111,7 @@ export function TirePhotosCard({
       {upload.phase === 'uploading' && (
         <div className="cl-progress" role="status">
           <span>
-            Enviando foto… <span className="num">{Math.round(upload.progress * 100)} %</span>
+            S’està enviant la foto… <span className="num">{Math.round(upload.progress * 100)} %</span>
           </span>
           <span className="cl-progress-bar">
             <span style={{ width: `${upload.progress * 100}%` }} />
@@ -131,31 +131,31 @@ export function TirePhotosCard({
 
       <div className="cl-actions">
         <Button size="lg" icon={<Camera />} onClick={() => cameraInput.current?.click()} loading={busy}>
-          Hacer foto
+          Fes una foto
         </Button>
         <Button size="lg" variant="secondary" icon={<ImagePlus />} onClick={() => galleryInput.current?.click()} disabled={busy}>
-          Subir de la galería
+          Tria de la galeria
         </Button>
       </div>
 
       <div className="cl-gallery">
         <h3>{PHOTO_POSITION_LABEL[position]}</h3>
         {shown.length === 0 ? (
-          <p className="cl-muted">Todavía no hay fotos de esta rueda.</p>
+          <p className="cl-muted">Encara no hi ha fotos d’aquesta roda.</p>
         ) : (
           <ul className="cl-thumbs">
             {shown.map((ph) => (
               <li key={ph.photo_id}>
-                <a href={apiUrl(ph.imageUrl)} target="_blank" rel="noreferrer" className="cl-thumb" aria-label={`Abrir foto: ${PHOTO_KIND_LABEL[ph.photo_kind]}, ${PHOTO_POSITION_LABEL[ph.tire_position]}`}>
+                <a href={apiUrl(ph.imageUrl)} target="_blank" rel="noreferrer" className="cl-thumb" aria-label={`Obre la foto: ${PHOTO_KIND_LABEL[ph.photo_kind]}, ${PHOTO_POSITION_LABEL[ph.tire_position]}`}>
                   <img src={apiUrl(ph.imageUrl)} alt="" loading="lazy" />
                   <span className="cl-thumb-tag">{PHOTO_KIND_LABEL[ph.photo_kind]}</span>
                 </a>
                 {onDelete &&
                   (asking === ph.photo_id ? (
-                    <div className="cl-thumb-confirm" role="group" aria-label="Confirmar borrado">
-                      <span>¿Borrar?</span>
+                    <div className="cl-thumb-confirm" role="group" aria-label="Confirma que vols suprimir la foto">
+                      <span>Vols suprimir-la?</span>
                       <button type="button" className="btn btn-sm cl-del-yes" onClick={() => remove(ph)}>
-                        Sí, borrar
+                        Sí, suprimeix-la
                       </button>
                       <button type="button" className="btn btn-sm btn-secondary" onClick={() => setAsking(null)}>
                         No
@@ -165,7 +165,7 @@ export function TirePhotosCard({
                     <button
                       type="button"
                       className="cl-thumb-del"
-                      aria-label={`Borrar foto: ${PHOTO_KIND_LABEL[ph.photo_kind]}, ${PHOTO_POSITION_LABEL[ph.tire_position]}`}
+                      aria-label={`Suprimeix la foto: ${PHOTO_KIND_LABEL[ph.photo_kind]}, ${PHOTO_POSITION_LABEL[ph.tire_position]}`}
                       onClick={() => setAsking(ph.photo_id)}
                       disabled={deleting !== null}
                     >

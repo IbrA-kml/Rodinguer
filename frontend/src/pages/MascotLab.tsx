@@ -7,7 +7,7 @@ import { cx } from '@/lib/format';
 const STATES: [MascotState, string][] = [
   ['idle', 'Normal'],
   ['alert', 'Alerta'],
-  ['talking', 'Hablando'],
+  ['talking', 'Parlant'],
 ];
 
 /**
@@ -30,16 +30,16 @@ export default function MascotLab() {
   return (
     <main className={cx('lab', light && 'is-light')}>
       <header className="lab-head">
-        <h1>Rodi, la mascota del asistente</h1>
-        <p>Trazo dibujado a mano que tiembla (line boil) y color desplazado del trazo. Prueba los estados.</p>
+        <h1>En Rodi, la mascota de l’assistent</h1>
+        <p>Traç a mà que tremola amb el color desplaçat. Prova els estats.</p>
       </header>
 
-      <section className="lab-stage" aria-label="Vista grande">
+      <section className="lab-stage" aria-label="Vista gran">
         <RodiDoodle state={state} size={300} theme={light ? 'light' : 'dark'} boil={boil} />
       </section>
 
       <div className="lab-controls">
-        <div className="lab-seg" role="radiogroup" aria-label="Estado">
+        <div className="lab-seg" role="radiogroup" aria-label="Estat">
           {STATES.map(([s, label]) => (
             <button key={s} type="button" role="radio" aria-checked={state === s} onClick={() => setState(s)}>
               {label}
@@ -47,19 +47,19 @@ export default function MascotLab() {
           ))}
         </div>
         <button type="button" className="lab-btn" onClick={simulateVoice}>
-          <Volume2 aria-hidden /> Simular voz 3 s
+          <Volume2 aria-hidden /> Simula la veu durant 3 s
         </button>
         <label className="lab-check">
-          <input type="checkbox" checked={boil} onChange={(e) => setBoil(e.target.checked)} /> Trazo que tiembla
+          <input type="checkbox" checked={boil} onChange={(e) => setBoil(e.target.checked)} /> Traç que tremola
         </label>
         <label className="lab-check">
-          <input type="checkbox" checked={light} onChange={(e) => setLight(e.target.checked)} /> Fondo claro
+          <input type="checkbox" checked={light} onChange={(e) => setLight(e.target.checked)} /> Fons clar
         </label>
       </div>
 
-      <section className="lab-compare" aria-label="En el panel">
+      <section className="lab-compare" aria-label="Al panell">
         {[
-          { name: 'Dibujada a mano · en uso', mascot: (s: number) => <RodiDoodle state={state} size={s} boil={boil} /> },
+          { name: 'Dibuixada a mà · en ús', mascot: (s: number) => <RodiDoodle state={state} size={s} boil={boil} /> },
           { name: 'Plana · anterior', mascot: (s: number) => <RodiMascot state={state} size={s} /> },
         ].map(({ name, mascot }) => (
           <figure key={name} className="lab-card">
@@ -67,15 +67,15 @@ export default function MascotLab() {
             <div className="lab-row">
               <span className="lab-pill">
                 <span className="lab-perch">{mascot(56)}</span>
-                Asistente Rodi
+                Assistent Rodi
               </span>
               <span className="lab-disc">{mascot(56)}</span>
             </div>
             <div className="lab-chathead">
               <span className="lab-mark">{mascot(34)}</span>
               <span className="lab-title">
-                <strong>Asistente Rodi</strong>
-                <span>4821 MTR · {state === 'talking' ? 'Hablando…' : 'Voz activa'}</span>
+                <strong>Assistent Rodi</strong>
+                <span>4821 MTR · {state === 'talking' ? 'Parlant…' : 'Veu activa'}</span>
               </span>
               <Volume2 aria-hidden />
               <X aria-hidden />

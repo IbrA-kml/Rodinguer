@@ -17,9 +17,9 @@ export function HeaderChalkboard() {
         <g className="hc-notes">
           <text x="470" y="62" transform="rotate(-4 470 62)">2,3 bar</text>
           <text x="560" y="96" transform="rotate(3 560 96)">par 120 Nm</text>
-          <text x="1010" y="56" transform="rotate(-2 1010 56)">rotar ruedas</text>
+          <text x="1010" y="56" transform="rotate(-2 1010 56)">rota els pneumàtics</text>
           <text x="1210" y="186" transform="rotate(2 1210 186)">DOT ✓</text>
-          <text x="660" y="186" transform="rotate(-3 660 186)">revisar presión</text>
+          <text x="660" y="186" transform="rotate(-3 660 186)">revisa la pressió</text>
         </g>
         <g className="hc-lines">
           {/* flecha */}

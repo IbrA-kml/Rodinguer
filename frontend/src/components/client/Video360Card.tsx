@@ -7,7 +7,7 @@ import { VIDEO_STATUS_LABEL, apiUrl, type VideoJob } from '@/services/client';
 
 export type UploadState = { phase: 'idle' } | { phase: 'uploading'; progress: number } | { phase: 'error'; message: string } | { phase: 'done'; message: string };
 
-const SEV_LABEL = { alta: 'Grave', media: 'Media', baja: 'Leve' } as const;
+const SEV_LABEL = { alta: 'Greu', media: 'Mitjana', baja: 'Lleu' } as const;
 
 /** Vídeo 360° del vehículo: guía de grabación, subida con progreso, estado de la IA y daños detectados. */
 export function Video360Card({
@@ -46,27 +46,27 @@ export function Video360Card({
       {!latest && (
         <ol className="cl-steps">
           <li>
-            <strong>Una vuelta completa</strong> al coche, a uno o dos metros, sin prisa: unos 60 segundos.
+            <strong>Fes una volta completa</strong> al voltant del cotxe, a un o dos metres, sense pressa. N’hi ha prou amb uns 60 segons.
           </li>
           <li>
-            <strong>Con buena luz</strong> y el móvil en horizontal, a la altura de la puerta.
+            <strong>Amb bona llum</strong> i el mòbil en horitzontal, a l’altura de la porta.
           </li>
           <li>
-            <strong>La IA de Rodi</strong> marca los golpes y arañazos en el esquema del coche.
+            <strong>La IA de Rodi</strong> marca els cops i les ratllades a l’esquema del cotxe.
           </li>
         </ol>
       )}
 
       {latest && (
         <div className="cl-video">
-          <video key={latest.job_id} src={apiUrl(latest.streamUrl)} controls preload="metadata" playsInline aria-label="Último vídeo 360° del vehículo" />
+          <video key={latest.job_id} src={apiUrl(latest.streamUrl)} controls preload="metadata" playsInline aria-label="Últim vídeo 360° del vehicle" />
           <p className="cl-video-meta">
-            {formatDateTime(latest.created_at)} · {latest.capture_mode === 'record_360' ? 'Grabado con la cámara' : 'Subido desde archivo'} ·{' '}
+            {formatDateTime(latest.created_at)} · {latest.capture_mode === 'record_360' ? 'Gravat amb la càmera' : 'Pujat des d’un fitxer'} ·{' '}
             {formatBytes(Number(latest.file_size_bytes))}
           </p>
           {latest.status === 'completed' && (
             <div className="cl-damage">
-              <h3>{danos.length ? `${danos.length} ${danos.length === 1 ? 'daño detectado' : 'daños detectados'}` : 'Sin daños detectados'}</h3>
+              <h3>{danos.length ? `${danos.length} ${danos.length === 1 ? 'dany detectat' : 'danys detectats'}` : 'Cap dany detectat'}</h3>
               {danos.length > 0 && (
                 <ul>
                   {danos.map((d) => (
@@ -82,14 +82,14 @@ export function Video360Card({
               )}
             </div>
           )}
-          {latest.status === 'failed' && <p className="slot-error">{latest.ai_error || 'La IA no ha podido leer este vídeo. Prueba a grabarlo otra vez.'}</p>}
+          {latest.status === 'failed' && <p className="slot-error">{latest.ai_error || 'La IA no ha pogut llegir el vídeo. Prova de tornar-lo a gravar.'}</p>}
         </div>
       )}
 
       {upload.phase === 'uploading' && (
         <div className="cl-progress" role="status">
           <span>
-            Subiendo vídeo… <span className="num">{Math.round(upload.progress * 100)} %</span>
+            S’està pujant el vídeo… <span className="num">{Math.round(upload.progress * 100)} %</span>
           </span>
           <span className="cl-progress-bar">
             <span style={{ width: `${upload.progress * 100}%` }} />
@@ -109,10 +109,10 @@ export function Video360Card({
 
       <div className="cl-actions">
         <Button size="lg" icon={<Video />} onClick={() => recordInput.current?.click()} loading={busy}>
-          {latest ? 'Grabar otro 360°' : 'Grabar 360°'}
+          {latest ? 'Grava un altre 360°' : 'Grava un 360°'}
         </Button>
         <Button size="lg" variant="secondary" icon={<Upload />} onClick={() => fileInput.current?.click()} disabled={busy}>
-          Subir vídeo
+          Puja un vídeo
         </Button>
       </div>
 

@@ -87,16 +87,16 @@ async function json<T>(res: Promise<Response>): Promise<T> {
   try {
     r = await res;
   } catch {
-    throw new ClientApiError('No hay conexión con el servidor de Rodi.', 0);
+    throw new ClientApiError('No hi ha connexió amb el servidor de Rodi.', 0);
   }
   const body = await r.json().catch(() => null);
   if (!r.ok) {
     const msg =
       r.status === 404
-        ? 'Ese vehículo no existe o no es tuyo.'
+        ? 'No tens accés a aquest vehicle o no existeix.'
         : r.status === 401
-          ? 'Tu sesión ha caducado. Vuelve a entrar.'
-          : (body?.message as string) || 'El servidor no ha podido completar la operación.';
+          ? 'La sessió ha caducat. Torna a entrar.'
+          : (body?.message as string) || 'El servidor no ha pogut completar l’operació.';
     throw new ClientApiError(msg, r.status, body?.fields ?? {});
   }
   return body as T;
@@ -137,9 +137,9 @@ function uploadWithProgress(
         /* respuesta sin JSON */
       }
       if (xhr.status >= 200 && xhr.status < 300) resolve(body);
-      else reject(new ClientApiError(body?.message || `El servidor ha rechazado el archivo (HTTP ${xhr.status}).`, xhr.status));
+      else reject(new ClientApiError(body?.message || `El servidor ha rebutjat el fitxer (HTTP ${xhr.status}).`, xhr.status));
     };
-    xhr.onerror = () => reject(new ClientApiError('No hay conexión con el servidor de Rodi.', 0));
+    xhr.onerror = () => reject(new ClientApiError('No hi ha connexió amb el servidor de Rodi.', 0));
     const fd = new FormData();
     for (const [k, v] of Object.entries(fields)) fd.append(k, v);
     xhr.send(fd);
@@ -174,41 +174,41 @@ export function uploadTirePhoto(
 }
 
 export const VIDEO_STATUS_LABEL: Record<JobStatus, string> = {
-  uploaded: 'Subido',
-  queued: 'En cola para la IA',
-  processing: 'La IA lo está analizando',
-  completed: 'Analizado',
-  failed: 'No se ha podido analizar',
+  uploaded: 'Pujat',
+  queued: 'En cua per analitzar',
+  processing: 'La IA l’està analitzant',
+  completed: 'Analitzat',
+  failed: 'No s’ha pogut analitzar',
 };
 
 export const PHOTO_POSITION_LABEL: Record<PhotoPosition, string> = {
-  front_left: 'Delantera izquierda',
-  front_right: 'Delantera derecha',
-  rear_left: 'Trasera izquierda',
-  rear_right: 'Trasera derecha',
-  spare: 'Repuesto',
+  front_left: 'Davantera esquerra',
+  front_right: 'Davantera dreta',
+  rear_left: 'Posterior esquerra',
+  rear_right: 'Posterior dreta',
+  spare: 'Recanvi',
 };
 
 export const PHOTO_POSITION_SHORT: Record<PhotoPosition, string> = {
-  front_left: 'Del. izq.',
-  front_right: 'Del. der.',
-  rear_left: 'Tras. izq.',
-  rear_right: 'Tras. der.',
-  spare: 'Repuesto',
+  front_left: 'Dav. esq.',
+  front_right: 'Dav. dreta',
+  rear_left: 'Post. esq.',
+  rear_right: 'Post. dreta',
+  spare: 'Recanvi',
 };
 
 export const PHOTO_KIND_LABEL: Record<TirePhoto['photo_kind'], string> = {
-  sidewall: 'Flanco',
-  tread_general: 'Banda de rodadura',
+  sidewall: 'Flanc',
+  tread_general: 'Banda de rodament',
   tread_coin: 'Moneda',
 };
 
 export const VEHICLE_TYPES: { value: VehicleType; label: string }[] = [
-  { value: 'turismo', label: 'Turismo' },
+  { value: 'turismo', label: 'Turisme' },
   { value: 'SUV', label: 'SUV' },
   { value: 'furgoneta', label: 'Furgoneta' },
   { value: 'moto', label: 'Moto' },
-  { value: 'otro', label: 'Otro' },
+  { value: 'otro', label: 'Altres' },
 ];
 
 /** "1234BCD" / "1234 bcd" -> "1234 BCD", la forma en que se ve en la placa. */

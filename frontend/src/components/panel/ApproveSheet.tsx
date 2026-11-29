@@ -69,10 +69,10 @@ export function ApproveSheet({
         body: JSON.stringify({ report, licensePlate: plate.trim(), clientEmail: email.trim() || undefined }),
       });
       const body = (await r.json().catch(() => ({}))) as { approved?: { approved_at: string; approved_by_name: string | null }; message?: string };
-      if (!r.ok || !body.approved) throw new Error(body.message || `No se ha podido aprobar (HTTP ${r.status}).`);
+      if (!r.ok || !body.approved) throw new Error(body.message || `No s’ha pogut aprovar (HTTP ${r.status}).`);
       onApproved({ at: body.approved.approved_at, by: body.approved.approved_by_name });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No hay conexión con la API.');
+      setError(e instanceof Error ? e.message : 'No hi ha connexió amb l’API.');
       setBusy(false);
     }
   };
@@ -81,8 +81,8 @@ export function ApproveSheet({
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
       <div ref={ref} className="modal" role="dialog" aria-modal="true" aria-labelledby="ap-title">
         <header className="modal-head">
-          <h2 id="ap-title">Dar el OK y enviar al cliente</h2>
-          <button type="button" className="icon-btn" aria-label="Cerrar" onClick={onClose} disabled={busy}>
+          <h2 id="ap-title">Aprova l’informe i envia’l al client</h2>
+          <button type="button" className="icon-btn" aria-label="Tanca" onClick={onClose} disabled={busy}>
             <X aria-hidden />
           </button>
         </header>
@@ -95,25 +95,25 @@ export function ApproveSheet({
               return (
                 <li key={p}>
                   <span className="approve-tire">{POSITION_SHORT[p]}</span>
-                  <span className="num">{t.sidewall?.size_text ?? 'medida sin leer'}</span>
+                  <span className="num">{t.sidewall?.size_text ?? 'mida sense llegir'}</span>
                   <span className="num">
-                    {min == null ? 'sin medir' : `${formatDepth(min)} mm · ${Math.round((life ?? 0) * 100)} % · ${HEALTH_LABEL[tireHealth(t.tread_depth)]}`}
+                    {min == null ? 'sense mesurar' : `${formatDepth(min)} mm · ${Math.round((life ?? 0) * 100)} % · ${HEALTH_LABEL[tireHealth(t.tread_depth)]}`}
                   </span>
                 </li>
               );
             })}
           </ul>
           <p className="approve-sum">
-            <Check aria-hidden /> {read}/4 flancos leídos · {measured}/4 ruedas medidas · {danos.length} daños confirmados
+            <Check aria-hidden /> {read}/4 flancs llegits · {measured}/4 rodes mesurades · {danos.length} danys confirmats
             {record.ficha?.descartados?.length ? ` · ${record.ficha.descartados.length} descartados` : ''}
           </p>
           <label className="field">
-            <span className="field-label">Matrícula del vehículo</span>
+            <span className="field-label">Matrícula del vehicle</span>
             <input className="text-input" value={plate} onChange={(e) => setPlate(e.target.value)} placeholder="1234-BCD" autoComplete="off" />
-            <span className="field-hint">El informe le llega al cliente que tenga registrado este vehículo.</span>
+            <span className="field-hint">L’informe arribarà al client que tingui registrat aquest vehicle.</span>
           </label>
           <label className="field">
-            <span className="field-label">Email del cliente (opcional)</span>
+            <span className="field-label">Correu electrònic del client (opcional)</span>
             <input className="text-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="cliente@correo.com" autoComplete="off" />
           </label>
           {error && (
@@ -124,10 +124,10 @@ export function ApproveSheet({
         </div>
         <footer className="modal-foot">
           <Button variant="secondary" onClick={onClose} disabled={busy}>
-            Cancelar
+            Cancel·la
           </Button>
           <Button icon={<Send />} onClick={send} loading={busy} disabled={!plateOk && !email.trim()}>
-            Dar el OK y enviar
+            Aprova i envia
           </Button>
         </footer>
       </div>

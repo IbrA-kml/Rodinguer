@@ -46,41 +46,41 @@ export function SolanaSeal({ session }: { session: string }) {
     try {
       const r = await apiFetch(`/api/inspections/${encodeURIComponent(session)}/certify`, { method: 'POST' });
       const body = (await r.json().catch(() => ({}))) as { message?: string };
-      if (!r.ok) setError(body.message || `No se ha podido certificar (HTTP ${r.status}).`);
+      if (!r.ok) setError(body.message || `No s’ha pogut certificar (HTTP ${r.status}).`);
       await load();
     } catch {
-      setError('No hay conexión con la API.');
+      setError('No hi ha connexió amb l’API.');
     } finally {
       setBusy(false);
     }
   };
 
   if (!cert) return null;
-  const date = cert.certified ? new Date(cert.certified_at).toLocaleString('es-ES') : '';
+  const date = cert.certified ? new Date(cert.certified_at).toLocaleString('ca-ES') : '';
 
   return (
     <>
       {cert.certified && cert.status === 'valid' && (
         <a className="tag-sample tag-solana ok" href={cert.explorer} target="_blank" rel="noreferrer"
-           title={`Hash de la inspección publicado en Solana ${cert.network} el ${date}. Abre la transacción.`}>
-          <ShieldCheck aria-hidden /> Certificado en Solana
+           title={`Hash de la inspecció publicat a Solana ${cert.network} el ${date}. Obre la transacció.`}>
+          <ShieldCheck aria-hidden /> Certificat a Solana
         </a>
       )}
       {cert.certified && cert.status === 'modified_since' && (
         <a className="tag-sample tag-solana warn" href={cert.explorer} target="_blank" rel="noreferrer"
-           title={`La inspección ha cambiado desde que se certificó el ${date}: el hash ya no coincide.`}>
-          Cambió después de certificar
+           title={`La inspecció ha canviat des que es va certificar el ${date}: el hash ja no coincideix.`}>
+          Ha canviat després de certificar-la
         </a>
       )}
       {cert.certified && cert.status === 'chain_unreachable' && (
-        <span className="tag-sample" title="No se ha podido leer la transacción de Solana para comprobarla.">
-          Certificado · Solana sin conexión
+        <span className="tag-sample" title="No s’ha pogut llegir la transacció de Solana per verificar-la.">
+          Certificat · Solana sense connexió
         </span>
       )}
       {canCertify && (!cert.certified || cert.status === 'modified_since') && (
         <button type="button" className="tag-sample tag-solana action" onClick={certify} disabled={busy}
-                title="Publica el hash de esta inspección en Solana para poder demostrar después que no se ha modificado.">
-          {busy ? 'Certificando…' : cert.certified ? 'Volver a certificar' : 'Certificar en Solana'}
+                title="Publica el hash de la inspecció a Solana per poder comprovar si s’ha modificat.">
+          {busy ? 'S’està certificant…' : cert.certified ? 'Torna a certificar' : 'Certifica a Solana'}
         </button>
       )}
       {error && (

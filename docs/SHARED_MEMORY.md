@@ -163,6 +163,8 @@ Atenció:
 
 ## 7. Registre de Sessions / Handoff Log (afegir noves entrades a dalt)
 
+- **2026-11-29 · Panell i portal web en català:** el panell espera les dades inicials abans de mostrar un vehicle, obre primer l’esquema 2D i carrega el 3D quan es tria. Retirats la llista de treballs, la targeta de box i l’adhesiu de l’últim servei. Historial disponible al menú. El pneumàtic decoratiu es mou al passar-hi el cursor quan el sistema permet animacions. Accions de vídeo, pneumàtics i aprovació verificades en navegador a 320 i 1440 px amb respostes d’API simulades.
+
 - **2026-11-29 · Llista de treballs del taller:** la capçalera mostra l’estat de la revisió i enllaça a `/treballs`, amb els vehicles registrats agrupats per assignació. Cada fila mostra matrícula, vehicle, client, danys i mecànic. Compilació del frontend i comprovació de tipus del servidor superades.
 
 - **2026-11-29 · Llista de treballs del taller:** mostra els vehicles registrats per matrícula, recompte de danys i mecànic de l’ordre oberta més recent. Els pendents d’assignació apareixen a dalt. Compilacions del frontend i del servidor verificades i consulta local a l’API provada.

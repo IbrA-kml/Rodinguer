@@ -19,7 +19,7 @@ export interface ListItem {
   note?: string;
 }
 
-const SEV: Record<Severidad, string> = { alta: 'Alta', media: 'Media', baja: 'Baja' };
+const SEV: Record<Severidad, string> = { alta: 'Alta', media: 'Mitjana', baja: 'Baixa' };
 
 /** Clave compartida con el esquema: el pin del daño o la rueda. */
 export const hotKeyOf = (i: ListItem) => (i.kind === 'dano' ? `d-${i.danoId}` : `t-${i.zona}`);
@@ -50,13 +50,13 @@ export function DamageList({
       {zoneFilter && (
         <button type="button" className="filter-chip" onClick={onClearZone}>
           {zoneName(zoneFilter)} <X aria-hidden />
-          <span className="sr-only">Quitar filtro</span>
+          <span className="sr-only">Treu el filtre</span>
         </button>
       )}
       {shown.length === 0 ? (
         <div className="empty-ok">
           <ChalkDoodle kind="check" />
-          <p className="empty-line">{zoneFilter ? 'Sin daños en esta zona.' : 'Sin daños ni alertas.'}</p>
+          <p className="empty-line">{zoneFilter ? 'Cap dany en aquesta zona.' : 'Cap dany ni alerta.'}</p>
         </div>
       ) : (
         <ul>
@@ -100,16 +100,16 @@ export function DamageList({
                         <dd>{zoneName(i.zona)}</dd>
                       </div>
                       <div>
-                        <dt>Gravedad</dt>
+                        <dt>Gravetat</dt>
                         <dd>{SEV[i.severidad]}</dd>
                       </div>
                       <div>
-                        <dt>Estado</dt>
-                        <dd>{i.estado === 'confirmado' ? 'Confirmado' : 'Por verificar'}</dd>
+                        <dt>Estat</dt>
+                        <dd>{i.estado === 'confirmado' ? 'Confirmat' : 'Per verificar'}</dd>
                       </div>
                       {i.confianza != null && (
                         <div>
-                          <dt>Confianza IA</dt>
+                          <dt>Confiança de la IA</dt>
                           <dd className="num">{Math.round(i.confianza * 100)} %</dd>
                         </div>
                       )}
@@ -124,14 +124,14 @@ export function DamageList({
                     </dl>
                     {i.note && <p className="dmg-note">{i.note}</p>}
                     {onReview && i.kind === 'dano' && i.danoId != null && (
-                      <div className="dmg-review" role="group" aria-label="Revisión del mecánico">
+                      <div className="dmg-review" role="group" aria-label="Revisió del mecànic">
                         {i.estado === 'pendiente_verificar' && (
                           <button type="button" className="btn btn-dark btn-sm" onClick={() => onReview(i.danoId!, 'confirmado')}>
-                            <Check aria-hidden /> Confirmar
+                            <Check aria-hidden /> Confirma
                           </button>
                         )}
                         <button type="button" className="btn btn-secondary btn-sm" onClick={() => onReview(i.danoId!, 'descartado')}>
-                          <Trash2 aria-hidden /> Descartar
+                          <Trash2 aria-hidden /> Descarta
                         </button>
                       </div>
                     )}

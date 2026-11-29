@@ -18,7 +18,7 @@ interface ApprovedReport {
   };
 }
 
-const SEV = { alta: 'Alta', media: 'Media', baja: 'Baja' } as const;
+const SEV = { alta: 'Alta', media: 'Mitjana', baja: 'Baixa' } as const;
 
 /**
  * Informe del taller para el cliente. Solo existe cuando el mecánico ha dado el OK
@@ -50,25 +50,25 @@ export function ClientReportCard({ plate }: { plate: string }) {
       <section className="cl-card cl-report is-pending" aria-labelledby="cl-report-title">
         <h2 id="cl-report-title">Informe del taller</h2>
         <p className="cl-report-empty">
-          <Hourglass aria-hidden /> Aparecerá aquí cuando el mecánico revise la inspección y dé el OK.
+          <Hourglass aria-hidden /> L’informe apareixerà aquí quan el mecànic revisi i aprovi la inspecció.
         </p>
       </section>
     );
 
   const tires = rep.approved_report.tires;
   const danos = rep.approved_report.ficha?.danos ?? [];
-  const date = new Date(rep.approved_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+  const date = new Date(rep.approved_at).toLocaleDateString('ca-ES', { day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
     <section className="cl-card cl-report" aria-labelledby="cl-report-title">
       <div className="cl-report-head">
         <h2 id="cl-report-title">Informe del taller</h2>
         <span className="cl-report-ok">
-          <CircleCheck aria-hidden /> Revisado{rep.approved_by_name ? ` por ${rep.approved_by_name}` : ''} · {date}
+          <CircleCheck aria-hidden /> Revisat{rep.approved_by_name ? ` por ${rep.approved_by_name}` : ''} · {date}
         </span>
       </div>
 
-      <h3>Neumáticos</h3>
+      <h3>Pneumàtics</h3>
       <ul className="cl-report-tires">
         {POSITIONS.map((p) => {
           const t = tires[p];
@@ -81,7 +81,7 @@ export function ClientReportCard({ plate }: { plate: string }) {
               <span className="cl-report-pos">{POSITION_LABEL[p]}</span>
               <span className="num">{t.sidewall?.size_text ?? '—'}</span>
               <span className="num">
-                {min == null ? 'Sin medir' : `${formatDepth(min)} mm · ${Math.round((life ?? 0) * 100)} % hasta el límite legal`}
+                {min == null ? 'Sense mesurar' : `${formatDepth(min)} mm · ${Math.round((life ?? 0) * 100)} % fins al límit legal`}
               </span>
               <span className={cx('badge', `is-${h}`)}>{HEALTH_LABEL[h]}</span>
             </li>
@@ -89,7 +89,7 @@ export function ClientReportCard({ plate }: { plate: string }) {
         })}
       </ul>
 
-      <h3>Carrocería</h3>
+      <h3>Carrosseria</h3>
       {danos.length ? (
         <ul className="cl-report-danos">
           {danos.map((d) => (
@@ -100,12 +100,12 @@ export function ClientReportCard({ plate }: { plate: string }) {
           ))}
         </ul>
       ) : (
-        <p className="cl-report-empty">Sin daños en la carrocería.</p>
+        <p className="cl-report-empty">Cap dany a la carrosseria.</p>
       )}
 
       <div className="cl-report-actions">
         <a className="btn btn-dark btn-md" href={reportUrl(rep.session_id)} target="_blank" rel="noreferrer">
-          <FileDown aria-hidden /> Descargar el informe (PDF)
+          <FileDown aria-hidden /> Baixa l’informe (PDF)
         </a>
         <SolanaSeal key={rep.session_id} session={rep.session_id} />
       </div>

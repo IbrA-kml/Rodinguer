@@ -102,8 +102,6 @@
   }
 }
 .app-header-top,
-.work-list,
-.workshop-navigation,
 .vehicle-bar,
 .job,
 .page {
@@ -580,6 +578,16 @@
     padding-right: 140px;
   }
 }
+@media (hover: hover) and (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .tire-breakout {
+    pointer-events: auto;
+    transition: transform 0.35s cubic-bezier(0.34, 1.4, 0.64, 1), filter 0.35s var(--ease);
+  }
+  .tire-breakout:hover {
+    transform: translateY(-6px) rotate(-8deg);
+    filter: drop-shadow(0 26px 22px rgba(17, 18, 20, 0.4));
+  }
+}
 .tire-card-head {
   min-height: 108px;
 }
@@ -1013,66 +1021,9 @@
   color: var(--muted);
 }
 
-.workshop-page {
-  padding: 24px 0 48px;
-}
-.workshop-navigation .btn {
-  color: var(--ink);
-  border-color: var(--line-strong);
-}
 .header-review-status {
   white-space: nowrap;
 }
-.work-list {
-  display: grid;
-  gap: 16px;
-  padding-top: 20px;
-  color: var(--ink);
-}
-.work-list h1,
-.work-list h2,
-.work-list p {
-  margin: 0;
-}
-.work-list h1 { font-size: 28px; }
-.work-list h2 { font-size: var(--fs-lg); }
-.work-list p,
-.work-list h2 .num,
-.work-list-vehicle span {
-  color: var(--muted);
-  font-size: var(--fs-sm);
-}
-.work-list-group {
-  min-width: 0;
-  padding: 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-}
-.work-list-group:first-of-type {
-  border-top: 3px solid var(--yellow);
-}
-.work-list-group h2 + p { margin-top: 8px; }
-.work-list-group ul {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-}
-.work-list-group a {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  padding: 10px 8px;
-  border-top: 1px solid var(--line);
-  color: inherit;
-  font-size: var(--fs-sm);
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-.work-list-group a:hover { background: var(--bg); }
-.work-list-group a:focus-visible { outline: 2px solid var(--yellow); }
-.work-list-vehicle { display: grid; gap: 2px; }
 
 @media (min-width: 1081px) {
   .vehicle-actions {
@@ -1080,79 +1031,6 @@
   }
 }
 
-/* ---------- Bolsa de trabajo (cabecera, junto al historial) ---------- */
-.work {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 48px;
-  padding: 0 4px 0 8px;
-  border: 1px solid var(--carbon-line);
-  border-radius: 6px;
-  min-width: 0;
-}
-.work-empty {
-  padding: 0 14px;
-  font-size: var(--fs-sm);
-  color: #a9abb0;
-}
-.work-avatar {
-  width: 32px;
-  height: 32px;
-  font-size: var(--fs-xs);
-  /* Gris: el amarillo es el usuario conectado, este es el mecánico del coche. */
-  background: var(--carbon-3);
-  color: var(--white);
-}
-.work-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.25;
-  white-space: nowrap;
-  min-width: 0;
-}
-.work-text strong {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.work-text span {
-  font-size: var(--fs-xs);
-  color: #a9abb0;
-}
-.work-status {
-  display: inline-flex;
-  margin-left: 6px;
-  padding: 3px;
-  gap: 2px;
-  border-radius: 4px;
-  background: var(--carbon-2);
-}
-.work-status-opt {
-  min-height: 34px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 3px;
-  background: transparent;
-  color: #c9cbcf;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  white-space: nowrap;
-  transition: background 0.15s var(--ease), color 0.15s var(--ease);
-}
-.work-status-opt:hover {
-  background: var(--carbon-3);
-  color: var(--white);
-}
-.work-status-opt[aria-checked='true'] {
-  background: var(--white);
-  color: var(--carbon);
-}
-.work-status-opt.is-listo[aria-checked='true'] {
-  background: var(--yellow);
-  color: var(--carbon);
-}
 
 /* ---------- Marco del visor (modelo 3D de Marc / esquema 2D) ---------- */
 .viewer {
@@ -1540,20 +1418,13 @@
   display: none;
 }
 
-/* ---------- Escritorio estrecho: la bolsa de trabajo baja a su propia fila ---------- */
+/* ---------- Escriptori estret ---------- */
 @media (max-width: 1240px) {
   .app-header-top {
     flex-wrap: wrap;
     row-gap: 12px;
     padding-top: 14px;
     padding-bottom: 14px;
-  }
-  .work {
-    order: 5;
-    flex: 1 1 100%;
-  }
-  .work-status {
-    margin-left: auto;
   }
 }
 
@@ -1601,22 +1472,6 @@
     flex: 1 1 100%;
     width: 100%;
     min-width: 0;
-  }
-  .work {
-    order: 4;
-    flex: 1 1 100%;
-  }
-  .work {
-    height: auto;
-    min-height: 56px;
-    gap: 8px;
-  }
-  .work-in {
-    display: none;
-  }
-  .work-status-opt {
-    min-height: 44px;
-    padding: 0 10px;
   }
   .history-trigger-text {
     position: absolute;
@@ -1726,7 +1581,7 @@
   }
   .cta-mobile {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     position: fixed;
     left: 0;
@@ -1737,8 +1592,12 @@
     background: var(--carbon);
   }
   .cta-mobile .btn {
-    padding: 0 10px;
+    height: auto;
+    min-height: var(--btn-h);
+    padding: 6px 8px;
     font-size: 14px;
+    line-height: 1.2;
+    white-space: normal;
   }
 }
 
@@ -1904,35 +1763,6 @@
   margin-left: 4px;
 }
 
-/* ---------- Pegatina de servicio (parabrisas) ---------- */
-.sticker {
-  display: grid;
-  gap: 2px;
-  width: 172px;
-  padding: 0 12px 9px;
-  border-radius: 7px;
-  background: #f5efe3;
-  color: var(--carbon);
-  transform: rotate(-2.5deg);
-  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.6);
-  overflow: hidden;
-}
-.sticker-head {
-  margin: 0 -12px 4px;
-  padding: 4px 12px;
-  background: var(--yellow);
-  font: 700 11px/1.2 var(--font-cond);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-.sticker-hand {
-  font: 600 22px/1 'Caveat', cursive;
-}
-.sticker-meta {
-  font-size: 11px;
-  color: #5f6266;
-}
-
 /* ---------- Suelo del box en el esquema 2D ---------- */
 .viewer-stage > .diagram {
   position: relative;
@@ -1957,21 +1787,6 @@
 .floor-line.is-right {
   right: 14px;
 }
-.floor-bay {
-  position: absolute;
-  left: 34px;
-  bottom: 18px;
-  /* en vertical junto a la línea del box, leyéndose de abajo arriba */
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  font: 700 52px/1 var(--font-cond);
-  letter-spacing: 0.12em;
-  white-space: nowrap;
-  color: rgba(255, 209, 0, 0.16);
-  /* aspecto de plantilla pintada: cortes horizontales en las letras */
-  -webkit-mask: repeating-linear-gradient(0deg, #000 0 9px, transparent 9px 11px);
-  mask: repeating-linear-gradient(0deg, #000 0 9px, transparent 9px 11px);
-}
 .diagram .tracks path {
   fill: none;
   stroke: var(--chalk-on-dark);
@@ -1980,18 +1795,11 @@
   stroke-dasharray: 5 4;
 }
 @media (max-width: 720px) {
-  .floor-bay {
-    left: 22px;
-    font-size: 34px;
-  }
   .floor-line.is-left {
     left: 8px;
   }
   .floor-line.is-right {
     right: 8px;
-  }
-  .sticker {
-    width: 156px;
   }
 }
 

@@ -29,16 +29,16 @@ export default function Login() {
       await loginWithAuth0({ role: 'mecanico', returnTo: from, signup });
     } catch {
       setSending(null);
-      setFormError('No se ha podido abrir el inicio de sesión. Inténtalo de nuevo.');
+      setFormError('No s’ha pogut obrir l’inici de sessió. Torna-ho a provar.');
     }
   };
 
   const unavailable = !canUseAuth0
     ? isSecureOrigin
-      ? 'El inicio de sesión con cuenta no está configurado en este entorno. Usa el acceso demo.'
-      : 'El inicio de sesión con cuenta necesita HTTPS o localhost. Desde aquí solo está el acceso demo.'
+      ? 'L’inici de sessió amb compte no està configurat en aquest entorn. Fes servir l’accés de demostració.'
+      : 'L’inici de sessió amb compte requereix HTTPS o localhost. Aquí només hi ha l’accés de demostració.'
     : null;
-  const shownError = formError ?? (auth0Error ? `No se ha podido iniciar sesión: ${auth0Error}` : null);
+  const shownError = formError ?? (auth0Error ? `No s’ha pogut iniciar la sessió: ${auth0Error}` : null);
 
   return (
     <div className="login">
@@ -47,8 +47,8 @@ export default function Login() {
           <img className="login-logo" src="/rodi-assets/rodilogo.png" alt="Rodi Motor Services" width={653} height={470} />
 
           <div className="login-intro">
-            <h1>Acceso a Rodi Vision</h1>
-            <p>Taller y clientes: entra con tu cuenta Rodi, con email y contraseña o Google.</p>
+            <h1>Accés a Rodi Vision</h1>
+            <p>Taller i clients. Entra amb el compte Rodi, amb correu i contrasenya o amb Google.</p>
           </div>
 
           <div className="login-form">
@@ -68,7 +68,7 @@ export default function Login() {
               className="login-submit"
               onClick={() => go(false)}
             >
-              Iniciar sesión
+              Inicia la sessió
             </Button>
             <Button
               variant="ghost"
@@ -78,7 +78,7 @@ export default function Login() {
               disabled={!canUseAuth0 || sending !== null}
               onClick={() => go(true)}
             >
-              Crear cuenta
+              Crea un compte
             </Button>
           </div>
 
@@ -87,10 +87,10 @@ export default function Login() {
               <span className="login-divider">O</span>
               <div className="login-demo-row">
                 <Button variant="secondary" size="lg" block icon={<FlaskConical />} onClick={() => loginDemo('mecanico')}>
-                  Demo taller
+                  Demostració del taller
                 </Button>
                 <Button variant="secondary" size="lg" block icon={<Car />} onClick={() => loginDemo('cliente')}>
-                  Demo cliente
+                  Demostració del client
                 </Button>
               </div>
             </div>
@@ -101,7 +101,7 @@ export default function Login() {
       <aside className="login-side" aria-label="RODI VISION">
         <span className="login-side-mark" aria-hidden />
         <p className="login-side-statement">
-          Daños, neumáticos e informe del vehículo en una sola recepción.
+          Danys, pneumàtics i informe del vehicle en una sola recepció.
         </p>
         <p className="login-side-foot">RODI VISION · Rodi Motor Services</p>
       </aside>

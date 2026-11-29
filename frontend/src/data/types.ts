@@ -154,7 +154,6 @@ export interface VehicleRecord {
   approval?: { at: string; by: string | null } | null;
   /** Asignación en el taller; null = el vehículo no está en la bolsa de trabajo. */
   job: WorkshopJob | null;
-  workshop?: { owner: string | null; mechanic: string | null; videoDamageCount: number | null };
   /** true si los datos no vienen del backend (demo). */
   sample: boolean;
 }

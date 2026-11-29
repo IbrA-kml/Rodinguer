@@ -21,7 +21,7 @@ export function getElevenConfig(): Promise<ElevenConfig> {
 
 export async function getSignedUrl(): Promise<string> {
   const r = await fetch('/eleven/signed-url');
-  if (!r.ok) throw new Error('No se pudo conectar con el agente de voz.');
+  if (!r.ok) throw new Error('No s’ha pogut connectar amb l’assistent de veu.');
   return ((await r.json()) as { signedUrl: string }).signedUrl;
 }
 

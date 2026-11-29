@@ -53,7 +53,7 @@ export function PlateSearch({
   return (
     <div className="plate-search">
       <label htmlFor={`${id}-input`} className="sr-only">
-        Buscar matrícula
+        Cerca una matrícula
       </label>
       {/* Matrícula española: franja azul con la "E" y caracteres condensados. */}
       <div className="plate-field">
@@ -85,7 +85,7 @@ export function PlateSearch({
       {open && (
         <ul className="plate-list" id={`${id}-list`} role="listbox" aria-label="Matrículas">
           {matches.length === 0 ? (
-            <li className="plate-empty">Ninguna matrícula coincide.</li>
+            <li className="plate-empty">Cap matrícula coincideix.</li>
           ) : (
             matches.map((p, i) => (
               <li
@@ -107,7 +107,7 @@ export function PlateSearch({
       )}
       {notFound && (
         <p className="plate-notfound" role="status">
-          No hay ningún vehículo con la matrícula {notFound}.
+          No hi ha cap vehicle amb la matrícula {notFound}.
         </p>
       )}
     </div>

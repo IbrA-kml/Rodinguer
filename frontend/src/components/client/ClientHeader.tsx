@@ -14,7 +14,7 @@ export function ClientHeader({ children }: { children?: ReactNode }) {
   return (
     <header className="app-header" data-enter="header">
       <div className="app-header-top">
-        <Link to="/" className="cl-logo-link" aria-label="Mis vehículos">
+        <Link to="/" className="cl-logo-link" aria-label="Els meus vehicles">
           <img className="app-logo" src="/rodi-assets/rodilogo.png" alt="Rodi Motor Services" width={653} height={470} />
         </Link>
         <div className="app-user">
@@ -31,8 +31,8 @@ export function ClientHeader({ children }: { children?: ReactNode }) {
           <button
             type="button"
             className="icon-btn"
-            aria-label="Cerrar sesión"
-            title="Cerrar sesión"
+            aria-label="Tanca la sessió"
+            title="Tanca la sessió"
             onClick={() => {
               logout();
               navigate('/login', { replace: true });

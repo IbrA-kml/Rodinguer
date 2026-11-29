@@ -15,10 +15,10 @@ export type Health = 'ok' | 'plan' | 'warn' | 'critical' | 'none';
 
 export const POSITIONS: TirePosition[] = ['front_left', 'front_right', 'rear_left', 'rear_right'];
 export const POSITION_LABEL: Record<TirePosition, string> = {
-  front_left: 'Delantero izquierdo',
-  front_right: 'Delantero derecho',
-  rear_left: 'Trasero izquierdo',
-  rear_right: 'Trasero derecho',
+  front_left: 'Davanter esquerre',
+  front_right: 'Davanter dret',
+  rear_left: 'Posterior esquerre',
+  rear_right: 'Posterior dret',
 };
 export const POSITION_SHORT: Record<TirePosition, string> = {
   front_left: 'Del. izq.',
@@ -28,15 +28,15 @@ export const POSITION_SHORT: Record<TirePosition, string> = {
 };
 export const HEALTH_LABEL: Record<Health, string> = {
   ok: 'Correcto',
-  plan: 'Planificar cambio',
-  warn: 'Cambiar',
-  critical: 'Ilegal',
-  none: 'Sin medir',
+  plan: 'Planifica el canvi',
+  warn: 'Canvia',
+  critical: 'Il·legal',
+  none: 'Sense mesurar',
 };
 
 export const ZONES = [
   ['inner_mm', 'Interior', 'Int.'],
-  ['center_mm', 'Centro', 'Cen.'],
+  ['center_mm', 'Centre', 'Cen.'],
   ['outer_mm', 'Exterior', 'Ext.'],
 ] as const;
 

@@ -26,22 +26,22 @@ export const ROLE_META: Record<
   { title: string; summary: string; permissions: string[]; demoName: string; demoEmail: string }
 > = {
   mecanico: {
-    title: 'Mecánico',
-    summary: 'Recibe vehículos, hace la inspección y valida lo que detecta Rodi AI.',
+    title: 'Mecànic',
+    summary: 'Rep vehicles, fa la inspecció i valida les deteccions de la IA de Rodi.',
     permissions: ['read:vehicles', 'create:inspections', 'review:ai_detections', 'update:work_orders', 'invoke:ai_agent_mechanic'],
     demoName: 'Laura Martín',
     demoEmail: 'mecanico@rodiview.dev',
   },
   cliente: {
-    title: 'Cliente',
-    summary: 'Consulta el estado de su coche, los daños y el informe de la inspección.',
+    title: 'Client',
+    summary: 'Consulta l’estat del cotxe, els danys i l’informe de la inspecció.',
     permissions: ['read:own_vehicles', 'read:own_inspections', 'approve:ai_actions', 'invoke:ai_agent_client'],
-    demoName: 'Cliente demo',
+    demoName: 'Client de demostració',
     demoEmail: 'cliente@rodiview.dev',
   },
   admin: {
     title: 'Admin',
-    summary: 'Gestiona talleres, usuarios y la actividad de todas las inspecciones.',
+    summary: 'Gestiona els tallers, els usuaris i l’activitat de totes les inspeccions.',
     permissions: ['manage:users', 'manage:workshops', 'read:analytics', 'manage:ai_agents', 'invoke:ai_agent_admin'],
     demoName: 'Admin Rodi',
     demoEmail: 'admin@rodiview.dev',

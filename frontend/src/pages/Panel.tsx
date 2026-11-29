@@ -1,22 +1,19 @@
 import { CircleCheck, CircleDot, FileDown, Loader2, Send, Video } from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/Button';
 import { AssistantDock } from '@/components/assistant/AssistantDock';
 import { ChalkCircle, ChalkDefs, ChalkDoodle, ChalkTitle } from '@/components/chalk/Chalk';
 import { AppHeader } from '@/components/panel/AppHeader';
 import { DamageList, type ListItem } from '@/components/panel/DamageList';
-import { ServiceSticker } from '@/components/panel/ServiceSticker';
 import { TireStatusCard } from '@/components/panel/TireStatusCard';
 import { TireReviewSheet, type TireReviewHandlers } from '@/components/panel/TireReviewSheet';
 import { VehicleDiagram } from '@/components/panel/VehicleDiagram';
 import { ViewerFrame } from '@/components/panel/ViewerFrame';
 import { ApproveSheet } from '@/components/panel/ApproveSheet';
-import { WorkshopCard } from '@/components/panel/WorkshopCard';
 import { MOCK_VEHICLES } from '@/data/mock';
-import type { JobStatus, TirePosition, VehicleRecord } from '@/data/types';
+import type { TirePosition, VehicleRecord } from '@/data/types';
 import { formatKm } from '@/lib/format';
-import { playLoginEntrance, playVehicleSwitch } from '@/lib/motion';
 import { POSITIONS, isUneven, minDepth, tireHealth, LEGAL_MIN_MM } from '@/lib/tires';
 import * as api from '@/services/rodiApi';
 import { fetchWorkshopRecords } from '@/services/inspections';
@@ -54,31 +51,31 @@ function buildItems(r: VehicleRecord): ListItem[] {
       confianza: d.confianza,
       image: img && r.evidenceBase ? r.evidenceBase + img : null,
       t_video: d.t_video,
-      note: d.grupo ? `Mismo siniestro: ${d.grupo.replace('_', ' ')}` : undefined,
+      note: d.grupo ? `Mateix sinistre: ${d.grupo.replace('_', ' ')}` : undefined,
     });
   }
   const anyMeasured = POSITIONS.some((p) => minDepth(r.tires[p].tread_depth) != null);
   for (const p of POSITIONS) {
     const t = r.tires[p].tread_depth;
     const min = minDepth(t);
-    const zones = `Interior ${f(t.inner_mm)} · centro ${f(t.center_mm)} · exterior ${f(t.outer_mm)}`;
+    const zones = `Interior ${f(t.inner_mm)} · centre ${f(t.center_mm)} · exterior ${f(t.outer_mm)}`;
     const base = { kind: 'neumatico' as const, zona: p, estado: 'confirmado' as const, confianza: null, image: null, note: zones };
     if (min == null) {
-      if (anyMeasured) items.push({ ...base, key: `t-${p}-none`, title: 'Dibujo sin medir', severidad: 'baja', estado: 'pendiente_verificar' });
+      if (anyMeasured) items.push({ ...base, key: `t-${p}-none`, title: 'Dibuix sense mesurar', severidad: 'baja', estado: 'pendiente_verificar' });
     } else if (min < LEGAL_MIN_MM) {
-      items.push({ ...base, key: `t-${p}-legal`, title: 'Dibujo bajo el mínimo legal', severidad: 'alta' });
+      items.push({ ...base, key: `t-${p}-legal`, title: 'Dibuix per sota del mínim legal', severidad: 'alta' });
     } else if (tireHealth(t) === 'warn' && !isUneven(t)) {
-      items.push({ ...base, key: `t-${p}-prev`, title: 'Cambiar neumático (menos de 3 mm)', severidad: 'media' });
+      items.push({ ...base, key: `t-${p}-prev`, title: 'Canvia el pneumàtic (menys de 3 mm)', severidad: 'media' });
     } else if (tireHealth(t) === 'plan' && !isUneven(t)) {
-      items.push({ ...base, key: `t-${p}-plan`, title: 'Planificar el cambio (3–4 mm)', severidad: 'baja' });
+      items.push({ ...base, key: `t-${p}-plan`, title: 'Planifica el canvi (3–4 mm)', severidad: 'baja' });
     }
-    if (min != null && isUneven(t)) items.push({ ...base, key: `t-${p}-uneven`, title: 'Desgaste irregular', severidad: 'media' });
+    if (min != null && isUneven(t)) items.push({ ...base, key: `t-${p}-uneven`, title: 'Desgast irregular', severidad: 'media' });
   }
   const order = { alta: 0, media: 1, baja: 2 };
   return items.sort((a, b) => order[a.severidad] - order[b.severidad]);
 
   function f(v: number | null) {
-    return v == null ? 'sin medir' : `${v.toFixed(1).replace('.', ',')} mm`;
+    return v == null ? 'sense mesurar' : `${v.toFixed(1).replace('.', ',')} mm`;
   }
 }
 
@@ -87,26 +84,33 @@ export default function Panel() {
   const { apiFetch } = useAuth();
   /** Inspecciones reales (Tiger Data) primero; luego los coches de demostración. */
   const [plates, setPlates] = useState(MOCK_PLATES);
+  const [loadingVehicles, setLoadingVehicles] = useState(true);
   useEffect(() => {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 8000);
     let cancelled = false;
-    fetchWorkshopRecords(apiFetch)
-      .then(({ records }) => {
+    fetchWorkshopRecords(apiFetch, controller.signal)
+      .then((records) => {
         if (cancelled) return;
         for (const r of records) store.set(r.vehicle.plate, r);
         const current = records.find((r) => r.vehicle.plate === shownPlate.current);
         if (current) setRecord(current);
         const real = records.map(labelOf);
         setPlates([...real, ...MOCK_PLATES.filter((m) => !real.some((x) => x.plate === m.plate))]);
-        if (real.length && !params.get('m')) setParams({ m: real[0]!.plate }, { replace: true });
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        window.clearTimeout(timeout);
+        if (!cancelled) setLoadingVehicles(false);
+      });
     return () => {
       cancelled = true;
+      window.clearTimeout(timeout);
+      controller.abort();
     };
-    // una carga al entrar al panel
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const plate = params.get('m') && store.has(params.get('m')!) ? params.get('m')! : plates[0]!.plate;
+  }, [apiFetch]);
+  const requestedPlate = params.get('m');
+  const plate = plates.find((item) => item.plate === requestedPlate)?.plate ?? plates[0]!.plate;
   const [record, setRecord] = useState<VehicleRecord>(() => store.get(plate)!);
   /** Elemento "caliente" (hover o foco) compartido por la lista y el esquema: `d-<id>` o `t-<rueda>`. */
   const [hot, setHot] = useState<string | null>(null);
@@ -134,22 +138,13 @@ export default function Panel() {
     setOpenKey(null);
     setZoneFilter(null);
     setHot(null);
+    setApproveSheet(false);
+    setTireSheet(false);
   }
   useEffect(() => {
     shownPlate.current = plate;
   }, [plate]);
 
-  // Entrada: al llegar del login se monta todo el panel; al cambiar de coche, solo el contenido.
-  const rootRef = useRef<HTMLDivElement>(null);
-  /** Última matrícula animada: evita repetir la entrada (StrictMode ejecuta los efectos dos veces en desarrollo). */
-  const animatedPlate = useRef<string | null>(null);
-  useLayoutEffect(() => {
-    if (!rootRef.current || animatedPlate.current === plate) return;
-    const first = animatedPlate.current === null;
-    animatedPlate.current = plate;
-    if (first) playLoginEntrance(rootRef.current);
-    else playVehicleSwitch(rootRef.current);
-  }, [plate]);
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -163,7 +158,6 @@ export default function Panel() {
     store.set(p, next);
     if (!alive.current) return;
     if (shownPlate.current === p) setRecord(next);
-    else if (next.workshop) setPlates((current) => [...current]);
   };
 
   const ensureSession = async (p: string): Promise<string> => {
@@ -185,13 +179,13 @@ export default function Panel() {
     if (!file) return;
     const p = plate;
     const setJob = (j: VideoJob) => alive.current && setVideoJob(p, j);
-    if (!file.type.startsWith('video/')) return setJob({ phase: 'error', message: 'El archivo tiene que ser un vídeo.' });
+    if (!file.type.startsWith('video/') && !(!file.type && /\.(mp4|mov|webm)$/i.test(file.name))) return setJob({ phase: 'error', message: 'El fitxer ha de ser un vídeo.' });
     try {
       setJob({ phase: 'uploading', progress: 0 });
       const session = await ensureSession(p);
       const up = await api.uploadVideo(session, file, (ratio) => setJob({ phase: 'uploading', progress: ratio }));
       if (up.damage.status === 'error' || up.damage.status === 'unavailable') {
-        throw new Error(up.damage.status === 'unavailable' ? 'La IA de daños 360° no está instalada en el servidor.' : 'El servidor no ha podido leer el vídeo.');
+        throw new Error(up.damage.status === 'unavailable' ? 'La IA de danys 360° no està instal·lada al servidor.' : 'El servidor no ha pogut llegir el vídeo.');
       }
       setJob({ phase: 'analyzing' });
       const started = Date.now();
@@ -207,19 +201,17 @@ export default function Panel() {
           if (++failures >= MAX_POLL_FAILURES) throw e;
           continue;
         }
-        if (st.damage.status === 'error') throw new Error('La IA de daños 360° ha fallado con este vídeo.');
+        if (st.damage.status === 'error') throw new Error('La IA de danys 360° ha fallat amb aquest vídeo.');
         if (st.damage.status === 'done' && st.ficha) {
           const ficha = st.ficha;
-          update(p, (r) => ({ ...r, ficha, evidenceBase: api.evidenceBaseFor(session, up.id), videoId: up.id, sample: false }));
+          update(p, (r) => ({ ...r, ficha, evidenceBase: api.evidenceBaseFor(session, up.id), videoId: up.id, approval: null, sample: false }));
           setJob({ phase: 'done', count: ficha.danos.length });
           return;
         }
       }
-      if (alive.current) throw new Error('El análisis está tardando demasiado. Vuelve a consultarlo más tarde.');
+      if (alive.current) throw new Error('L’anàlisi triga més del previst. Torna-ho a consultar més endavant.');
     } catch (e) {
-      setJob({ phase: 'error', message: e instanceof Error ? e.message : 'No se ha podido subir el vídeo.' });
-    } finally {
-      if (videoInput.current) videoInput.current.value = '';
+      setJob({ phase: 'error', message: e instanceof Error ? e.message : 'No s’ha pogut pujar el vídeo.' });
     }
   };
 
@@ -261,6 +253,7 @@ export default function Panel() {
   );
 
   const closeSheet = useCallback(() => setTireSheet(false), []);
+  const closeApproval = useCallback(() => setApproveSheet(false), []);
   const items = useMemo(() => buildItems(record), [record]);
   const danos = record.ficha?.danos ?? [];
   const pending = danos.filter((d) => d.estado === 'pendiente_verificar').length;
@@ -276,11 +269,10 @@ export default function Panel() {
 
   const busy = videoJob?.phase === 'uploading' || videoJob?.phase === 'analyzing';
   const toggleTire = (p: TirePosition) => setSelectedTire((cur) => (cur === p ? null : p));
-  const setWorkStatus = (status: JobStatus) => update(plate, (r) => (r.job ? { ...r, job: { ...r.job, status } } : r));
 
   const videoBtn = (block?: boolean) => (
     <Button block={block} icon={<Video />} onClick={() => videoInput.current?.click()} loading={busy}>
-      Grabar vídeo 360°
+      Grava un vídeo 360°
     </Button>
   );
   const tireBtn = (block?: boolean) => (
@@ -288,7 +280,7 @@ export default function Panel() {
         sheetPlate.current = plate;
         setTireSheet(true);
       }}>
-      Revisar neumático
+      Revisa el pneumàtic
     </Button>
   );
   /**
@@ -296,25 +288,25 @@ export default function Panel() {
    * mientras quede algún daño por verificar); después, el PDF y la marca de enviado.
    */
   const approveBlock = !record.session
-    ? 'Primero haz las fotos de las ruedas o el vídeo 360°.'
+    ? 'Primer fes les fotos de les rodes o grava un vídeo 360°.'
     : record.sample
-      ? 'Los coches de demostración no se envían al cliente.'
+      ? 'Els cotxes de demostració no s’envien al client.'
       : pending
-        ? `Revisa antes ${pending === 1 ? 'el daño pendiente' : `los ${pending} daños pendientes`} (Confirmar o Descartar).`
+        ? `Revisa abans ${pending === 1 ? 'el dany pendent' : `los ${pending} danys pendents`} (Confirma o Descarta).`
         : null;
   const pdfBtn = record.approval && record.session ? (
     <span className="approve-done">
       <a className="btn btn-outline" href={api.reportUrl(record.session)} target="_blank" rel="noreferrer">
-        <FileDown aria-hidden /> Informe del cliente (PDF)
+        <FileDown aria-hidden /> Informe del client (PDF)
       </a>
-      <span className="tag-sample approve-tag" title={`OK de ${record.approval.by ?? 'el mecánico'} · ${new Date(record.approval.at).toLocaleString('es-ES')}`}>
-        <CircleCheck aria-hidden /> Enviado al cliente
+      <span className="tag-sample approve-tag" title={`Aprovat per ${record.approval.by ?? 'el mecànic'} · ${new Date(record.approval.at).toLocaleString('ca-ES')}`}>
+        <CircleCheck aria-hidden /> Enviat al client
       </span>
       <SolanaSeal key={record.session} session={record.session} />
     </span>
   ) : (
-    <Button variant="outline" icon={<Send />} disabled={!!approveBlock} title={approveBlock ?? 'Revisado todo: genera el informe del cliente'} onClick={() => setApproveSheet(true)}>
-      Dar el OK al informe
+    <Button variant="outline" icon={<Send />} disabled={!!approveBlock} title={approveBlock ?? 'Revisa tots els danys per generar l’informe del client'} onClick={() => setApproveSheet(true)}>
+      Aprova l’informe
     </Button>
   );
 
@@ -332,15 +324,18 @@ export default function Panel() {
       return { ...r, approval: null, ficha: { ...r.ficha, danos, descartados } };
     });
 
+  if (loadingVehicles) {
+    return <main className="session-loading" role="status">S’estan carregant els vehicles…</main>;
+  }
+
   return (
-    <div className="app" ref={rootRef}>
+    <div className="app">
       <AppHeader
         plates={plates}
         current={plate}
         onSelect={(p) => setParams({ m: p })}
         history={record.history}
-        reviewStatus={record.approval ? 'Informe aprobado' : pending ? 'Pendiente de verificar' : record.session ? 'Pendiente del OK' : 'Sin revisión'}
-        workshop={record.job && <WorkshopCard job={record.job} onStatus={setWorkStatus} />}
+        reviewStatus={record.approval ? 'Informe aprovat' : pending ? 'Pendent de verificar' : record.session ? 'Pendent d’aprovació' : 'Sense revisió'}
       >
 
         <div className="vehicle-bar">
@@ -349,17 +344,16 @@ export default function Panel() {
               <h1>
                 {/* Si falta el modelo (datos reales incompletos), lo que haya va en grande */}
                 {v.model?.trim() && v.make?.trim() && <span className="vehicle-make">{v.make}</span>}
-                <span className="vehicle-model">{v.model?.trim() || v.make?.trim() || 'Vehículo'}</span>
+                <span className="vehicle-model">{v.model?.trim() || v.make?.trim() || 'Vehicle'}</span>
               </h1>
               <p className="vehicle-sub num">
                 {/* año y km apuntados a mano, como en la ficha del taller */}
                 <span className="vehicle-hand">
-                  {[v.year, v.odometer_km != null ? formatKm(v.odometer_km) : 'km sin registrar'].filter(Boolean).join(' · ')}
+                  {[v.year, v.odometer_km != null ? formatKm(v.odometer_km) : 'km sense registrar'].filter(Boolean).join(' · ')}
                 </span>
-                {record.sample && <span className="tag-sample">Datos de demostración</span>}
+                {record.sample && <span className="tag-sample">Dades de demostració</span>}
               </p>
             </div>
-            <ServiceSticker last={record.history[0]} />
           </div>
           <div className="vehicle-actions">
             <span className="only-desktop">{videoBtn()}</span>
@@ -372,7 +366,7 @@ export default function Panel() {
             {videoJob.phase === 'uploading' && (
               <>
                 <span className="job-text">
-                  <Loader2 className="spin" aria-hidden /> Subiendo vídeo 360°… <span className="num">{Math.round(videoJob.progress * 100)} %</span>
+                  <Loader2 className="spin" aria-hidden /> S’està pujant el vídeo 360°… <span className="num">{Math.round(videoJob.progress * 100)} %</span>
                 </span>
                 <span className="job-bar">
                   <span style={{ width: `${videoJob.progress * 100}%` }} />
@@ -381,10 +375,10 @@ export default function Panel() {
             )}
             {videoJob.phase === 'analyzing' && (
               <span className="job-text">
-                <Loader2 className="spin" aria-hidden /> La IA está buscando daños en el vídeo…
+                <Loader2 className="spin" aria-hidden /> La IA està cercant danys al vídeo…
               </span>
             )}
-            {videoJob.phase === 'done' && <span className="job-text">Análisis terminado: {videoJob.count} daños detectados.</span>}
+            {videoJob.phase === 'done' && <span className="job-text">Anàlisi acabada: {videoJob.count} danys detectats.</span>}
             {videoJob.phase === 'error' && <span className="job-text">{videoJob.message}</span>}
           </div>
         )}
@@ -397,17 +391,17 @@ export default function Panel() {
           <section className="dmg-card" aria-labelledby="dmg-title">
             <div className="dmg-card-head">
               <h2 id="dmg-title">
-                <ChalkTitle>Daños 360°</ChalkTitle>
+                <ChalkTitle>Danys 360°</ChalkTitle>
               </h2>
               <span className="dmg-count num">
-                {danos.length} {danos.length === 1 ? 'daño' : 'daños'} · {pending} por verificar
+                {danos.length} {danos.length === 1 ? 'dany' : 'danys'} · {pending} per verificar
               </span>
             </div>
             {items.length === 0 && !record.ficha ? (
               <div className="empty-block">
                 <ChalkDoodle kind="camera" />
-                <p>Todavía no hay vídeo 360° de este vehículo.</p>
-                <p className="empty-sub">Grábalo para que la IA marque los daños en el esquema.</p>
+                <p>Encara no hi ha cap vídeo 360° d’aquest vehicle.</p>
+                <p className="empty-sub">Grava’l perquè la IA marqui els danys a l’esquema.</p>
               </div>
             ) : (
               <DamageList
@@ -426,26 +420,26 @@ export default function Panel() {
 
         <div className="col-right">
           <ViewerFrame
+            key={plate}
             plate={plate}
             session={record.session}
             videoId={record.videoId ?? null}
             onDano={openDano}
             focusDano={selectedDano}
-            bay={record.job?.bay ?? null}
             footer={
               <>
                 <span className="vf-stat">
-                  <strong className="num">{danos.length}</strong> daños 360°
+                  <strong className="num">{danos.length}</strong> danys 360°
                 </span>
                 <span className="vf-stat">
-                  <strong className="num">{pending}</strong> por verificar
+                  <strong className="num">{pending}</strong> per verificar
                 </span>
                 <span className="vf-stat">
                   <strong className="num chalk-mark">
                     {tiresToCheck}
                     {tiresToCheck > 0 && <ChalkCircle tone="red" />}
                   </strong>{' '}
-                  <span className="vf-after-mark">ruedas a cambiar</span>
+                  <span className="vf-after-mark">rodes per canviar</span>
                 </span>
               </>
             }
@@ -474,7 +468,11 @@ export default function Panel() {
         {tireBtn(true)}
       </div>
 
-      <input ref={videoInput} type="file" accept="video/*" capture="environment" hidden onChange={(e) => onVideo(e.target.files?.[0])} />
+      <input ref={videoInput} type="file" accept="video/*" capture="environment" hidden onChange={(e) => {
+        const file = e.currentTarget.files?.[0];
+        e.currentTarget.value = '';
+        void onVideo(file);
+      }} />
 
       <AssistantDock record={record} />
       <ChalkDefs />
@@ -482,7 +480,7 @@ export default function Panel() {
       {approveSheet && (
         <ApproveSheet
           record={record}
-          onClose={() => setApproveSheet(false)}
+          onClose={closeApproval}
           onApproved={(a) => {
             update(plate, (r) => ({ ...r, approval: a }));
             setApproveSheet(false);

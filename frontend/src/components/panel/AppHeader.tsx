@@ -1,6 +1,6 @@
-import { ClipboardList, LogOut, Moon, Sun } from 'lucide-react';
+import { LogOut, Moon, Sun } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import { ROLE_META } from '@/auth/roles';
 import type { Intervention } from '@/data/types';
@@ -16,7 +16,6 @@ export function AppHeader({
   current,
   onSelect,
   history,
-  workshop,
   reviewStatus,
   children,
 }: {
@@ -24,8 +23,6 @@ export function AppHeader({
   current: string;
   onSelect: (plate: string) => void;
   history: Intervention[];
-  /** Bolsa de trabajo del vehículo, a la derecha del historial. */
-  workshop?: ReactNode;
   reviewStatus: string;
   children?: ReactNode;
 }) {
@@ -42,11 +39,7 @@ export function AppHeader({
         <img className="app-logo" src="/rodi-assets/rodilogo.png" alt="Rodi Motor Services" width={653} height={470} />
         <PlateSearch plates={plates} current={current} onSelect={onSelect} />
         <HistoryMenu items={history} plate={current} />
-        <Link className="btn btn-outline btn-sm work-list-link" to={`/treballs?${new URLSearchParams({ m: current })}`}>
-          <ClipboardList aria-hidden /> Llista de treballs
-        </Link>
-        <span className="tag-sample header-review-status">Revisión · {reviewStatus}</span>
-        {workshop}
+        <span className="tag-sample header-review-status">Revisió · {reviewStatus}</span>
         <div className="app-user">
           <span className="avatar" aria-hidden>
             {initials(name)}
@@ -62,8 +55,8 @@ export function AppHeader({
             type="button"
             className="icon-btn theme-toggle"
             aria-pressed={dark}
-            aria-label={dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-            title={dark ? 'Modo claro' : 'Modo oscuro'}
+            aria-label={dark ? 'Canvia al mode clar' : 'Canvia al mode fosc'}
+            title={dark ? 'Mode clar' : 'Mode fosc'}
             onClick={toggle}
           >
             {dark ? <Sun aria-hidden /> : <Moon aria-hidden />}
@@ -71,8 +64,8 @@ export function AppHeader({
           <button
             type="button"
             className="icon-btn"
-            aria-label="Cerrar sesión"
-            title="Cerrar sesión"
+            aria-label="Tanca la sessió"
+            title="Tanca la sessió"
             onClick={() => {
               logout();
               navigate('/login', { replace: true });

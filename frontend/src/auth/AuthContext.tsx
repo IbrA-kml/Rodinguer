@@ -127,7 +127,7 @@ function Auth0Bridge({ children }: { children: ReactNode }) {
     const claimPerms = raw[`${CLAIM_NS}/permissions`];
     return {
       sub: String(auth0.user.sub ?? ''),
-      name: String(auth0.user.name || auth0.user.nickname || 'Usuario Rodi'),
+      name: String(auth0.user.name || auth0.user.nickname || 'Usuari Rodi'),
       email: String(auth0.user.email ?? ''),
       picture: auth0.user.picture,
       role,
@@ -233,6 +233,6 @@ export function RodiAuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth debe usarse dentro de RodiAuthProvider');
+  if (!ctx) throw new Error('Cal fer servir useAuth dins de RodiAuthProvider');
   return ctx;
 }

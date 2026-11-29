@@ -79,8 +79,8 @@ export function TireReviewSheet({
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={ref} className="modal" role="dialog" aria-modal="true" aria-labelledby="tr-title">
         <header className="modal-head">
-          <h2 id="tr-title">Revisar neumático</h2>
-          <button type="button" className="icon-btn" aria-label="Cerrar" onClick={onClose}>
+          <h2 id="tr-title">Revisa el pneumàtic</h2>
+          <button type="button" className="icon-btn" aria-label="Tanca" onClick={onClose}>
             <X aria-hidden />
           </button>
         </header>
@@ -88,7 +88,7 @@ export function TireReviewSheet({
         <div className="modal-body">
           <div className="field">
             <span className="field-label" id="tr-tire">
-              Rueda
+              Roda
             </span>
             <div className="seg" role="group" aria-labelledby="tr-tire">
               {POSITIONS.map((p, i) => (
@@ -113,9 +113,9 @@ export function TireReviewSheet({
               <ScanLine />
             </span>
             <span className="capture-text">
-              <span className="capture-title">Flanco · fotos seguidas</span>
+              <span className="capture-title">Flanc · fotos seguides</span>
               <span className="capture-hint">
-                Haz fotos de cerca alrededor de la rueda sin esperar. Medida, carga, marca y DOT salen de todas juntas.
+                Fes fotos de prop al voltant de la roda sense esperar. La mida, la càrrega, la marca i el DOT s’obtenen del conjunt de fotos.
               </span>
             </span>
           </button>
@@ -125,9 +125,9 @@ export function TireReviewSheet({
               <Ruler />
             </span>
             <span className="capture-text">
-              <span className="capture-title">Profundidad · surcos con el arco</span>
+              <span className="capture-title">Profunditat · solcs amb l’arc</span>
               <span className="capture-hint">
-                Una foto de la banda encajando la goma en el arco amarillo. Estima interior, centro y exterior.
+                Fes una foto de la banda encaixant la goma a l’arc groc. S’estimen els solcs interior, central i exterior.
               </span>
             </span>
           </button>
@@ -142,7 +142,7 @@ export function TireReviewSheet({
 
         <footer className="modal-foot">
           <Button variant="secondary" onClick={onClose}>
-            {last ? 'Terminar' : 'Cancelar'}
+            {last ? 'Acaba' : 'Cancel·la'}
           </Button>
         </footer>
       </div>
@@ -152,7 +152,7 @@ export function TireReviewSheet({
 
 /* ------------------------------------------------------------------------------------ */
 
-const FIELD_LABEL = { size: 'Medida', service: 'Carga/vel.', brand: 'Marca', dot: 'DOT' } as const;
+const FIELD_LABEL = { size: 'Mida', service: 'Carga/vel.', brand: 'Marca', dot: 'DOT' } as const;
 type FieldKey = keyof typeof FIELD_LABEL;
 
 async function openCamera(): Promise<MediaStream> {
@@ -249,7 +249,7 @@ function BurstCamera({
       await api.burstStart(sid, tire);
       return sid;
     });
-    session.current.catch(() => setCamError('No hay conexión con la API de IA de Rodi.'));
+    session.current.catch(() => setCamError('No hi ha connexió amb l’API de la IA de Rodi.'));
     openCamera()
       .then((st) => {
         if (cancelled) return st.getTracks().forEach((t) => t.stop());
@@ -263,8 +263,8 @@ function BurstCamera({
       .catch((e) =>
         setCamError(
           e instanceof Error && e.message === 'NO_CAMERA'
-            ? 'La cámara en directo necesita HTTPS o localhost. Puedes elegir fotos de la galería.'
-            : 'No se ha podido abrir la cámara. Puedes elegir fotos de la galería.',
+            ? 'La càmera en directe requereix HTTPS o localhost. Pots triar fotos de la galeria.'
+            : 'No s’ha pogut obrir la càmera. Pots triar fotos de la galeria.',
         ),
       );
     return () => {
@@ -277,7 +277,7 @@ function BurstCamera({
     while (busy.current < 2 && queue.current.length) {
       const blob = queue.current.shift()!;
       busy.current++;
-      (session.current ?? Promise.reject(new Error('sin sesión')))
+      (session.current ?? Promise.reject(new Error('sense sessió')))
         .then((sid) => api.burstPhoto(sid, tire, blob))
         .then((r) => {
           // las respuestas pueden llegar desordenadas: vale la que más fotos ha votado
@@ -335,22 +335,22 @@ function BurstCamera({
       const missing = (Object.keys(FIELD_LABEL) as FieldKey[]).filter((k) => !f[k].done).map((k) => FIELD_LABEL[k]);
       onDone(
         `${r.burst.photos} fotos · ` +
-          (read.length ? read.join(' · ') : 'nada leído con seguridad') +
+          (read.length ? read.join(' · ') : 'cap lectura fiable') +
           (missing.length ? ` · falta: ${missing.join(', ')}` : ''),
       );
-    } else onDone(sent ? 'No se ha podido leer ninguna foto.' : null);
+    } else onDone(sent ? 'No s’ha pogut llegir cap foto.' : null);
   }, [finishing, answered, sent, handlers, tire, onDone]);
 
   const fields = last?.burst.fields;
   const pending = sent - answered;
 
   return (
-    <div className="camera" role="dialog" aria-modal="true" aria-label="Fotos del flanco">
+    <div className="camera" role="dialog" aria-modal="true" aria-label="Fotos del flanc">
       <video ref={video} playsInline muted autoPlay />
       <div className={cx('camera-flash', flash && 'on')} aria-hidden />
       <div className="camera-top">
         <p className="camera-hint" aria-live="polite">
-          {camError ?? 'Fotos de cerca (20–30 cm) alrededor de la rueda, luz de lado. La medida, la marca y el DOT (una sola cara) salen de todas.'}
+          {camError ?? 'Fes fotos de prop (20–30 cm) al voltant de la roda, amb llum lateral. La mida, la marca i el DOT s’obtenen del conjunt de fotos.'}
         </p>
       </div>
       <div className="camera-bottom">
@@ -367,26 +367,26 @@ function BurstCamera({
           })}
         </div>
         <p className="camera-count num">
-          {finishing ? `Guardando… ${answered}/${sent}` : `${sent} fotos${pending ? ` · leyendo ${pending}` : ''}${failed ? ` · ${failed} con error` : ''}`}
+          {finishing ? `Guardando… ${answered}/${sent}` : `${sent} fotos${pending ? ` · leyendo ${pending}` : ''}${failed ? ` · ${failed} amb error` : ''}`}
         </p>
         <div className="camera-row">
           <button type="button" className="btn btn-secondary" onClick={finish} disabled={finishing}>
-            Hecho
+            Fet
           </button>
           <button
             type="button"
             className="camera-shutter"
-            aria-label="Hacer foto"
+            aria-label="Fes una foto"
             onClick={shoot}
             disabled={!stream || finishing}
           />
           {torch.available ? (
             <button type="button" className="btn btn-secondary" aria-pressed={torch.on} onClick={torch.toggle}>
-              <Zap aria-hidden /> Luz
+              <Zap aria-hidden /> Llum
             </button>
           ) : (
             <button type="button" className="btn btn-secondary" onClick={() => gallery.current?.click()} disabled={finishing}>
-              <Images aria-hidden /> Galería
+              <Images aria-hidden /> Galeria
             </button>
           )}
         </div>
@@ -433,8 +433,8 @@ function GrooveCamera({
       .catch((e) =>
         setCamError(
           e instanceof Error && e.message === 'NO_CAMERA'
-            ? 'La cámara en directo necesita HTTPS o localhost. Puedes elegir una foto de la galería.'
-            : 'No se ha podido abrir la cámara. Puedes elegir una foto de la galería.',
+            ? 'La càmera en directe requereix HTTPS o localhost. Pots triar una foto de la galeria.'
+            : 'No s’ha pogut obrir la càmera. Pots triar una foto de la galeria.',
         ),
       );
     return () => {
@@ -452,7 +452,7 @@ function GrooveCamera({
       const r = await api.measureGrooves(sid, tire, blob);
       const e = r.experimental_mm;
       if (e.left == null && e.middle == null && e.right == null) {
-        setError('No hay suficientes neumáticos de referencia para estimar estos surcos. Mídelo con el profundímetro.');
+        setError('Falten pneumàtics de referència per estimar aquests solcs. Mesura’ls amb el profundímetre.');
         return;
       }
       const tread: TreadDepthResult = {
@@ -460,21 +460,21 @@ function GrooveCamera({
         center_mm: e.middle,
         inner_mm: e.right,
         method: 'groove_reference',
-        notes: ['Estimación experimental: revisar con profundímetro.'],
+        notes: ['Estimació experimental. Comprova-la amb el profundímetre.'],
       };
       handlers.onTread(tire, tread);
       stream?.getTracks().forEach((t) => t.stop());
       const f = (v: number | null) => (v == null ? '—' : `${formatDepth(v)} mm`);
-      onDone(`Profundidad estimada · exterior ${f(e.left)} · centro ${f(e.middle)} · interior ${f(e.right)} (experimental)`);
+      onDone(`Profunditat estimada · exterior ${f(e.left)} · centre ${f(e.middle)} · interior ${f(e.right)} (experimental)`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido medir.');
+      setError(err instanceof Error ? err.message : 'No s’ha pogut mesurar.');
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="camera camera-grooves" role="dialog" aria-modal="true" aria-label="Profundidad con el arco">
+    <div className="camera camera-grooves" role="dialog" aria-modal="true" aria-label="Profunditat amb l’arc">
       <div className="groove-frame">
         <video ref={video} playsInline muted autoPlay />
         {/* Arco de guía: el contorno derecho de la goma tiene que caer encima */}
@@ -484,7 +484,7 @@ function GrooveCamera({
       </div>
       <div className="camera-top">
         <p className="camera-hint" aria-live="polite">
-          {camError ?? 'Móvil vertical, un poco de lado y a media altura de la rueda. Flanco a la izquierda y el borde derecho de la goma sobre el arco amarillo.'}
+          {camError ?? 'Posa el mòbil en vertical, una mica de costat i a mitja altura de la roda. Situa el flanc a l’esquerra i la vora dreta de la goma sobre l’arc groc.'}
         </p>
       </div>
       <div className="camera-bottom">
@@ -495,12 +495,12 @@ function GrooveCamera({
         )}
         <div className="camera-row">
           <button type="button" className="btn btn-secondary" onClick={() => onDone(null)} disabled={busy}>
-            Cancelar
+            Cancel·la
           </button>
           <button
             type="button"
             className="camera-shutter"
-            aria-label="Capturar la banda"
+            aria-label="Captura la banda"
             disabled={!stream || busy}
             onClick={async () => video.current && measure(await grab(video.current, 1600, GROOVE_RATIO))}
           >
@@ -508,11 +508,11 @@ function GrooveCamera({
           </button>
           {torch.available ? (
             <button type="button" className="btn btn-secondary" aria-pressed={torch.on} onClick={torch.toggle}>
-              <Zap aria-hidden /> Luz
+              <Zap aria-hidden /> Llum
             </button>
           ) : (
             <button type="button" className="btn btn-secondary" onClick={() => gallery.current?.click()} disabled={busy}>
-              <Images aria-hidden /> Galería
+              <Images aria-hidden /> Galeria
             </button>
           )}
         </div>

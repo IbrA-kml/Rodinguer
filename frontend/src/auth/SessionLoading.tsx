@@ -4,7 +4,7 @@ export function SessionLoading() {
   return (
     <div className="session-loading" role="status" aria-live="polite">
       <Loader2 className="spin" aria-hidden />
-      <span>Comprobando sesión…</span>
+      <span>S’està comprovant la sessió…</span>
     </div>
   );
 }

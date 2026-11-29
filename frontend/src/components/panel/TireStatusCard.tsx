@@ -16,19 +16,19 @@ import {
 } from '@/lib/tires';
 
 const METHOD: Record<TreadMethod, string> = {
-  not_measured: 'Sin medir',
+  not_measured: 'Sense mesurar',
   manual_gauge: 'Galga manual',
-  interval_classifier: 'Clasificador IA',
-  calibrated_geometry: 'Geometría calibrada',
-  coin_reference: 'Moneda de 1 €',
-  groove_reference: 'Surcos con el arco (experimental)',
+  interval_classifier: 'Classificador de la IA',
+  calibrated_geometry: 'Geometria calibrada',
+  coin_reference: 'Moneda d’1 €',
+  groove_reference: 'Solcs amb l’arc (experimental)',
 };
 
 /** Avisos del backend (en inglés) traducidos; si llega uno nuevo se muestra tal cual. */
 const REASON: Record<string, string> = {
-  'inner zone below legal minimum': 'Zona interior por debajo del mínimo legal',
-  'sidewall not read': 'Flanco sin leer',
-  'tread depth not measured': 'Profundidad sin medir',
+  'inner zone below legal minimum': 'Zona interior per sota del mínim legal',
+  'sidewall not read': 'Flanc sense llegir',
+  'tread depth not measured': 'Profunditat sense mesurar',
 };
 
 const dotText = (t: TireAnalysis) => {
@@ -51,8 +51,8 @@ export function TireStatusCard({
   const unmeasured = POSITIONS.filter((p) => tireHealth(tires[p].tread_depth) === 'none').length;
   const summary =
     unmeasured === 4
-      ? 'Ninguna rueda medida todavía'
-      : [toChange ? `${toChange} a cambiar` : 'Todas en buen estado', unmeasured ? `${unmeasured} sin medir` : null]
+      ? 'Encara no s’ha mesurat cap roda'
+      : [toChange ? `${toChange} per canviar` : 'Totes en bon estat', unmeasured ? `${unmeasured} sense mesurar` : null]
           .filter(Boolean)
           .join(' · ');
   const sel = open ? tires[open] : null;
@@ -62,10 +62,10 @@ export function TireStatusCard({
       <img className="tire-breakout" src="/rodi-assets/neumatico.png" alt="" width={432} height={541} aria-hidden />
       <div className="tire-card-head">
         <h2 id="tires-title">
-          <ChalkTitle>Estado de neumáticos</ChalkTitle>
+          <ChalkTitle>Estat dels pneumàtics</ChalkTitle>
         </h2>
         <p className="tire-card-sub">{summary}</p>
-        <p className="tire-legend" aria-label="Semáforo de profundidad del dibujo">
+        <p className="tire-legend" aria-label="Semàfor de profunditat del dibuix">
           <span>
             <i className="is-ok" />≥ 4 mm
           </span>
@@ -76,7 +76,7 @@ export function TireStatusCard({
             <i className="is-warn" />1,6–3 mm
           </span>
           <span>
-            <i className="is-critical" />&lt; 1,6 mm ilegal
+            <i className="is-critical" />&lt; 1,6 mm il·legal
           </span>
         </p>
       </div>
@@ -109,15 +109,15 @@ export function TireStatusCard({
                   {/* Cambio preventivo: subrayado ondulado, «vigilar» */}
                   {health === 'warn' && <ChalkWave />}
                 </span>
-                <span className="tile-life-unit" title="Dibujo que queda hasta el mínimo legal en España (1,6 mm), en la zona más gastada; 100 % = nuevo (8 mm)">
+                <span className="tile-life-unit" title="Dibuix que queda fins al mínim legal a Espanya (1,6 mm) a la zona més gastada. El 100 % correspon a un pneumàtic nou de 8 mm.">
                   {life == null
                     ? intervalText(t.tread_depth)
-                      ? 'mm · estimación IA'
-                      : 'sin medir'
-                    : '% hasta el límite legal'}
+                      ? 'mm · estimació de la IA'
+                      : 'sense mesurar'
+                    : '% fins al límit legal'}
                 </span>
               </span>
-              <span className="tele" aria-label="Profundidad del dibujo por zona">
+              <span className="tele" aria-label="Profunditat del dibuix per zona">
                 {ZONES.map(([key, , short]) => {
                   const v = t.tread_depth[key];
                   return (
@@ -138,7 +138,7 @@ export function TireStatusCard({
                 })}
               </span>
               <span className="tile-ocr">
-                <span className="tile-ocr-size num">{sw?.size_text ?? 'Flanco sin leer'}</span>
+                <span className="tile-ocr-size num">{sw?.size_text ?? 'Flanc sense llegir'}</span>
                 {sw?.brand && <span className="tile-ocr-brand">{sw.brand}</span>}
               </span>
             </button>
@@ -151,11 +151,11 @@ export function TireStatusCard({
           <h3>{POSITION_LABEL[open]} · lectura completa</h3>
           <dl className="tire-facts">
             <div>
-              <dt>Medida</dt>
-              <dd className="num">{sel.sidewall?.size_text ?? 'Sin leer'}</dd>
+              <dt>Mida</dt>
+              <dd className="num">{sel.sidewall?.size_text ?? 'Sense llegir'}</dd>
             </div>
             <div>
-              <dt>Marca y modelo</dt>
+              <dt>Marca i model</dt>
               <dd>{[sel.sidewall?.brand, sel.sidewall?.model].filter(Boolean).join(' ') || '—'}</dd>
             </div>
             <div>
@@ -163,7 +163,7 @@ export function TireStatusCard({
               <dd className="num">{dotText(sel) ?? '—'}</dd>
             </div>
             <div>
-              <dt>Lectura del flanco</dt>
+              <dt>Lectura del flanc</dt>
               <dd className="num">
                 {sel.sidewall
                   ? sel.sidewall.source === 'manual'
@@ -173,7 +173,7 @@ export function TireStatusCard({
               </dd>
             </div>
             <div>
-              <dt>Profundidad</dt>
+              <dt>Profunditat</dt>
               <dd className="num">
                 {ZONES.map(([key, , short]) => {
                   const v = sel.tread_depth[key];
@@ -183,7 +183,7 @@ export function TireStatusCard({
               </dd>
             </div>
             <div>
-              <dt>Método</dt>
+              <dt>Mètode</dt>
               <dd>{METHOD[sel.tread_depth.method]}</dd>
             </div>
           </dl>

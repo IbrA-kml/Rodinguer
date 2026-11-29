@@ -14,10 +14,10 @@ const typeLabel = (t: string) => VEHICLE_TYPES.find((x) => x.value === t)?.label
 
 function videoLine(v: ClientVehicle): { text: string; tone: 'none' | 'wait' | 'ok' | 'bad' } {
   const j = v.last_video;
-  if (!j) return { text: 'Sin vídeo 360°', tone: 'none' };
+  if (!j) return { text: 'Sense vídeo 360°', tone: 'none' };
   if (j.status === 'completed')
-    return { text: j.damage_count ? `360° analizado · ${j.damage_count} ${j.damage_count === 1 ? 'daño' : 'daños'}` : '360° analizado · sin daños', tone: j.damage_count ? 'bad' : 'ok' };
-  if (j.status === 'failed') return { text: '360° sin analizar', tone: 'bad' };
+    return { text: j.damage_count ? `360° analitzat · ${j.damage_count} ${j.damage_count === 1 ? 'dany' : 'danys'}` : '360° analitzat · sense danys', tone: j.damage_count ? 'bad' : 'ok' };
+  if (j.status === 'failed') return { text: '360° sense analitzar', tone: 'bad' };
   return { text: VIDEO_STATUS_LABEL[j.status], tone: 'wait' };
 }
 
@@ -32,7 +32,7 @@ export default function Garage() {
     setLoad({ state: 'loading' });
     listVehicles(apiFetch)
       .then((vehicles) => setLoad({ state: 'ok', vehicles }))
-      .catch((e) => setLoad({ state: 'error', message: e instanceof Error ? e.message : 'No se han podido cargar tus vehículos.' }));
+      .catch((e) => setLoad({ state: 'error', message: e instanceof Error ? e.message : 'No s’han pogut carregar els teus vehicles.' }));
   }, [apiFetch]);
 
   useEffect(fetchAll, [fetchAll]);
@@ -46,20 +46,20 @@ export default function Garage() {
       <ClientHeader>
         <div className="vehicle-bar" data-enter="bar">
           <div className="vehicle-id">
-            <h1>Mis vehículos</h1>
+            <h1>Els meus vehicles</h1>
             <p className="vehicle-sub">
               {count == null
                 ? first
                   ? `Hola, ${first}.`
-                  : 'Cargando tus vehículos…'
+                  : 'S’estan carregant els vehicles…'
                 : count === 0
-                  ? 'Todavía no tienes ningún vehículo registrado.'
-                  : `${count} ${count === 1 ? 'vehículo registrado' : 'vehículos registrados'} a tu nombre.`}
+                  ? 'Encara no tens cap vehicle registrat.'
+                  : `${count} ${count === 1 ? 'vehicle registrat' : 'vehicles registrats'} al teu nom.`}
             </p>
           </div>
           <div className="vehicle-actions">
             <Button size="lg" icon={<Plus />} onClick={() => setSheet(true)}>
-              Registrar vehículo
+              Registra el vehicle
             </Button>
           </div>
         </div>
@@ -67,7 +67,7 @@ export default function Garage() {
 
       <main className="cl-page">
         {load.state === 'loading' && (
-          <ul className="cl-grid" aria-busy="true" aria-label="Cargando vehículos">
+          <ul className="cl-grid" aria-busy="true" aria-label="S’estan carregant els vehicles">
             {[0, 1, 2].map((i) => (
               <li key={i} className="cl-card cl-skeleton" aria-hidden />
             ))}
@@ -76,10 +76,10 @@ export default function Garage() {
 
         {load.state === 'error' && (
           <div className="cl-state" role="alert">
-            <h2>No se han podido cargar tus vehículos</h2>
+            <h2>No s’han pogut carregar els teus vehicles</h2>
             <p>{load.message}</p>
             <Button variant="secondary" icon={<RotateCcw />} onClick={fetchAll}>
-              Reintentar
+              Torna-ho a provar
             </Button>
           </div>
         )}
@@ -88,10 +88,10 @@ export default function Garage() {
           <div className="cl-state cl-empty">
             <img src="/rodi-assets/neumatico.png" alt="" width={432} height={541} className="cl-empty-tire" />
             <div className="cl-empty-text">
-              <h2>Registra tu primer vehículo</h2>
-              <p>Con la matrícula basta para empezar. Después podrás grabar el vídeo 360° y hacer fotos a las ruedas desde el móvil.</p>
+              <h2>Registra el teu primer vehicle</h2>
+              <p>Per començar només cal la matrícula. Després, podràs gravar el vídeo 360° i fer fotos de les rodes des del mòbil.</p>
               <Button size="lg" icon={<Plus />} onClick={() => setSheet(true)}>
-                Registrar vehículo
+                Registra el vehicle
               </Button>
             </div>
           </div>
@@ -122,7 +122,7 @@ export default function Garage() {
                         <Video aria-hidden /> {video.text}
                       </li>
                       <li className={cx('cl-status', tires === 4 ? 'is-ok' : tires ? 'is-wait' : 'is-none')}>
-                        <CircleDot aria-hidden /> {tires ? `Ruedas con foto: ${tires} de 4` : 'Sin fotos de las ruedas'}
+                        <CircleDot aria-hidden /> {tires ? `Rodes amb foto: ${tires} de 4` : 'Sense fotos de les rodes'}
                       </li>
                     </ul>
                   </Link>

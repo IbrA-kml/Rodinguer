@@ -54,9 +54,9 @@ export const MOCK_VEHICLES: VehicleRecord[] = [
   {
     vehicle: { plate: '4821 MTR', make: 'CUPRA', model: 'Formentor VZ', year: 2024, odometer_km: 38450 },
     history: [
-      { id: 'h1', date: '2026-09-14', title: 'Aceite y filtros', odometer_km: 36120, workshop: 'Rodi Lleida' },
-      { id: 'h2', date: '2026-04-02', title: 'Alineación', odometer_km: 29800, workshop: 'Rodi Lleida' },
-      { id: 'h3', date: '2025-11-20', title: 'Pastillas delanteras', odometer_km: 21450, workshop: 'Rodi Balaguer' },
+      { id: 'h1', date: '2026-09-14', title: 'Oli i filtres', odometer_km: 36120, workshop: 'Rodi Lleida' },
+      { id: 'h2', date: '2026-04-02', title: 'Alineació', odometer_km: 29800, workshop: 'Rodi Lleida' },
+      { id: 'h3', date: '2025-11-20', title: 'Pastilles de fre davanteres', odometer_km: 21450, workshop: 'Rodi Balaguer' },
     ],
     session: null,
     sample: true,
@@ -73,8 +73,8 @@ export const MOCK_VEHICLES: VehicleRecord[] = [
   {
     vehicle: { plate: '6494 MGP', make: 'Toyota', model: 'Corolla Touring Sports', year: null, odometer_km: null },
     history: [
-      { id: 'h4', date: '2026-06-10', title: 'Revisión 60.000 km', odometer_km: 60210, workshop: 'Rodi Lleida' },
-      { id: 'h5', date: '2025-12-03', title: 'Neumáticos de invierno', odometer_km: 51800, workshop: 'Rodi Lleida' },
+      { id: 'h4', date: '2026-06-10', title: 'Revisió dels 60.000 km', odometer_km: 60210, workshop: 'Rodi Lleida' },
+      { id: 'h5', date: '2025-12-03', title: 'Pneumàtics d’hivern', odometer_km: 51800, workshop: 'Rodi Lleida' },
     ],
     session: null,
     sample: true,
@@ -98,7 +98,7 @@ export const MOCK_VEHICLES: VehicleRecord[] = [
           u: 0.05,
           v: 0.47,
           tipo: 'abolladura',
-          descripcion: 'Abolladura',
+          descripcion: 'Abonyegament',
           severidad: 'alta',
           confianza: 0.56,
           estado: 'pendiente_verificar',
@@ -116,7 +116,7 @@ export const MOCK_VEHICLES: VehicleRecord[] = [
           u: 0.05,
           v: 0.75,
           tipo: 'rayada',
-          descripcion: 'Rayada',
+          descripcion: 'Ratllada',
           severidad: 'media',
           confianza: 0.37,
           estado: 'pendiente_verificar',
@@ -135,9 +135,9 @@ export const MOCK_VEHICLES: VehicleRecord[] = [
   {
     vehicle: { plate: '7395 KZD', make: 'SEAT', model: 'León 1.5 TSI', year: 2021, odometer_km: 71230 },
     history: [
-      { id: 'h6', date: '2026-10-21', title: 'Cambio de batería', odometer_km: 70900, workshop: 'Rodi Mollerussa' },
-      { id: 'h7', date: '2026-03-15', title: 'Neumáticos traseros', odometer_km: 63300, workshop: 'Rodi Lleida' },
-      { id: 'h8', date: '2025-09-08', title: 'Revisión de frenos', odometer_km: 55120, workshop: 'Rodi Lleida' },
+      { id: 'h6', date: '2026-10-21', title: 'Canvi de bateria', odometer_km: 70900, workshop: 'Rodi Mollerussa' },
+      { id: 'h7', date: '2026-03-15', title: 'Pneumàtics posteriors', odometer_km: 63300, workshop: 'Rodi Lleida' },
+      { id: 'h8', date: '2025-09-08', title: 'Revisió dels frens', odometer_km: 55120, workshop: 'Rodi Lleida' },
     ],
     session: null,
     sample: true,

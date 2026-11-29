@@ -66,7 +66,7 @@ export default function VehicleDetail() {
           if (quiet || !alive.current) return;
           setLoad({
             state: 'error',
-            message: e instanceof Error ? e.message : 'No se ha podido cargar el vehículo.',
+            message: e instanceof Error ? e.message : 'No s’ha pogut carregar el vehicle.',
             notFound: e instanceof ClientApiError && e.status === 404,
           });
         });
@@ -86,32 +86,32 @@ export default function VehicleDetail() {
   }, [waiting, refresh]);
 
   const onVideo = async (file: File, mode: 'record_360' | 'upload_file') => {
-    if (!file.type.startsWith('video/')) return setVideo({ phase: 'error', message: 'El archivo tiene que ser un vídeo (MP4, MOV o WebM).' });
-    if (file.size > MAX_VIDEO_BYTES) return setVideo({ phase: 'error', message: 'El vídeo pesa más de 250 MB. Grábalo más corto, unos 60 segundos bastan.' });
+    if (!file.type.startsWith('video/')) return setVideo({ phase: 'error', message: 'El fitxer ha de ser un vídeo (MP4, MOV o WebM).' });
+    if (file.size > MAX_VIDEO_BYTES) return setVideo({ phase: 'error', message: 'El vídeo pesa més de 250 MB. Grava’n un de més curt. Amb uns 60 segons n’hi ha prou.' });
     try {
       setVideo({ phase: 'uploading', progress: 0 });
       const headers = await getAuthHeaders();
       await uploadVideo360(headers, id, file, mode, (r) => alive.current && setVideo({ phase: 'uploading', progress: r }));
       if (!alive.current) return;
-      setVideo({ phase: 'done', message: 'Vídeo recibido. La IA de Rodi lo analizará y verás aquí los daños.' });
+      setVideo({ phase: 'done', message: 'Vídeo rebut. Quan la IA de Rodi l’analitzi, hi veuràs els danys.' });
       await refresh(true);
     } catch (e) {
-      if (alive.current) setVideo({ phase: 'error', message: e instanceof Error ? e.message : 'No se ha podido subir el vídeo.' });
+      if (alive.current) setVideo({ phase: 'error', message: e instanceof Error ? e.message : 'No s’ha pogut pujar el vídeo.' });
     }
   };
 
   const onPhoto = async (file: File, mode: 'camera_capture' | 'upload_file') => {
-    if (!file.type.startsWith('image/')) return setPhoto({ phase: 'error', message: 'El archivo tiene que ser una foto (JPG, PNG o WebP).' });
-    if (file.size > MAX_PHOTO_BYTES) return setPhoto({ phase: 'error', message: 'La foto pesa más de 25 MB.' });
+    if (!file.type.startsWith('image/')) return setPhoto({ phase: 'error', message: 'El fitxer ha de ser una foto (JPG, PNG o WebP).' });
+    if (file.size > MAX_PHOTO_BYTES) return setPhoto({ phase: 'error', message: 'La foto pesa més de 25 MB.' });
     try {
       setPhoto({ phase: 'uploading', progress: 0 });
       const headers = await getAuthHeaders();
       await uploadTirePhoto(headers, id, position, kind, file, mode, (r) => alive.current && setPhoto({ phase: 'uploading', progress: r }));
       if (!alive.current) return;
-      setPhoto({ phase: 'done', message: 'Foto guardada.' });
+      setPhoto({ phase: 'done', message: 'Foto desada.' });
       await refresh(true);
     } catch (e) {
-      if (alive.current) setPhoto({ phase: 'error', message: e instanceof Error ? e.message : 'No se ha podido enviar la foto.' });
+      if (alive.current) setPhoto({ phase: 'error', message: e instanceof Error ? e.message : 'No s’ha pogut enviar la foto.' });
     }
   };
 
@@ -134,7 +134,7 @@ export default function VehicleDetail() {
         <div className="vehicle-bar" data-enter="bar">
           <div className="vehicle-id cl-vehicle-id">
             <Link to="/" className="cl-back">
-              <ArrowLeft aria-hidden /> Mis vehículos
+              <ArrowLeft aria-hidden /> Els meus vehicles
             </Link>
             {v ? (
               <div className="cl-title-row">
@@ -144,7 +144,7 @@ export default function VehicleDetail() {
                     {v.make} {v.model}
                   </h1>
                   <p className="vehicle-sub">
-                    {[v.year, VEHICLE_TYPES.find((t) => t.value === v.vehicle_type)?.label ?? v.vehicle_type, v.odometer_km != null ? formatKm(v.odometer_km) : 'km sin registrar']
+                    {[v.year, VEHICLE_TYPES.find((t) => t.value === v.vehicle_type)?.label ?? v.vehicle_type, v.odometer_km != null ? formatKm(v.odometer_km) : 'km sense registrar']
                       .filter(Boolean)
                       .join(' · ')}
                     {v.vin && <span className="tag-sample num">VIN {v.vin}</span>}
@@ -152,13 +152,13 @@ export default function VehicleDetail() {
                 </div>
               </div>
             ) : (
-              <h1>{load.state === 'error' ? 'Vehículo' : 'Cargando…'}</h1>
+              <h1>{load.state === 'error' ? 'Vehicle' : 'S’està carregant…'}</h1>
             )}
           </div>
         </div>
         {justCreated && v && (
           <p className="cl-flash" role="status">
-            Vehículo registrado. Empieza por el vídeo 360°: una vuelta alrededor del coche.
+            Vehicle registrat. Comença pel vídeo 360° fent una volta al voltant del cotxe.
           </p>
         )}
       </ClientHeader>
@@ -178,16 +178,16 @@ export default function VehicleDetail() {
       {load.state === 'error' && (
         <main className="cl-page">
           <div className="cl-state" role="alert">
-            <h2>{load.notFound ? 'No encontramos este vehículo' : 'No se ha podido cargar el vehículo'}</h2>
+            <h2>{load.notFound ? 'No hem trobat aquest vehicle' : 'No s’ha pogut carregar el vehicle'}</h2>
             <p>{load.message}</p>
             <div className="cl-actions">
               {!load.notFound && (
                 <Button variant="secondary" icon={<RotateCcw />} onClick={() => void refresh()}>
-                  Reintentar
+                  Torna-ho a provar
                 </Button>
               )}
               <Link to="/" className="btn btn-primary">
-                Volver a mis vehículos
+                Torna als meus vehicles
               </Link>
             </div>
           </div>
@@ -219,10 +219,10 @@ export default function VehicleDetail() {
               footer={
                 <>
                   <span className="vf-stat">
-                    <strong className="num">{danos.length}</strong> daños 360°
+                    <strong className="num">{danos.length}</strong> danys 360°
                   </span>
                   <span className="vf-stat">
-                    <strong className="num">{photographed}/4</strong> ruedas con foto
+                    <strong className="num">{photographed}/4</strong> rodes amb foto
                   </span>
                   <span className="vf-stat">
                     <strong className="num">{data.videos.length}</strong> {data.videos.length === 1 ? 'vídeo' : 'vídeos'}

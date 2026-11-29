@@ -2,9 +2,9 @@ import type { Intervention } from '@/data/types';
 import { formatDate, formatKm } from '@/lib/format';
 
 export function HistoryStrip({ items }: { items: Intervention[] }) {
-  if (items.length === 0) return <p className="empty-line">Sin revisiones anteriores.</p>;
+  if (items.length === 0) return <p className="empty-line">Cap revisió anterior.</p>;
   return (
-    <ol className="history" aria-label="Revisiones anteriores">
+    <ol className="history" aria-label="Revisions anteriors">
       {items.map((h) => (
         <li key={h.id} className="history-card">
           <span className="history-date num">{formatDate(h.date)}</span>
