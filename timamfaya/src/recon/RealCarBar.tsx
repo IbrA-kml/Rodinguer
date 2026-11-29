@@ -54,7 +54,7 @@ export function RealCarBar({ mode, onMode, overlay, onOverlay, status, state, li
       ? `Netejant la reconstrucció…${state.cleanPct ? ` ${state.cleanPct} %` : ''}`
       : (combined && state.clean === 'ready' && state.splat === 'loading') || (mode === 'real' && state.splat === 'loading')
         ? 'Carregant la reconstrucció…'
-        : mode !== 'real' && state.bake === 'loading'
+        : (mode === 'model' || (combined && overlay > 0)) && state.bake === 'loading'
           ? `Pintant el model amb el teu vídeo…${state.bakePct ? ` ${state.bakePct} %` : ''}`
           : null;
   const q = status.quality;
