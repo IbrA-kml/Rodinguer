@@ -747,3 +747,20 @@
 .cl-thumb-del:focus-visible { outline: none; box-shadow: var(--focus); }
 .cl-thumb-del:disabled { opacity: 0.6; cursor: progress; }
 .cl-thumb-del svg { width: 16px; height: 16px; }
+
+.cl-thumb-confirm {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: inherit;
+  background: rgba(17, 18, 20, 0.85);
+  color: #fff;
+  font-weight: 700;
+  font-size: var(--fs-sm);
+}
+.cl-thumb-confirm .btn { width: 100%; }
+.cl-del-yes { background: var(--danger); color: #fff; border-color: var(--danger); }

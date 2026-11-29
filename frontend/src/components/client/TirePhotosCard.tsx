@@ -43,9 +43,11 @@ export function TirePhotosCard({
 }) {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  /** Foto con la confirmación abierta (sin window.confirm: hay navegadores que lo bloquean). */
+  const [asking, setAsking] = useState<string | null>(null);
   const remove = async (ph: TirePhoto) => {
     if (!onDelete) return;
-    if (!window.confirm(`¿Borrar esta foto (${PHOTO_KIND_LABEL[ph.photo_kind].toLowerCase()}, ${PHOTO_POSITION_LABEL[ph.tire_position].toLowerCase()})? No se puede deshacer.`)) return;
+    setAsking(null);
     setDeleting(ph.photo_id);
     setDeleteError(null);
     try {
@@ -148,17 +150,28 @@ export function TirePhotosCard({
                   <img src={apiUrl(ph.imageUrl)} alt="" loading="lazy" />
                   <span className="cl-thumb-tag">{PHOTO_KIND_LABEL[ph.photo_kind]}</span>
                 </a>
-                {onDelete && (
-                  <button
-                    type="button"
-                    className="cl-thumb-del"
-                    aria-label={`Borrar foto: ${PHOTO_KIND_LABEL[ph.photo_kind]}, ${PHOTO_POSITION_LABEL[ph.tire_position]}`}
-                    onClick={() => remove(ph)}
-                    disabled={deleting !== null}
-                  >
-                    {deleting === ph.photo_id ? <Loader2 className="spin" aria-hidden /> : <Trash2 aria-hidden />}
-                  </button>
-                )}
+                {onDelete &&
+                  (asking === ph.photo_id ? (
+                    <div className="cl-thumb-confirm" role="group" aria-label="Confirmar borrado">
+                      <span>¿Borrar?</span>
+                      <button type="button" className="btn btn-sm cl-del-yes" onClick={() => remove(ph)}>
+                        Sí, borrar
+                      </button>
+                      <button type="button" className="btn btn-sm btn-secondary" onClick={() => setAsking(null)}>
+                        No
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="cl-thumb-del"
+                      aria-label={`Borrar foto: ${PHOTO_KIND_LABEL[ph.photo_kind]}, ${PHOTO_POSITION_LABEL[ph.tire_position]}`}
+                      onClick={() => setAsking(ph.photo_id)}
+                      disabled={deleting !== null}
+                    >
+                      {deleting === ph.photo_id ? <Loader2 className="spin" aria-hidden /> : <Trash2 aria-hidden />}
+                    </button>
+                  ))}
               </li>
             ))}
           </ul>

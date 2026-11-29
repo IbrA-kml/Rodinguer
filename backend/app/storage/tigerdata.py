@@ -74,6 +74,8 @@ def classify(path: Path, captures: Path) -> tuple[str, str | None, str] | None:
         return session, tire, "grooves"
     if name == "tread_interval.json" and tire:
         return session, tire, "tread_interval"
+    if name == "tread_changed.json" and tire:
+        return session, tire, "tread_changed"
     if name == "truth.json" and tire:
         return session, tire, "truth"
     if name == "ficha.json" and len(parts) >= 3 and parts[1].startswith("video360_"):

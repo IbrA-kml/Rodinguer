@@ -928,6 +928,7 @@ async def grooves(session: str = Form(...), tire: str = Form(...), tire_id: str 
             "experimental_mm": est, "outer_mm": est.get("left"), "center_mm": est.get("middle"),
             "inner_mm": est.get("right"), "method": "groove_reference", "capture": name,
             "requires_review": True, "saved": datetime.now().isoformat()})
+        return {**res, "capture": name}
     return res
 
 
@@ -951,10 +952,45 @@ async def tread_interval(session: str = Form(...), tire: str = Form(...), image:
     out = {**r, "capture": name, "method": "interval_classifier", "requires_review": True,
            "saved": datetime.now().isoformat()}
     if r["interval"]:
-        _write_json(d / "tread_interval.json", out)
+        with _burst_lock:
+            cur = _read_json(d / "tread_interval.json") or {}
+            by = cur.get("by_capture") or {}
+            by[name] = out
+            _write_json(d / "tread_interval.json", _tread_interval_state(by))
     else:
         (d / name).unlink(missing_ok=True)
     return out
+
+
+def _tread_interval_state(by: dict) -> dict:
+    """One estimate per tread photo; the tire shows the most confident one."""
+    best = max(by.values(), key=lambda x: x["interval"]["confidence"]) if by else None
+    return {**(best or {"interval": None}), "by_capture": by}
+
+
+@router.delete("/tread-photo/{session}/{tire}/{name}")
+def tread_photo_delete(session: str, tire: str, name: str) -> dict:
+    """A tread photo was deleted: drop its interval estimate (or its groove estimate)."""
+    if not re.fullmatch(r"(tread|grooves)_[0-9]+\.jpg", name):
+        raise HTTPException(404, "not found")
+    d = _tire_dir(session, tire)
+    with _burst_lock:
+        cur = _read_json(d / "tread_interval.json") or {}
+        by = cur.get("by_capture") or {}
+        found = by.pop(name, None) is not None
+        if found:
+            if by:
+                _write_json(d / "tread_interval.json", _tread_interval_state(by))
+            else:
+                (d / "tread_interval.json").unlink(missing_ok=True)
+        g = _read_json(d / "grooves.json")
+        if g and g.get("capture") == name:
+            (d / "grooves.json").unlink(missing_ok=True)
+            found = True
+        (d / name).unlink(missing_ok=True)
+    if found:  # the tread changed: rewrite the report (Tiger Data) from what is left
+        _write_json(d / "tread_changed.json", {"at": datetime.now().isoformat(), "removed": name})
+    return {"deleted": found, "tread": _tread_for(d).model_dump()}
 
 
 @router.post("/truth")

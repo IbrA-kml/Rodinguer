@@ -387,7 +387,10 @@ def test_demo_grooves_requires_diverse_examples_and_excludes_query_tire(client, 
     assert request(photo=other_photo).json()["experimental_mm"] == {"left": 2.0, "middle": 4.0, "right": None}
     assert request("two").json()["experimental_mm"] == dict.fromkeys(groove_examples.GROOVES)
     assert request("three", [1, 5, 3]).status_code == 200
-    assert request("unknown").json() == {
+    body = request("unknown").json()
+    # when there is an estimate it is kept on the tire: the response names that photo
+    assert body.pop("capture").startswith("grooves_")
+    assert body == {
         "experimental_mm": {"left": 2.0, "middle": 4.0, "right": None},
         "requires_review": True,
     }
@@ -466,3 +469,23 @@ def test_tread_interval_is_kept_as_interval_never_mm(client, monkeypatch):
     tread = demo._tread_for(root / sid / "rear_left")
     assert tread.method == "interval_classifier" and tread.interval_estimate.label == "3-4 mm"
     assert tread.inner_mm is None and tread.center_mm is None and tread.outer_mm is None
+
+
+def test_tread_photo_delete_keeps_the_other_estimates(client, monkeypatch):
+    import numpy as np
+    import ai.tires.tread_depth.photo_interval as pi
+    import app.api.demo as demo
+    c, root = client
+    out = iter([{"label": "6-7 mm", "low_mm": 6.0, "high_mm": 7.0, "confidence": 0.9},
+                {"label": "3-4 mm", "low_mm": 3.0, "high_mm": 4.0, "confidence": 0.6}])
+    monkeypatch.setattr(pi, "estimate_interval", lambda img: {"interval": next(out), "box": None, "grooves": 2, "reason": None})
+    sid = c.post("/demo/session").json()["session"]
+    enc = cv2.imencode(".jpg", np.full((80, 60, 3), 90, np.uint8))[1].tobytes()
+    caps = [c.post("/demo/tread-interval", data={"session": sid, "tire": "rear_left"},
+                   files={"image": ("t.jpg", enc, "image/jpeg")}).json()["capture"] for _ in range(2)]
+    d = root / sid / "rear_left"
+    assert demo._tread_for(d).interval_estimate.label == "6-7 mm"  # the most confident
+    r = c.delete(f"/demo/tread-photo/{sid}/rear_left/{caps[0]}").json()
+    assert r["deleted"] and r["tread"]["interval_estimate"]["label"] == "3-4 mm"
+    r = c.delete(f"/demo/tread-photo/{sid}/rear_left/{caps[1]}").json()
+    assert r["tread"]["method"] == "not_measured"

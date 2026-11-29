@@ -144,25 +144,30 @@ export async function analyzeTirePhoto(job: PhotoJob, serverRoot: string): Promi
       const size = jpegSize(bytes);
       const guided = size != null && Math.abs(size.w / size.h - 0.75) <= 0.015;
       let grooves: Record<string, number | null> | null = null;
+      let grooveCapture: string | null = null;
       if (guided) {
         const g = new FormData();
         g.append('session', session);
         g.append('tire', job.tire_position);
         g.append('image', new Blob([new Uint8Array(bytes)], { type }), 'banda.jpg');
-        grooves = ((await ai('/demo/grooves', g)) as { experimental_mm?: Record<string, number | null> }).experimental_mm ?? null;
+        const gr = (await ai('/demo/grooves', g)) as { experimental_mm?: Record<string, number | null>; capture?: string };
+        grooves = gr.experimental_mm ?? null;
+        grooveCapture = gr.capture ?? null;
       }
       if (grooves && Object.values(grooves).some((v) => v != null)) {
-        result = { session, kind: 'tread_general', method: 'groove_reference', experimental_mm: grooves, requires_review: true };
+        result = { session, kind: 'tread_general', method: 'groove_reference', ai_photo: grooveCapture, experimental_mm: grooves, requires_review: true };
       } else {
         fd.append('image', new Blob([new Uint8Array(bytes)], { type }), 'banda.jpg');
         const r = (await ai('/demo/tread-interval', fd)) as {
           interval?: { label: string; low_mm: number; high_mm: number; confidence: number } | null;
           reason?: string | null;
+          capture?: string;
         };
         result = {
           session,
           kind: 'tread_general',
           method: 'interval_classifier',
+          ai_photo: r.interval ? r.capture ?? null : null,
           interval: r.interval ?? null,
           note: r.interval ? 'Estimación experimental por intervalo: revisar con profundímetro.' : r.reason ?? 'Sin estimación.',
           requires_review: true,
@@ -187,11 +192,13 @@ export async function drainQueuedPhotos(serverRoot: string): Promise<number> {
   return rows.length;
 }
 
-/** Saca de la IA lo que aportó una foto que se borra (hoy: su lectura en la ráfaga del flanco). */
+/** Saca de la IA lo que aportó una foto que se borra: su lectura del flanco o su estimación de la banda. */
 export async function forgetTirePhoto(job: { tire_position: string; ai_result: Record<string, unknown> | null }): Promise<void> {
   const r = job.ai_result;
-  if (!r || r.kind !== 'sidewall' || typeof r.session !== 'string' || typeof r.ai_photo !== 'string') return;
-  const url = `${AI_URL}/demo/burst/photo/${encodeURIComponent(r.session)}/${encodeURIComponent(job.tire_position)}/${encodeURIComponent(r.ai_photo)}`;
+  if (!r || typeof r.session !== 'string' || typeof r.ai_photo !== 'string') return;
+  const route = r.kind === 'sidewall' ? 'burst/photo' : r.kind === 'tread_general' ? 'tread-photo' : null;
+  if (!route) return;
+  const url = `${AI_URL}/demo/${route}/${encodeURIComponent(r.session)}/${encodeURIComponent(job.tire_position)}/${encodeURIComponent(r.ai_photo)}`;
   const res = await fetch(url, { method: 'DELETE' });
   if (!res.ok && res.status !== 404) throw new Error(`La IA ha respondido ${res.status}`);
 }
