@@ -37,6 +37,9 @@ export interface InspectionRow {
   approved_by_name?: string | null;
 }
 
+/** Matrícula española actual (1234-BCD) o antigua (B-1234-XY), con o sin espacios/guiones. */
+const PLATE_RE = /^(\d{4}[\s-]?[B-DF-HJ-NP-TV-Z]{3}|[A-Z]{1,2}[\s-]?\d{4}[\s-]?[A-Z]{1,2})$/i;
+
 const EMPTY_TREAD: TreadDepthResult = { inner_mm: null, center_mm: null, outer_mm: null, method: 'not_measured' };
 
 export function toVehicleRecord(row: InspectionRow): VehicleRecord {
@@ -44,7 +47,9 @@ export function toVehicleRecord(row: InspectionRow): VehicleRecord {
   const label = row.vehicle_label || rep.vehicle?.label || 'Vehículo sin nombre';
   // la matrícula es la clave del panel: sin matrícula leída, la sesión hace de identificador
   // (el código de 6 caracteres que la demo del móvil enseña arriba a la derecha)
-  const plate = row.license_plate || rep.vehicle?.plate || row.session_id.slice(-6).toUpperCase();
+  // el panel crea la sesión de la IA con la matrícula como nombre del vehículo
+  const labelPlate = PLATE_RE.test(label.trim()) ? label.trim().toUpperCase() : null;
+  const plate = row.license_plate || rep.vehicle?.plate || labelPlate || row.session_id.slice(-6).toUpperCase();
   const tires = Object.fromEntries(
     POSITIONS.map((p) => {
       const t = rep.tires?.[p];
@@ -93,6 +98,68 @@ export async function fetchInspections(apiFetch: (path: string, init?: RequestIn
     if (seen.has(r.vehicle.plate)) continue; // la más reciente de cada coche
     seen.add(r.vehicle.plate);
     out.push(r);
+  }
+  return out;
+}
+
+/* ---------- Vehículos registrados por los clientes (portal) ---------- */
+
+interface ClientVehicleRow {
+  id: string;
+  license_plate: string;
+  make: string;
+  model: string;
+  year: number | null;
+  odometer_km: number | null;
+}
+
+/** Ficha vacía de un vehículo que el cliente ha dado de alta y aún no se ha inspeccionado. */
+function vehicleOnlyRecord(v: ClientVehicleRow): VehicleRecord {
+  const empty = (p: TirePosition): TireAnalysis => ({
+    tire_id: p,
+    sidewall: null,
+    tread_depth: { ...EMPTY_TREAD },
+    requires_review: true,
+    review_reasons: [],
+  });
+  const tires: Record<TirePosition, TireAnalysis> = {
+    front_left: empty('front_left'),
+    front_right: empty('front_right'),
+    rear_left: empty('rear_left'),
+    rear_right: empty('rear_right'),
+  };
+  return {
+    vehicle: { plate: v.license_plate, make: v.make, model: v.model, year: v.year, odometer_km: v.odometer_km },
+    history: [],
+    session: null,
+    tires,
+    ficha: null,
+    evidenceBase: null,
+    job: null,
+    sample: false,
+  };
+}
+
+/**
+ * Lo que el mecánico ve en el panel: las inspecciones de Tiger Data y los vehículos que los
+ * clientes han registrado en su portal (aunque aún no tengan inspección). Una inspección con
+ * la matrícula de un vehículo registrado se queda con su marca, modelo, año y km.
+ */
+export async function fetchWorkshopRecords(apiFetch: (path: string, init?: RequestInit) => Promise<Response>): Promise<VehicleRecord[]> {
+  const [insp, veh] = await Promise.allSettled([
+    fetchInspections(apiFetch),
+    apiFetch('/api/client/vehicles').then((r) => (r.ok ? (r.json() as Promise<{ vehicles: ClientVehicleRow[] }>) : Promise.reject(new Error(`HTTP ${r.status}`)))),
+  ]);
+  if (insp.status === 'rejected' && veh.status === 'rejected') throw insp.reason;
+  const records = insp.status === 'fulfilled' ? insp.value : [];
+  const vehicles = veh.status === 'fulfilled' ? veh.value.vehicles : [];
+  const key = (p: string) => p.toUpperCase().replace(/[\s-]/g, '');
+  const byPlate = new Map(records.map((r) => [key(r.vehicle.plate), r]));
+  const out = [...records];
+  for (const v of vehicles) {
+    const r = byPlate.get(key(v.license_plate));
+    if (r) r.vehicle = { ...r.vehicle, plate: v.license_plate, make: v.make, model: v.model, year: v.year, odometer_km: v.odometer_km };
+    else out.push(vehicleOnlyRecord(v));
   }
   return out;
 }

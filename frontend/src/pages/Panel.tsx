@@ -19,7 +19,7 @@ import { formatKm } from '@/lib/format';
 import { playLoginEntrance, playVehicleSwitch } from '@/lib/motion';
 import { POSITIONS, isUneven, minDepth, tireHealth, LEGAL_MIN_MM } from '@/lib/tires';
 import * as api from '@/services/rodiApi';
-import { fetchInspections } from '@/services/inspections';
+import { fetchWorkshopRecords } from '@/services/inspections';
 import { SolanaSeal } from '@/components/panel/SolanaSeal';
 import { useAuth } from '@/auth/AuthContext';
 
@@ -90,7 +90,7 @@ export default function Panel() {
   const [dbState, setDbState] = useState<'loading' | 'ok' | 'error'>('loading');
   useEffect(() => {
     let cancelled = false;
-    fetchInspections(apiFetch)
+    fetchWorkshopRecords(apiFetch)
       .then((records) => {
         if (cancelled) return;
         for (const r of records) store.set(r.vehicle.plate, r);

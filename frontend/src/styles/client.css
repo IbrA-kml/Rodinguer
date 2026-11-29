@@ -66,7 +66,8 @@
 /* ---------- Tarjetas ---------- */
 .cl-card {
   border-radius: var(--radius);
-  background: var(--white);
+  background: var(--surface);
+  color: var(--ink);
   box-shadow: var(--shadow);
 }
 .cl-grid {
@@ -217,7 +218,8 @@
   max-width: 560px;
   padding: 32px;
   border-radius: var(--radius);
-  background: var(--white);
+  background: var(--surface);
+  color: var(--ink);
   box-shadow: var(--shadow);
 }
 .cl-state h2,
@@ -475,7 +477,8 @@
   padding: 8px 12px;
   border: 1.5px solid var(--line-strong);
   border-radius: var(--radius-sm);
-  background: var(--white);
+  background: var(--surface);
+  color: var(--ink);
   font-size: var(--fs-sm);
   font-weight: 650;
   text-align: left;
@@ -575,16 +578,18 @@
   padding: 0 14px;
   border: 1.5px solid var(--line-strong);
   border-radius: var(--radius-sm);
-  background: var(--white);
+  /* tokens del tema: en oscuro el texto es claro, el fondo no puede ser blanco */
+  background: var(--surface);
+  color: var(--ink);
   font-size: var(--fs-md);
   transition: border-color 0.15s var(--ease);
 }
 .cl-input:hover {
-  border-color: var(--graphite);
+  border-color: var(--muted);
 }
 .cl-input:focus {
   outline: none;
-  border-color: var(--carbon);
+  border-color: var(--ink);
   box-shadow: var(--focus);
 }
 .cl-field.has-error .cl-input {
@@ -598,7 +603,8 @@
   text-transform: uppercase;
 }
 .cl-input-plate::placeholder {
-  color: var(--line-strong);
+  color: var(--subtle);
+  opacity: 0.6;
 }
 .cl-input::placeholder {
   color: var(--subtle);
