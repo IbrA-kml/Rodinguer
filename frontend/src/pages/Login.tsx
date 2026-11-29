@@ -2,6 +2,7 @@ import { Car, FlaskConical, LogIn } from 'lucide-react';
 import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { demoAllowed, isSecureOrigin, useAuth } from '@/auth/AuthContext';
+import { DEMO_PEOPLE } from '@/auth/roles';
 import { SessionLoading } from '@/auth/SessionLoading';
 import { Button } from '@/components/Button';
 
@@ -86,11 +87,20 @@ export default function Login() {
             <div className="login-demo">
               <span className="login-divider">O</span>
               <div className="login-demo-row">
-                <Button variant="secondary" size="lg" block icon={<FlaskConical />} onClick={() => loginDemo('mecanico')}>
+                <Button className="login-demo-wide" variant="secondary" size="lg" block icon={<FlaskConical />} onClick={() => loginDemo('mecanico')}>
                   Demostració del taller
                 </Button>
-                <Button variant="secondary" size="lg" block icon={<Car />} onClick={() => loginDemo('cliente')}>
-                  Demostració del client
+                <Button variant="secondary" size="lg" block icon={<Car />} onClick={() => loginDemo('cliente', 'jordi')}>
+                  <span className="login-demo-client">
+                    <strong>{DEMO_PEOPLE.jordi.name}</strong>
+                    <small>{DEMO_PEOPLE.jordi.car}</small>
+                  </span>
+                </Button>
+                <Button variant="secondary" size="lg" block icon={<Car />} onClick={() => loginDemo('cliente', 'angel')}>
+                  <span className="login-demo-client">
+                    <strong>{DEMO_PEOPLE.angel.name}</strong>
+                    <small>{DEMO_PEOPLE.angel.car}</small>
+                  </span>
                 </Button>
               </div>
             </div>

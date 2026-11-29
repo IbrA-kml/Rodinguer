@@ -13,6 +13,7 @@ import { ViewerFrame } from '@/components/panel/ViewerFrame';
 import type { TireAnalysis, TirePosition } from '@/data/types';
 import { formatKm } from '@/lib/format';
 import { POSITIONS } from '@/lib/tires';
+import { isReference, viewerId } from '@/lib/damageSources';
 import {
   ClientApiError,
   VEHICLE_TYPES,
@@ -123,6 +124,11 @@ export default function VehicleDetail() {
 
   const data = load.state === 'ok' ? load.data : null;
   const danos = useMemo(() => {
+    // la sesión de la IA del coche manda (informe Rodi + IA en modo referencia); si no, el último vídeo
+    if (data?.ai?.ficha) {
+      const extra = isReference(data.ai.ficha) ? (data.ai.ficha_ia?.danos ?? []).map((d) => ({ ...d, id: viewerId('ia', d.id) })) : [];
+      return [...data.ai.ficha.danos, ...extra];
+    }
     const v = data?.videos[0];
     return v?.status === 'completed' ? (v.ai_ficha?.danos ?? []) : [];
   }, [data]);
@@ -218,6 +224,9 @@ export default function VehicleDetail() {
           <div className="col-right" data-enter="viewer">
             <ViewerFrame
               plate={data.vehicle.license_plate}
+              session={data.ai?.session ?? null}
+              videoId={data.ai?.videoId ?? null}
+              fullHref={`/model-3d?v=${encodeURIComponent(data.vehicle.id)}`}
               footer={
                 <>
                   <span className="vf-stat">

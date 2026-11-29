@@ -212,7 +212,13 @@ clientRouter.post('/vehicles', requireAuth, async (req, res) => {
   }
 });
 
-/** GET /api/client/vehicles/:id — ficha con ruedas, vídeos 360° y fotos de ruedas. */
+interface AiVideo {
+  id: string;
+  ficha: unknown | null;
+  ficha_ia?: unknown | null;
+}
+
+/** GET /api/client/vehicles/:id — ficha con ruedas, vídeos 360°, fotos de ruedas y la sesión de la IA (3D). */
 clientRouter.get('/vehicles/:id', requireAuth, async (req, res) => {
   const user = req.authUser!;
   try {
@@ -221,7 +227,7 @@ clientRouter.get('/vehicles/:id', requireAuth, async (req, res) => {
       res.status(404).json({ error: 'vehicle_not_found' });
       return;
     }
-    const [vehicle, tires, videos, photos] = await Promise.all([
+    const [vehicle, tires, videos, photos, aiReport] = await Promise.all([
       pool.query(`SELECT ${VEHICLE_COLUMNS} FROM vehicles v WHERE v.id = $1`, [access.id]),
       pool.query(
         `SELECT position, brand, model, size_text, dot_week, dot_year
@@ -240,8 +246,27 @@ clientRouter.get('/vehicles/:id', requireAuth, async (req, res) => {
            FROM tire_photo_jobs WHERE vehicle_id = $1 ORDER BY created_at DESC LIMIT 60`,
         [access.id]
       ),
+      // Sesión de la IA del vehículo (vehicle_ai_sessions) y su informe: vídeo 360°, danys i model 3D
+      pool.query(
+        `SELECT s.session_id, r.report->'damage_360' AS damage_360
+           FROM vehicle_ai_sessions s
+           LEFT JOIN ai_inspection_reports r ON r.session_id = s.session_id
+          WHERE s.vehicle_id = $1`,
+        [access.id]
+      ),
     ]);
+    const aiRow = aiReport.rows[0] as { session_id: string; damage_360: AiVideo[] | null } | undefined;
+    // el vídeo más reciente con resultado (los ids video360_<epoch> ordenan por fecha)
+    const aiVideo = [...(aiRow?.damage_360 ?? [])].reverse().find((v) => v.ficha) ?? null;
     res.json({
+      ai: aiRow
+        ? {
+            session: aiRow.session_id,
+            videoId: aiVideo?.id ?? null,
+            ficha: aiVideo?.ficha ?? null,
+            ficha_ia: aiVideo?.ficha_ia ?? null,
+          }
+        : null,
       vehicle: vehicle.rows[0],
       tires: tires.rows,
       videos: videos.rows.map((v) => ({ ...v, streamUrl: `/api/videos-360/${v.job_id}/stream` })),

@@ -9,6 +9,18 @@ export type UserRole = 'cliente' | 'mecanico' | 'admin';
 
 export const ROLES: UserRole[] = ['mecanico', 'cliente', 'admin'];
 
+/** Clientes de demostración con nombre propio (coinciden con DEMO_CLIENTS del servidor). */
+export type DemoPerson = 'jordi' | 'angel';
+
+export const DEMO_PEOPLE: Record<DemoPerson, { name: string; email: string; car: string }> = {
+  jordi: { name: 'Jordi Portabella', email: 'jordi.portabella@rodiview.dev', car: 'Cupra León' },
+  angel: { name: 'Àngel Martí', email: 'angel.marti@rodiview.dev', car: 'Renault Clio' },
+};
+
+export function isDemoPerson(value: unknown): value is DemoPerson {
+  return value === 'jordi' || value === 'angel';
+}
+
 export interface RodiUser {
   sub: string;
   name: string;
@@ -19,6 +31,7 @@ export interface RodiUser {
   permissions: string[];
   workshopId: string | null;
   isDemo: boolean;
+  demoPerson?: DemoPerson;
 }
 
 export const ROLE_META: Record<
@@ -58,16 +71,18 @@ export function primaryRole(roles: UserRole[]): UserRole {
   return 'cliente';
 }
 
-export function makeDemoUser(role: UserRole): RodiUser {
+export function makeDemoUser(role: UserRole, person?: DemoPerson): RodiUser {
   const meta = ROLE_META[role];
+  const who = role === 'cliente' && person ? DEMO_PEOPLE[person] : null;
   return {
-    sub: `demo|rodi-${role}`,
-    name: meta.demoName,
-    email: meta.demoEmail,
+    sub: who ? `demo|rodi-cliente-${person}` : `demo|rodi-${role}`,
+    name: who ? who.name : meta.demoName,
+    email: who ? who.email : meta.demoEmail,
     role,
     roles: [role],
     permissions: meta.permissions,
     workshopId: role === 'cliente' ? null : '11111111-1111-1111-1111-111111111101',
     isDemo: true,
+    ...(who ? { demoPerson: person } : {}),
   };
 }

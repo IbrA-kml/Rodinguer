@@ -113,6 +113,25 @@ const DEMO_USERS: Record<UserRole, AuthUserContext> = {
 };
 
 /**
+ * Clientes demo con nombre propio (cabecera `x-demo-user` junto a `x-demo-role: cliente`):
+ * cada uno es dueño de su coche en Tiger Data (Àngel: Renault Clio, Jordi: Cupra León).
+ */
+const DEMO_CLIENTS: Record<string, AuthUserContext> = {
+  jordi: {
+    ...DEMO_USERS.cliente,
+    sub: 'demo|rodi-cliente-jordi',
+    email: 'jordi.portabella@rodiview.dev',
+    name: 'Jordi Portabella',
+  },
+  angel: {
+    ...DEMO_USERS.cliente,
+    sub: 'demo|rodi-cliente-angel',
+    email: 'angel.marti@rodiview.dev',
+    name: 'Àngel Martí',
+  },
+};
+
+/**
  * Verifies Auth0 JWT and attaches normalized RBAC context (`req.authUser`).
  * Falls back to demo header ONLY when Auth0 is unconfigured and ALLOW_DEMO_AUTH=true.
  */
@@ -120,7 +139,8 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
   const hasAuthHeader = Boolean(req.header('authorization'));
   const demoRoleHeader = String(req.header('x-demo-role') || '').toLowerCase() as UserRole;
   if (!hasAuthHeader && config.allowDemoAuth && VALID_ROLES.includes(demoRoleHeader)) {
-    req.authUser = DEMO_USERS[demoRoleHeader];
+    const person = String(req.header('x-demo-user') || '').toLowerCase();
+    req.authUser = demoRoleHeader === 'cliente' && DEMO_CLIENTS[person] ? DEMO_CLIENTS[person] : DEMO_USERS[demoRoleHeader];
     next();
     return;
   }

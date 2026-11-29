@@ -1,0 +1,206 @@
+/* ---------- Secció «Model 3D» (pages/Model3D.tsx) ---------- */
+.m3d {
+  --m3d-rodi: var(--yellow);
+  --m3d-ia: #5ec8ff;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 20px var(--page-pad) 24px;
+  background: var(--page);
+  color: var(--ink);
+}
+.m3d-center {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--muted);
+}
+.m3d-center svg { width: 28px; height: 28px; }
+.m3d-center-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+.m3d-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px 20px;
+}
+.m3d-title { display: flex; align-items: center; gap: 14px; min-width: 0; flex-wrap: wrap; }
+.m3d-title h1 {
+  margin: 0;
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 30px;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+.m3d-car { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.m3d-car-name { color: var(--muted); font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.m3d-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 16px;
+  min-height: 0;
+}
+
+/* Escenari: el visor sencer de render-WOW */
+.m3d-stage {
+  position: relative;
+  min-height: 520px;
+  height: calc(100dvh - 120px);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--carbon);
+  box-shadow: var(--shadow-lg);
+}
+.m3d-iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+.m3d-stage.is-fs { border-radius: 0; height: 100%; }
+.m3d-fs-exit {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 3;
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18); border-radius: var(--radius-full);
+  background: rgba(17, 18, 20, 0.78); color: #fff; font: inherit; font-weight: 600; font-size: var(--fs-sm);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  cursor: pointer;
+}
+.m3d-fs-exit svg { width: 16px; height: 16px; }
+.m3d-empty {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: 24px; text-align: center; color: #c9cbcf;
+  background-image: radial-gradient(circle, #24262a 1px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+.m3d-empty svg { width: 34px; height: 34px; color: var(--yellow); margin-bottom: 6px; }
+.m3d-empty p { margin: 0; font-weight: 600; }
+.m3d-empty .m3d-empty-sub { font-weight: 400; color: #9a9da2; font-size: var(--fs-sm); max-width: 36ch; }
+
+/* Pantalla completa sense Fullscreen API (iPhone) i per a tots dos visors */
+.is-pseudo-fs {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 1000;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-height: none !important;
+  border-radius: 0 !important;
+}
+html.fs-lock, html.fs-lock body { overflow: hidden; }
+
+/* Llista de danys: dos orígens, separats però junts */
+.m3d-side {
+  display: flex; flex-direction: column; gap: 12px;
+  min-height: 0;
+  max-height: calc(100dvh - 120px);
+  overflow: auto;
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.m3d-side-head { display: flex; align-items: baseline; justify-content: space-between; }
+.m3d-side-head h2 { margin: 0; font-family: var(--font-cond); font-size: 22px; font-weight: 700; }
+.m3d-total { font-family: var(--font-cond); font-size: 22px; font-weight: 700; color: var(--muted); }
+.m3d-filter {
+  display: flex; gap: 2px; padding: 3px;
+  border-radius: var(--radius-full); background: var(--bg);
+}
+.m3d-filter button {
+  flex: 1; min-height: 34px; padding: 0 8px;
+  border: 0; border-radius: var(--radius-full); background: transparent;
+  font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--muted);
+  cursor: pointer; white-space: nowrap;
+}
+.m3d-filter button .num { opacity: 0.7; margin-left: 2px; }
+.m3d-filter button.is-on { background: var(--carbon); color: #fff; }
+.m3d-filter button:focus-visible, .m3d-row:focus-visible { outline: none; box-shadow: var(--focus); }
+
+.m3d-group { display: grid; gap: 6px; }
+.m3d-group-head {
+  display: flex; align-items: center; gap: 8px; margin: 4px 0 0;
+  font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+}
+.m3d-group-head .num { margin-left: auto; color: var(--muted); }
+.m3d-src-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--m3d-rodi); box-shadow: 0 0 0 2px var(--carbon); }
+.m3d-group-head.is-ia .m3d-src-dot { background: var(--m3d-ia); }
+.m3d-group-hint { margin: 0; color: var(--muted); font-size: var(--fs-xs); }
+.m3d-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.m3d-row {
+  width: 100%;
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  padding: 6px 10px 6px 6px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+  transition: border-color 0.15s var(--ease), background 0.15s var(--ease);
+}
+.m3d-row:hover { border-color: var(--line-strong); }
+.m3d-row.is-active { border-color: var(--carbon); background: var(--yellow-soft); }
+.m3d-row img, .m3d-noimg { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: var(--carbon-3); }
+.m3d-row-text { display: grid; min-width: 0; line-height: 1.25; }
+.m3d-row-text strong { font-size: var(--fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m3d-row-text span { font-size: var(--fs-sm); color: var(--muted); }
+.m3d-none, .m3d-tip { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+.m3d-tip { margin-top: auto; padding-top: 6px; border-top: 1px dashed var(--line); }
+
+[data-theme='dark'] .m3d-row.is-active { background: #2a2610; border-color: var(--yellow); }
+[data-theme='dark'] .m3d-filter button.is-on { background: var(--yellow); color: var(--carbon); }
+
+@media (max-width: 1080px) {
+  .m3d-body { grid-template-columns: 1fr; }
+  .m3d-stage { height: 64dvh; min-height: 420px; }
+  .m3d-side { max-height: none; }
+}
+@media (max-width: 640px) {
+  .m3d { padding: 12px 16px 20px; gap: 12px; }
+  .m3d-head { grid-template-columns: 1fr; }
+  .m3d-title h1 { font-size: 26px; }
+  .m3d-fs-btn { width: 100%; justify-content: center; }
+  /* el visor de render-WOW posa a sota el seu full de danys: cal gairebé tota l'alçada */
+  .m3d-stage { height: calc(100dvh - 120px); min-height: 560px; border-radius: var(--radius); }
+  .m3d-side { padding: 14px; border-radius: var(--radius); }
+}
+
+/* ---------- Eines del visor dins el panell (ViewerFrame) ---------- */
+.viewer-tools {
+  position: absolute; top: 10px; right: 10px; z-index: 3;
+  display: flex; gap: 6px;
+}
+.viewer-tool {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 34px; padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16); border-radius: var(--radius-full);
+  background: rgba(17, 18, 20, 0.72); color: #fff;
+  font: inherit; font-size: var(--fs-sm); font-weight: 600; text-decoration: none;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  cursor: pointer;
+}
+.viewer-tool:hover { background: rgba(17, 18, 20, 0.9); border-color: var(--yellow); }
+.viewer-tool:focus-visible { outline: none; box-shadow: var(--focus); }
+.viewer-tool svg { width: 15px; height: 15px; }
+.viewer-stage.is-fs { padding: 0; }
+@media (max-width: 640px) { .viewer-tool span { display: none; } .viewer-tool { padding: 0 10px; } }
+
+/* Marcadors de la IA quan hi ha també l'informe de Rodi: anell discontinu blau */
+.diagram .marker.is-ia .marker-dot { fill: var(--m3d-ia, #5ec8ff); stroke-dasharray: 3 2; }
+.diagram .marker.is-ia .marker-pulse { stroke: #5ec8ff; }
+
+/* Llista del panell: blocs per origen */
+.dmg-group + .dmg-group { margin-top: 14px; }
+.dmg-group-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 0 0 6px; padding: 0 4px;
+  font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+}
+.src-tag {
+  margin-left: 4px; padding: 1px 6px; border-radius: var(--radius-full);
+  font-size: 11px; font-weight: 700; background: var(--yellow-soft); color: var(--ink);
+}
+.src-tag.is-ia { background: #dff3ff; color: #0b4a6b; }

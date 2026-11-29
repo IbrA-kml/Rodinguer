@@ -1,7 +1,9 @@
-import { Box } from 'lucide-react';
+import { Box, Expand, Maximize2, Minimize2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChalkTitle } from '@/components/chalk/Chalk';
 import { cx } from '@/lib/format';
+import { useFullscreen } from '@/lib/useFullscreen';
 
 /**
  * Visor 3D de Timamfaya (rama render-wow): la API de IA lo sirve en /demo/3d/. Se abre con el
@@ -25,6 +27,7 @@ export function ViewerFrame({
   onDano,
   focusDano = null,
   footer,
+  fullHref = null,
   children,
 }: {
   plate: string;
@@ -36,6 +39,8 @@ export function ViewerFrame({
   /** Daño elegido en la lista del panel: el 3D lo enfoca. */
   focusDano?: number | null;
   footer: ReactNode;
+  /** Secció «Model 3D» de la web (visor sencer, amb pantalla completa). */
+  fullHref?: string | null;
   children: ReactNode;
 }) {
   const [mode, setMode] = useState<Mode>('2d');
@@ -45,6 +50,8 @@ export function ViewerFrame({
       ? `${MARC_3D_URL}${sep}s=${encodeURIComponent(session)}&v=${encodeURIComponent(videoId)}&mode=recon&embed=1`
       : null;
   const frame = useRef<HTMLIFrameElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const fs = useFullscreen(stage);
   const viewerOrigin = new URL(MARC_3D_URL, window.location.href).origin;
 
   useEffect(() => {
@@ -89,7 +96,21 @@ export function ViewerFrame({
         </div>
       </div>
 
-      <div className="viewer-stage" data-viewer-slot="marc-3d">
+      <div ref={stage} className={cx('viewer-stage', fs.pseudo && 'is-pseudo-fs', fs.active && 'is-fs')} data-viewer-slot="marc-3d">
+        {mode === '3d' && src && (
+          <div className="viewer-tools">
+            {fullHref && !fs.active && (
+              <Link className="viewer-tool" to={fullHref} title="Obre la secció Model 3D">
+                <Expand aria-hidden />
+                <span>Vista completa</span>
+              </Link>
+            )}
+            <button type="button" className="viewer-tool" onClick={fs.toggle} aria-pressed={fs.active}>
+              {fs.active ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+              <span>{fs.active ? 'Surt' : 'Pantalla completa'}</span>
+            </button>
+          </div>
+        )}
         {mode === '2d' ? (
           <>
             {children}

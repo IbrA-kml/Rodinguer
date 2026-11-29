@@ -332,3 +332,19 @@
     transform: none;
   }
 }
+
+/* Demo: taller a ancho completo, dos clients amb nom i cotxe */
+.login .login-demo-row .login-demo-wide { grid-column: 1 / -1; }
+.login-demo-client {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  text-align: left;
+}
+.login-demo-client small {
+  font-size: 12px;
+  font-weight: 500;
+  color: #727579;
+}

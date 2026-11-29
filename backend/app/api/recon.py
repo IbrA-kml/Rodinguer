@@ -15,6 +15,7 @@ RECON_ITERS (default 4000; 240 frames, global SfM, 1/3-res training ≈ 3 min on
 from __future__ import annotations
 
 import json
+import logging
 import re
 import os
 import queue
@@ -32,6 +33,7 @@ from fastapi.responses import FileResponse
 from app.api.demo import _FILE_RE, _ia360_dir, _read_json, _session_dir, _write_json
 
 router = APIRouter(prefix="/demo/recon", tags=["demo"])
+log = logging.getLogger(__name__)
 
 _HOME = Path.home()
 RECON_PYTHON = Path(os.environ.get("RECON_PYTHON", _HOME / "rodi/splat-spike/.venv/bin/python"))
@@ -85,6 +87,10 @@ def enqueue(video: Path, meta_path: Path, out: Path, use_cache: bool = True) -> 
     if reason:
         st = {"status": "unavailable", "error": reason}
         _write_json(out / "status.json", st)
+        if use_cache:
+            # No local reconstruction worker (no pycolmap/OpenSplat here), but a precomputed model
+            # (repo backend/recon/models or the Mac cache) still works: look it up in the background.
+            threading.Thread(target=_cache_only, args=(video, out), name="recon-cache", daemon=True).start()
         return st
     with _lock:
         if str(out) in _pending:
@@ -236,6 +242,15 @@ def _orient(out: Path, st: dict) -> dict:
             "splat_transform": raw["transform_pos" if sign > 0 else "transform_neg"],
             "car_splat": raw.get("car_splat"), "yaw_deg": raw.get("yaw_deg"),
             **({"orient_error": raw["orient_error"]} if "orient_error" in raw else {})}
+
+
+def _cache_only(video: Path, out: Path) -> None:
+    """Precomputed reconstruction for a machine without the reconstruction worker."""
+    try:
+        name = _reference_name(video)
+        any(_use_cache(c, out, name) for c in _cache_candidates(video, name))
+    except Exception as e:  # noqa: BLE001 - optional: the status stays "unavailable"
+        log.warning("recon cache lookup failed for %s: %s", video.name, e)
 
 
 def _work() -> None:

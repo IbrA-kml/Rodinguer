@@ -2,6 +2,7 @@ import { chalkLoop } from '@/components/chalk/Chalk';
 import type { KeyboardEvent } from 'react';
 import type { Dano, TireAnalysis, TirePosition } from '@/data/types';
 import { cx } from '@/lib/format';
+import { IA_ID_OFFSET } from '@/lib/damageSources';
 import { POSITION_LABEL, POSITIONS, lifeRatio, tireHealth } from '@/lib/tires';
 
 /**
@@ -306,10 +307,11 @@ export function VehicleDiagram({
               d.estado === 'pendiente_verificar' && 'is-pending',
               selectedDano === d.id && 'is-selected',
               hot === `d-${d.id}` && 'is-hot',
+              d.id >= IA_ID_OFFSET && 'is-ia',
             )}
             role="button"
             tabIndex={0}
-            aria-label={`Dany ${d.id}: ${d.descripcion} a ${zoneName(d.zona)}`}
+            aria-label={`${d.id >= IA_ID_OFFSET ? `IA ${d.id - IA_ID_OFFSET}` : `Dany ${d.id}`}: ${d.descripcion} a ${zoneName(d.zona)}`}
             onClick={() => onSelectDano(d.id)}
             onKeyDown={onActivate(() => onSelectDano(d.id))}
             {...hover(`d-${d.id}`)}

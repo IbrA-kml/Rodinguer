@@ -1,4 +1,4 @@
-import { CircleCheck, CircleDot, FileDown, Loader2, Send, Video } from 'lucide-react';
+import { Box, CircleCheck, CircleDot, FileDown, Loader2, Send, Video } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/Button';
@@ -15,6 +15,7 @@ import { ApproveSheet } from '@/components/panel/ApproveSheet';
 import { ServiceSticker } from '@/components/panel/ServiceSticker';
 import type { TireAnalysis, TirePosition, VehicleRecord } from '@/data/types';
 import { formatKm } from '@/lib/format';
+import { SOURCE_META, isReference, mainSource, viewerId } from '@/lib/damageSources';
 import { POSITIONS, isUneven, minDepth, tireHealth, LEGAL_MIN_MM } from '@/lib/tires';
 import * as api from '@/services/rodiApi';
 import { fetchWorkshopRecords } from '@/services/inspections';
@@ -51,14 +52,26 @@ type VideoJob =
   | { phase: 'done'; count: number }
   | { phase: 'error'; message: string };
 
+/** Daños de la IA sobre el vídeo de ejemplo (modo referencia), con su id del visor 3D (+1000). */
+function iaExtra(r: VehicleRecord) {
+  return isReference(r.ficha) ? (r.fichaIa?.danos ?? []).map((d) => ({ ...d, id: viewerId('ia', d.id) })) : [];
+}
+
 function buildItems(r: VehicleRecord): ListItem[] {
   const items: ListItem[] = [];
-  for (const d of r.ficha?.danos ?? []) {
+  const main = mainSource(r.ficha);
+  const extra = iaExtra(r);
+  // dos orígens (informe Rodi + IA): la llista va per blocs; si no, cada dany porta la seva etiqueta
+  const grouped = extra.length > 0;
+  const danoItem = (d: (typeof extra)[number], source: 'rodi' | 'ia', reviewable: boolean): ListItem => {
     const img = d.frame ?? d.recorte;
-    items.push({
+    return {
       key: `d-${d.id}`,
       kind: 'dano',
       danoId: d.id,
+      source,
+      reviewable,
+      group: grouped ? SOURCE_META[source].label : undefined,
       zona: d.zona,
       title: d.descripcion,
       severidad: d.severidad,
@@ -67,14 +80,16 @@ function buildItems(r: VehicleRecord): ListItem[] {
       image: img && r.evidenceBase ? r.evidenceBase + img : null,
       t_video: d.t_video,
       note: d.grupo ? `Mateix sinistre: ${d.grupo.replace('_', ' ')}` : undefined,
-    });
-  }
+    };
+  };
+  for (const d of r.ficha?.danos ?? []) items.push(danoItem(d, main, true));
+  for (const d of extra) items.push(danoItem(d, 'ia', false));
   const anyMeasured = POSITIONS.some((p) => minDepth(r.tires[p].tread_depth) != null);
   for (const p of POSITIONS) {
     const t = r.tires[p].tread_depth;
     const min = minDepth(t);
     const zones = `Interior ${f(t.inner_mm)} · centre ${f(t.center_mm)} · exterior ${f(t.outer_mm)}`;
-    const base = { kind: 'neumatico' as const, zona: p, estado: 'confirmado' as const, confianza: null, image: null, note: zones };
+    const base = { kind: 'neumatico' as const, zona: p, estado: 'confirmado' as const, confianza: null, image: null, note: zones, group: grouped ? 'Pneumàtics' : undefined };
     if (min == null) {
       if (anyMeasured) items.push({ ...base, key: `t-${p}-none`, title: 'Dibuix sense mesurar', severidad: 'baja', estado: 'pendiente_verificar' });
     } else if (min < LEGAL_MIN_MM) {
@@ -87,7 +102,8 @@ function buildItems(r: VehicleRecord): ListItem[] {
     if (min != null && isUneven(t)) items.push({ ...base, key: `t-${p}-uneven`, title: 'Desgast irregular', severidad: 'media' });
   }
   const order = { alta: 0, media: 1, baja: 2 };
-  return items.sort((a, b) => order[a.severidad] - order[b.severidad]);
+  const groupOrder = (i: ListItem) => (!grouped ? 0 : i.kind === 'neumatico' ? 2 : i.source === 'ia' ? 1 : 0);
+  return items.sort((a, b) => groupOrder(a) - groupOrder(b) || order[a.severidad] - order[b.severidad]);
 
   function f(v: number | null) {
     return v == null ? 'sense mesurar' : `${v.toFixed(1).replace('.', ',')} mm`;
@@ -277,6 +293,8 @@ export default function Panel() {
   const closeApproval = useCallback(() => setApproveSheet(false), []);
   const items = useMemo(() => buildItems(record), [record]);
   const danos = record.ficha?.danos ?? [];
+  // al esquema 2D: los del informe/IA principal y, en modo referencia, también los de la IA
+  const diagramDanos = useMemo(() => [...(record.ficha?.danos ?? []), ...iaExtra(record)], [record]);
   const pending = danos.filter((d) => d.estado === 'pendiente_verificar').length;
   const tiresToCheck = POSITIONS.filter((p) => ['warn', 'critical'].includes(tireHealth(record.tires[p].tread_depth))).length;
   const selectedDano = openKey?.startsWith('d-') ? Number(openKey.slice(2)) : null;
@@ -408,6 +426,9 @@ export default function Panel() {
           <div className="vehicle-actions">
             <span className="only-desktop">{videoBtn()}</span>
             <span className="only-desktop">{tireBtn()}</span>
+            <Link className="btn btn-light" to={`/model-3d?m=${encodeURIComponent(plate)}`}>
+              <Box aria-hidden /> Model 3D
+            </Link>
             {pdfBtn}
           </div>
         </div>}
@@ -484,6 +505,7 @@ export default function Panel() {
             videoId={record.videoId ?? null}
             onDano={openDano}
             focusDano={selectedDano}
+            fullHref={isChoosing ? null : `/model-3d?m=${encodeURIComponent(plate)}`}
             footer={
               <>
                 <span className="vf-stat">
@@ -504,7 +526,7 @@ export default function Panel() {
           >
             <VehicleDiagram
               tires={record.tires}
-              danos={danos}
+              danos={diagramDanos}
               selectedTire={selectedTire}
               selectedDano={selectedDano}
               zoneFilter={zoneFilter}
