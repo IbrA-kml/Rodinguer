@@ -183,6 +183,12 @@ def _write_json(path: Path, obj) -> None:
     tmp = path.with_name(f".{path.name}.{threading.get_ident()}.tmp")
     tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False, default=str))
     os.replace(tmp, path)
+    # AI results also go to Tiger Data (background, only if TIGERDATA_DATABASE_URL is set)
+    try:
+        from app.storage import tigerdata
+        tigerdata.on_write(path, obj, CAPTURES)
+    except Exception:  # noqa: BLE001 - never break a save
+        pass
 
 
 def _read_json(path: Path):
