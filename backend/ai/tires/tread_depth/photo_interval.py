@@ -52,10 +52,10 @@ def estimate_interval(img: np.ndarray) -> dict:
     crop = tread_crop(img, grooves)
     if crop is None:
         return {"interval": None, "box": None, "grooves": len(grooves),
-                "reason": "no se ve la banda de rodadura en la foto"}
+                "reason": "no es veu la banda de rodolament a la foto"}
     pred = cls.predict(crop[0])
     if pred is None:
         return {"interval": None, "box": crop[1], "grooves": len(grooves),
-                "reason": "el modelo no está seguro (confianza < 0,5)"}
+                "reason": "el model no n’està segur (confiança < 0,5)"}
     return {"interval": {k: (round(v, 3) if isinstance(v, float) else v) for k, v in pred.items()},
             "box": crop[1], "grooves": len(grooves), "reason": None}

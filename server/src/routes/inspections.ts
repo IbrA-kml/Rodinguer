@@ -165,7 +165,7 @@ inspectionsRouter.post('/:session/approve', requireAuth, requireRole('mecanico',
   const { report, licensePlate, clientEmail } = parsed.data;
   const pending = (report.ficha?.danos ?? []).filter((d) => d.estado === 'pendiente_verificar').length;
   if (pending) {
-    res.status(409).json({ error: 'pending_review', message: `Quedan ${pending} daños por verificar.` });
+    res.status(409).json({ error: 'pending_review', message: `Queden ${pending} danys per verificar.` });
     return;
   }
   const user = req.authUser!;

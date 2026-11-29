@@ -88,7 +88,7 @@ export async function authorizeAiAgentTool(params: {
     } else {
       allowed = false;
       cibaStatus = 'pending';
-      reason = 'Se requiere aprobación Human-in-the-Loop (Auth0 CIBA) del usuario antes de ejecutar esta acción.';
+      reason = 'Cal l’aprovació de l’usuari (Auth0 CIBA, human-in-the-loop) abans d’executar aquesta acció.';
     }
   }
 

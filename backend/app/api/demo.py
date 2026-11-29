@@ -948,7 +948,7 @@ async def tread_interval(session: str = Form(...), tire: str = Form(...), image:
     try:
         r = await run_in_threadpool(run)
     except FileNotFoundError as exc:  # model weights missing on this server
-        raise HTTPException(503, f"Modelos de banda no disponibles: {exc}") from exc
+        raise HTTPException(503, f"Models de la banda no disponibles: {exc}") from exc
     out = {**r, "capture": name, "method": "interval_classifier", "requires_review": True,
            "saved": datetime.now().isoformat()}
     if r["interval"]:

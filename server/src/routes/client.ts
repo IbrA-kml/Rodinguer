@@ -29,25 +29,25 @@ const vehicleSchema = z.object({
   licensePlate: z
     .string()
     .trim()
-    .min(1, 'Escribe la matrícula')
+    .min(1, 'Escriu la matrícula')
     .transform(normalizePlate)
-    .refine((p) => plateRe.test(p), 'Matrícula no válida. Ejemplo: 1234-BCD'),
-  make: z.string().trim().min(1, 'Escribe la marca').max(40),
-  model: z.string().trim().min(1, 'Escribe el modelo').max(60),
+    .refine((p) => plateRe.test(p), 'Matrícula no vàlida. Exemple: 1234-BCD'),
+  make: z.string().trim().min(1, 'Escriu la marca').max(40),
+  model: z.string().trim().min(1, 'Escriu el model').max(60),
   year: z
     .number()
     .int()
-    .min(1950, 'Año no válido')
-    .max(currentYear + 1, 'Año no válido')
+    .min(1950, 'Any no vàlid')
+    .max(currentYear + 1, 'Any no vàlid')
     .nullable()
     .optional(),
-  odometerKm: z.number().int().min(0, 'Los km no pueden ser negativos').max(2_000_000).nullable().optional(),
+  odometerKm: z.number().int().min(0, 'Els km no poden ser negatius').max(2_000_000).nullable().optional(),
   vehicleType: z.enum(['turismo', 'SUV', 'furgoneta', 'moto', 'otro']).default('turismo'),
   vin: z
     .string()
     .trim()
     .toUpperCase()
-    .regex(/^[A-HJ-NPR-Z0-9]{17}$/, 'El VIN tiene 17 caracteres (sin I, O ni Q)')
+    .regex(/^[A-HJ-NPR-Z0-9]{17}$/, 'El VIN té 17 caràcters (sense I, O ni Q)')
     .optional()
     .or(z.literal('').transform(() => undefined)),
 });
@@ -119,7 +119,7 @@ clientRouter.post('/vehicles/:id/review', requireAuth, async (req, res) => {
   try {
     const vehicle = await findAccessibleVehicle(user, String(req.params.id));
     if (!vehicle) {
-      res.status(404).json({ error: 'vehicle_not_found', message: 'Ese vehículo no existe o no es tuyo.' });
+      res.status(404).json({ error: 'vehicle_not_found', message: 'Aquest vehicle no existeix o no és teu.' });
       return;
     }
     const open = await pool.query(
@@ -203,7 +203,7 @@ clientRouter.post('/vehicles', requireAuth, async (req, res) => {
       res.status(409).json({
         error: 'duplicate_vehicle',
         fields: {
-          [field]: [field === 'vin' ? 'Ese VIN ya está registrado.' : 'Esa matrícula ya está registrada.'],
+          [field]: [field === 'vin' ? 'Aquest VIN ja està registrat.' : 'Aquesta matrícula ja està registrada.'],
         },
       });
       return;

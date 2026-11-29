@@ -50,7 +50,7 @@ async function readableImage(file: string, mime: string): Promise<{ bytes: Buffe
   try {
     await promisify(execFile)('sips', ['-s', 'format', 'jpeg', file, '--out', out], { timeout: 30_000 });
   } catch {
-    throw new Error('La foto está en HEIC (iPhone) y este servidor no puede convertirla. Súbela en JPG.');
+    throw new Error('La foto és en HEIC (iPhone) i aquest servidor no la pot convertir. Puja-la en JPG.');
   }
   try {
     return { bytes: await fs.readFile(out), type: 'image/jpeg' };
@@ -105,8 +105,8 @@ async function setStatus(photoId: string, status: 'processing' | 'completed' | '
 export async function analyzeTirePhoto(job: PhotoJob, serverRoot: string): Promise<void> {
   const t0 = Date.now();
   try {
-    if (!job.vehicle_id || !job.license_plate) throw new Error('La foto no está asociada a ningún vehículo.');
-    if (!AI_TIRES.has(job.tire_position)) throw new Error('La IA solo analiza las cuatro ruedas montadas (no la de repuesto).');
+    if (!job.vehicle_id || !job.license_plate) throw new Error('La foto no està associada a cap vehicle.');
+    if (!AI_TIRES.has(job.tire_position)) throw new Error('La IA només analitza les quatre rodes muntades (no la de recanvi).');
     await setStatus(job.photo_id, 'processing', null, null, null);
     const session = await sessionForVehicle(job.vehicle_id, job.license_plate);
     const { bytes, type } = await readableImage(path.resolve(serverRoot, job.storage_path), job.mime_type);
@@ -169,7 +169,7 @@ export async function analyzeTirePhoto(job: PhotoJob, serverRoot: string): Promi
           method: 'interval_classifier',
           ai_photo: r.interval ? r.capture ?? null : null,
           interval: r.interval ?? null,
-          note: r.interval ? 'Estimación experimental por intervalo: revisar con profundímetro.' : r.reason ?? 'Sin estimación.',
+          note: r.interval ? 'Estimació experimental per interval: cal revisar-la amb el profundímetre.' : r.reason ?? 'Sense estimació.',
           requires_review: true,
         };
       }

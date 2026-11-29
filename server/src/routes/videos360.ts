@@ -81,7 +81,7 @@ const upload = multer({
       cb(null, true);
       return;
     }
-    cb(new Error(`Formato no soportado (${file.mimetype}). Sube un vídeo MP4, MOV o WebM.`));
+    cb(new Error(`Format no admès (${file.mimetype}). Puja un vídeo MP4, MOV o WebM.`));
   },
 });
 
@@ -109,7 +109,7 @@ videos360Router.post(
       if (err) {
         res.status(400).json({
           error: 'video_upload_error',
-          message: err instanceof Error ? err.message : 'Error subiendo vídeo 360°',
+          message: err instanceof Error ? err.message : 'Error en pujar el vídeo 360°',
         });
         return;
       }
@@ -122,7 +122,7 @@ videos360Router.post(
     if (!file) {
       res.status(400).json({
         error: 'missing_video',
-        message: 'Debes adjuntar un archivo de vídeo en el campo multipart "video".',
+        message: 'Has d’adjuntar un fitxer de vídeo al camp multipart "video".',
       });
       return;
     }
@@ -146,7 +146,7 @@ videos360Router.post(
       const vehicle = await findAccessibleVehicle(user, vehicleId).catch(() => null);
       if (!vehicle) {
         fs.rm(file.path, { force: true }, () => {});
-        res.status(404).json({ error: 'vehicle_not_found', message: 'Ese vehículo no existe o no es tuyo.' });
+        res.status(404).json({ error: 'vehicle_not_found', message: 'Aquest vehicle no existeix o no és teu.' });
         return;
       }
       vehicleId = vehicle.id;
@@ -308,7 +308,7 @@ videos360Router.get(
          LIMIT 1`
       );
       if (!rows[0]) {
-        res.json({ job: null, message: 'No hay vídeos 360° pendientes en cola.' });
+        res.json({ job: null, message: 'No hi ha cap vídeo 360° pendent a la cua.' });
         return;
       }
       const job = rows[0];

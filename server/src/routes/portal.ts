@@ -281,6 +281,6 @@ portalRouter.post('/ai-agent/invoke', requireAuth, async (req, res) => {
     executed: true,
     actingRole: user.role,
     cibaStatus: decision.cibaStatus,
-    message: `Herramienta '${parsed.data.toolName}' autorizada vía Auth0 for AI Agents y registrada en TigerData.`,
+    message: `Eina '${parsed.data.toolName}' autoritzada amb Auth0 for AI Agents i registrada a TigerData.`,
   });
 });

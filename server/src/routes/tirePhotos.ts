@@ -76,7 +76,7 @@ const upload = multer({
       cb(null, true);
       return;
     }
-    cb(new Error(`Formato no soportado (${file.mimetype}). Sube una foto JPG, PNG o WebP.`));
+    cb(new Error(`Format no admès (${file.mimetype}). Puja una foto JPG, PNG o WebP.`));
   },
 });
 
@@ -102,7 +102,7 @@ tirePhotosRouter.post(
       if (err) {
         res.status(400).json({
           error: 'photo_upload_error',
-          message: err instanceof Error ? err.message : 'Error subiendo foto de rueda',
+          message: err instanceof Error ? err.message : 'Error en pujar la foto de la roda',
         });
         return;
       }
@@ -115,7 +115,7 @@ tirePhotosRouter.post(
     if (!file) {
       res.status(400).json({
         error: 'missing_photo',
-        message: 'Debes adjuntar una imagen en el campo multipart "photo".',
+        message: 'Has d’adjuntar una imatge al camp multipart "photo".',
       });
       return;
     }
@@ -132,7 +132,7 @@ tirePhotosRouter.post(
       const vehicle = await findAccessibleVehicle(user, vehicleIdRaw).catch(() => null);
       if (!vehicle) {
         fs.rm(file.path, { force: true }, () => {});
-        res.status(404).json({ error: 'vehicle_not_found', message: 'Ese vehículo no existe o no es tuyo.' });
+        res.status(404).json({ error: 'vehicle_not_found', message: 'Aquest vehicle no existeix o no és teu.' });
         return;
       }
       vehicleId = vehicle.id;
@@ -312,7 +312,7 @@ tirePhotosRouter.get(
          LIMIT 1`
       );
       if (!rows[0]) {
-        res.json({ photo: null, message: 'No hay fotos de rueda pendientes en cola.' });
+        res.json({ photo: null, message: 'No hi ha cap foto de roda pendent a la cua.' });
         return;
       }
       const p = rows[0];
@@ -369,7 +369,7 @@ tirePhotosRouter.patch(
     } catch (err) {
       res.status(503).json({
         error: 'update_failed',
-        message: err instanceof Error ? err.message : 'Error guardando resultado IA de rueda',
+        message: err instanceof Error ? err.message : 'Error en desar el resultat de la IA de la roda',
       });
     }
   }
@@ -401,7 +401,7 @@ tirePhotosRouter.delete('/:photoId', requireAuth, async (req, res) => {
     try {
       await forgetTirePhoto(photo);
     } catch (e) {
-      res.status(502).json({ error: 'ai_unavailable', message: `No se ha podido quitar la foto de la IA: ${(e as Error).message}` });
+      res.status(502).json({ error: 'ai_unavailable', message: `No s’ha pogut treure la foto de la IA: ${(e as Error).message}` });
       return;
     }
     await pool.query('DELETE FROM tire_photo_jobs WHERE photo_id = $1', [photo.photo_id]);

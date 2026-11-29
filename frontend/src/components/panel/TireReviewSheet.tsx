@@ -367,7 +367,7 @@ function BurstCamera({
           })}
         </div>
         <p className="camera-count num">
-          {finishing ? `Guardando… ${answered}/${sent}` : `${sent} fotos${pending ? ` · leyendo ${pending}` : ''}${failed ? ` · ${failed} amb error` : ''}`}
+          {finishing ? `S’està desant… ${answered}/${sent}` : `${sent} fotos${pending ? ` · llegint ${pending}` : ''}${failed ? ` · ${failed} amb error` : ''}`}
         </p>
         <div className="camera-row">
           <button type="button" className="btn btn-secondary" onClick={finish} disabled={finishing}>

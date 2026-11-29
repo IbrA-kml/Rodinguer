@@ -138,7 +138,7 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
     if (err) {
       res.status(401).json({
         error: 'invalid_token',
-        message: 'Token de Auth0 inválido o expirado.',
+        message: 'El token d’Auth0 no és vàlid o ha caducat.',
       });
       return;
     }

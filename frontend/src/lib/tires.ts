@@ -21,13 +21,13 @@ export const POSITION_LABEL: Record<TirePosition, string> = {
   rear_right: 'Posterior dret',
 };
 export const POSITION_SHORT: Record<TirePosition, string> = {
-  front_left: 'Del. izq.',
-  front_right: 'Del. der.',
-  rear_left: 'Tras. izq.',
-  rear_right: 'Tras. der.',
+  front_left: 'Dav. esq.',
+  front_right: 'Dav. dret',
+  rear_left: 'Post. esq.',
+  rear_right: 'Post. dret',
 };
 export const HEALTH_LABEL: Record<Health, string> = {
-  ok: 'Correcto',
+  ok: 'Correcte',
   plan: 'Planifica el canvi',
   warn: 'Canvia',
   critical: 'Il·legal',

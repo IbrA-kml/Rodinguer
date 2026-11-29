@@ -78,7 +78,7 @@ function loadOrCreateKeypair(): Keypair {
 
 export class NoFundsError extends Error {
   constructor(public address: string) {
-    super(`La wallet de ${CLUSTER} ${address} no tiene SOL de prueba. Pide SOL en https://faucet.solana.com (red ${CLUSTER}) para esa dirección.`);
+    super(`La wallet de ${CLUSTER} ${address} no té SOL de prova. Demana’n a https://faucet.solana.com (xarxa ${CLUSTER}) per a aquesta adreça.`);
   }
 }
 
