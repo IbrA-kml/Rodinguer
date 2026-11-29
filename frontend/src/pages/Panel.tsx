@@ -1,4 +1,4 @@
-import { CircleDot, FileDown, Loader2, Video } from 'lucide-react';
+import { CircleCheck, CircleDot, FileDown, Loader2, Send, Video } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/Button';
@@ -11,6 +11,7 @@ import { TireStatusCard } from '@/components/panel/TireStatusCard';
 import { TireReviewSheet, type TireReviewHandlers } from '@/components/panel/TireReviewSheet';
 import { VehicleDiagram } from '@/components/panel/VehicleDiagram';
 import { ViewerFrame } from '@/components/panel/ViewerFrame';
+import { ApproveSheet } from '@/components/panel/ApproveSheet';
 import { WorkshopCard } from '@/components/panel/WorkshopCard';
 import { MOCK_VEHICLES } from '@/data/mock';
 import type { JobStatus, TirePosition, VehicleRecord } from '@/data/types';
@@ -117,6 +118,7 @@ export default function Panel() {
   const videoJob = videoJobs[plate] ?? null;
   const setVideoJob = (p: string, j: VideoJob) => setVideoJobs((all) => ({ ...all, [p]: j }));
   const [tireSheet, setTireSheet] = useState(false);
+  const [approveSheet, setApproveSheet] = useState(false);
   const videoInput = useRef<HTMLInputElement>(null);
   const alive = useRef(true);
   /** Matrícula en pantalla, para que las respuestas tardías no pinten el coche equivocado. */
@@ -237,13 +239,13 @@ export default function Panel() {
             const sw = analysis.sidewall ? { ...analysis.sidewall, dot: null } : null;
             tires[t] = { ...r.tires[t], sidewall: sw };
           }
-          return { ...r, sample: false, tires };
+          return { ...r, sample: false, approval: null, tires };
         });
         if (alive.current && shownPlate.current === p) setSelectedTire(tire);
       },
       onTread: (tire, tread) => {
         const p = sheetPlate.current;
-        updateRef.current(p, (r) => ({ ...r, sample: false, tires: { ...r.tires, [tire]: { ...r.tires[tire], tread_depth: tread } } }));
+        updateRef.current(p, (r) => ({ ...r, sample: false, approval: null, tires: { ...r.tires, [tire]: { ...r.tires[tire], tread_depth: tread } } }));
         if (alive.current && shownPlate.current === p) setSelectedTire(tire);
       },
     }),
@@ -281,21 +283,45 @@ export default function Panel() {
       Revisar neumático
     </Button>
   );
-  const pdfBtn = record.session ? (
-    <a className="btn btn-outline btn-lg" href={api.reportUrl(record.session)} target="_blank" rel="noreferrer">
-      <FileDown aria-hidden /> Descargar informe PDF
-    </a>
+  /**
+   * El informe del cliente solo existe con el OK del mecánico: antes, «Dar el OK» (bloqueado
+   * mientras quede algún daño por verificar); después, el PDF y la marca de enviado.
+   */
+  const approveBlock = !record.session
+    ? 'Primero haz las fotos de las ruedas o el vídeo 360°.'
+    : record.sample
+      ? 'Los coches de demostración no se envían al cliente.'
+      : pending
+        ? `Revisa antes ${pending === 1 ? 'el daño pendiente' : `los ${pending} daños pendientes`} (Confirmar o Descartar).`
+        : null;
+  const pdfBtn = record.approval && record.session ? (
+    <span className="approve-done">
+      <a className="btn btn-outline btn-lg" href={api.reportUrl(record.session)} target="_blank" rel="noreferrer">
+        <FileDown aria-hidden /> Informe del cliente (PDF)
+      </a>
+      <span className="tag-sample approve-tag" title={`OK de ${record.approval.by ?? 'el mecánico'} · ${new Date(record.approval.at).toLocaleString('es-ES')}`}>
+        <CircleCheck aria-hidden /> Enviado al cliente
+      </span>
+    </span>
   ) : (
-    <Button
-      size="lg"
-      variant="outline"
-      icon={<FileDown />}
-      disabled
-      title="El informe se genera cuando el vehículo tiene una foto o un vídeo enviado a la API"
-    >
-      Descargar informe PDF
+    <Button size="lg" variant="outline" icon={<Send />} disabled={!!approveBlock} title={approveBlock ?? 'Revisado todo: genera el informe del cliente'} onClick={() => setApproveSheet(true)}>
+      Dar el OK al informe
     </Button>
   );
+
+  const reviewDano = (id: number, decision: 'confirmado' | 'descartado') =>
+    update(plate, (r) => {
+      if (!r.ficha) return r;
+      const d = r.ficha.danos.find((x) => x.id === id);
+      if (!d) return r;
+      const danos =
+        decision === 'confirmado'
+          ? r.ficha.danos.map((x) => (x.id === id ? { ...x, estado: 'confirmado' as const } : x))
+          : r.ficha.danos.filter((x) => x.id !== id);
+      const descartados = decision === 'descartado' ? [...(r.ficha.descartados ?? []), d] : r.ficha.descartados;
+      // cambiar la revisión después del OK obliga a darlo otra vez
+      return { ...r, approval: null, ficha: { ...r.ficha, danos, descartados } };
+    });
 
   return (
     <div className="app" ref={rootRef}>
@@ -392,6 +418,7 @@ export default function Panel() {
                 onClearZone={() => setZoneFilter(null)}
                 hot={hot}
                 onHot={setHot}
+                onReview={record.sample ? undefined : reviewDano}
               />
             )}
           </section>
@@ -402,6 +429,8 @@ export default function Panel() {
             plate={plate}
             session={record.session}
             videoId={record.videoId ?? null}
+            onDano={openDano}
+            focusDano={selectedDano}
             bay={record.job?.bay ?? null}
             footer={
               <>
@@ -450,6 +479,16 @@ export default function Panel() {
       <AssistantDock record={record} />
       <ChalkDefs />
 
+      {approveSheet && (
+        <ApproveSheet
+          record={record}
+          onClose={() => setApproveSheet(false)}
+          onApproved={(a) => {
+            update(plate, (r) => ({ ...r, approval: a }));
+            setApproveSheet(false);
+          }}
+        />
+      )}
       {tireSheet && <TireReviewSheet initialTire={selectedTire ?? 'front_left'} onClose={closeSheet} handlers={tireHandlers} />}
     </div>
   );

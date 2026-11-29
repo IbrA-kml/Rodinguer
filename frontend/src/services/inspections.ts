@@ -33,6 +33,8 @@ export interface InspectionRow {
   vehicle_label: string | null;
   updated_at: string;
   report: InspectionReport;
+  approved_at?: string | null;
+  approved_by_name?: string | null;
 }
 
 const EMPTY_TREAD: TreadDepthResult = { inner_mm: null, center_mm: null, outer_mm: null, method: 'not_measured' };
@@ -73,6 +75,7 @@ export function toVehicleRecord(row: InspectionRow): VehicleRecord {
     ficha: video?.ficha ?? null,
     evidenceBase: video ? evidenceBaseFor(row.session_id, video.id) : null,
     videoId: video?.id ?? rep.damage_360?.[0]?.id ?? null,
+    approval: row.approved_at ? { at: row.approved_at, by: row.approved_by_name ?? null } : null,
     job: null,
     sample: false,
   };

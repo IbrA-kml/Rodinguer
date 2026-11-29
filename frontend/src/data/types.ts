@@ -102,6 +102,8 @@ export interface Ficha {
   zonas_sin_ver: string[];
   meta?: { keyframes?: number; segundos?: number };
   danos: Dano[];
+  /** Daños que el mecánico ha descartado en la revisión (no salen en el informe del cliente). */
+  descartados?: Dano[];
 }
 
 /* ---------- Vehículo ---------- */
@@ -146,6 +148,8 @@ export interface VehicleRecord {
   evidenceBase: string | null;
   /** Vídeo 360° analizado (`video360_…`): el visor 3D lo reconstruye. */
   videoId?: string | null;
+  /** OK del mecánico: solo entonces existe el informe del cliente. */
+  approval?: { at: string; by: string | null } | null;
   /** Asignación en el taller; null = el vehículo no está en la bolsa de trabajo. */
   job: WorkshopJob | null;
   /** true si los datos no vienen del backend (demo). */

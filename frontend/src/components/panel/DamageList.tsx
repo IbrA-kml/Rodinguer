@@ -1,4 +1,4 @@
-import { ChevronDown, CircleDot, Video, X } from 'lucide-react';
+import { Check, ChevronDown, CircleDot, Trash2, Video, X } from 'lucide-react';
 import type { Severidad } from '@/data/types';
 import { cx } from '@/lib/format';
 import { ChalkDoodle } from '@/components/chalk/Chalk';
@@ -32,6 +32,7 @@ export function DamageList({
   onClearZone,
   hot,
   onHot,
+  onReview,
 }: {
   items: ListItem[];
   openKey: string | null;
@@ -40,6 +41,8 @@ export function DamageList({
   onClearZone: () => void;
   hot: string | null;
   onHot: (key: string | null) => void;
+  /** Revisión del mecánico de un daño de la IA: confirmarlo o descartarlo. */
+  onReview?: (danoId: number, decision: 'confirmado' | 'descartado') => void;
 }) {
   const shown = zoneFilter ? items.filter((i) => i.zona === zoneFilter) : items;
   return (
@@ -120,6 +123,18 @@ export function DamageList({
                       )}
                     </dl>
                     {i.note && <p className="dmg-note">{i.note}</p>}
+                    {onReview && i.kind === 'dano' && i.danoId != null && (
+                      <div className="dmg-review" role="group" aria-label="Revisión del mecánico">
+                        {i.estado === 'pendiente_verificar' && (
+                          <button type="button" className="btn btn-dark btn-sm" onClick={() => onReview(i.danoId!, 'confirmado')}>
+                            <Check aria-hidden /> Confirmar
+                          </button>
+                        )}
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => onReview(i.danoId!, 'descartado')}>
+                          <Trash2 aria-hidden /> Descartar
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </li>

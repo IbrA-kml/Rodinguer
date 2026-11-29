@@ -1942,3 +1942,10 @@
     width: 156px;
   }
 }
+
+/* Revisión del mecánico de cada daño de la IA */
+.dmg-review { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+.approve-done { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.approve-tag { display: inline-flex; align-items: center; gap: 4px; color: #7ee2a8; border-color: #3f8f63; }
+.approve-tag svg { width: 12px; height: 12px; }
