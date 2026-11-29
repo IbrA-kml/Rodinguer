@@ -1,0 +1,171 @@
+/**
+ * Puente con la IA de Rodi (FastAPI, backend/, /demo/*) para lo que sube el cliente.
+ *
+ * Antes las fotos de ruedas del portal se guardaban en `tire_photo_jobs` como «queued» y
+ * nadie las procesaba. Ahora, al subirlas (y al arrancar la API, las que quedaron en cola):
+ *   - el vehículo tiene UNA sesión de IA (`vehicle_ai_sessions`), la misma que usa el
+ *     panel del mecánico, así que los dos ven una sola inspección;
+ *   - flanco → POST /demo/burst/photo (cada foto suma votos en su rueda: medida, carga,
+ *     marca, DOT); banda → POST /demo/grooves (estimación experimental de los tres surcos);
+ *     moneda → POST /demo/coin;
+ *   - el resultado vuelve a `tire_photo_jobs` (completed / failed con el motivo).
+ * La IA escribe la inspección entera en Tiger Data (ai_inspection_reports) por su cuenta.
+ */
+import { execFile } from 'node:child_process';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { pool } from '../db/tigerdata.js';
+
+export const AI_URL = (process.env.RODI_AI_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+const AI_TIRES = new Set(['front_left', 'front_right', 'rear_left', 'rear_right']);
+
+export interface PhotoJob {
+  photo_id: string;
+  vehicle_id: string | null;
+  license_plate: string | null;
+  tire_position: string;
+  photo_kind: string;
+  tread_zone?: string | null;
+  storage_path: string;
+  mime_type: string;
+}
+
+async function ai(pathname: string, body: FormData): Promise<Record<string, unknown>> {
+  const r = await fetch(`${AI_URL}${pathname}`, { method: 'POST', body });
+  const json = (await r.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!r.ok) throw new Error(typeof json.detail === 'string' ? json.detail : `La IA ha respondido ${r.status}`);
+  return json;
+}
+
+/**
+ * Bytes que la IA (OpenCV) puede leer. Las fotos del iPhone llegan en HEIC/HEIF, que OpenCV
+ * no decodifica: se pasan a JPEG con `sips` (macOS, también en el Mac Mini de la demo).
+ */
+async function readableImage(file: string, mime: string): Promise<{ bytes: Buffer; type: string }> {
+  const heic = /heic|heif/i.test(mime) || /\.(heic|heif)$/i.test(file);
+  if (!heic) return { bytes: await fs.readFile(file), type: mime || 'image/jpeg' };
+  const out = path.join(os.tmpdir(), `rodi-${path.basename(file)}.jpg`);
+  try {
+    await promisify(execFile)('sips', ['-s', 'format', 'jpeg', file, '--out', out], { timeout: 30_000 });
+  } catch {
+    throw new Error('La foto está en HEIC (iPhone) y este servidor no puede convertirla. Súbela en JPG.');
+  }
+  try {
+    return { bytes: await fs.readFile(out), type: 'image/jpeg' };
+  } finally {
+    await fs.rm(out, { force: true });
+  }
+}
+
+/** Ancho/alto de un JPEG (marcador SOF), para saber si la foto de la banda es la guiada 3:4. */
+function jpegSize(b: Buffer): { w: number; h: number } | null {
+  let i = 2;
+  while (i + 9 < b.length) {
+    if (b[i] !== 0xff) return null;
+    const marker = b[i + 1];
+    const len = b.readUInt16BE(i + 2);
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      return { h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7) };
+    }
+    i += 2 + len;
+  }
+  return null;
+}
+
+/** La sesión de IA del vehículo; la crea (con la matrícula como nombre) la primera vez. */
+export async function sessionForVehicle(vehicleId: string, plate: string): Promise<string> {
+  const found = await pool.query<{ session_id: string }>('SELECT session_id FROM vehicle_ai_sessions WHERE vehicle_id = $1', [vehicleId]);
+  if (found.rows[0]) return found.rows[0].session_id;
+  const fd = new FormData();
+  fd.append('vehicle', plate);
+  const { session } = (await ai('/demo/session', fd)) as { session: string };
+  await pool.query('INSERT INTO vehicle_ai_sessions (vehicle_id, session_id) VALUES ($1, $2) ON CONFLICT (vehicle_id) DO NOTHING', [
+    vehicleId,
+    session,
+  ]);
+  // si otra petición la creó a la vez, gana la que quedó guardada
+  const again = await pool.query<{ session_id: string }>('SELECT session_id FROM vehicle_ai_sessions WHERE vehicle_id = $1', [vehicleId]);
+  return again.rows[0]?.session_id ?? session;
+}
+
+async function setStatus(photoId: string, status: 'processing' | 'completed' | 'failed', result: unknown, error: string | null, ms: number | null) {
+  await pool.query(
+    `UPDATE tire_photo_jobs
+        SET status = $1::video_job_status, ai_result = COALESCE($2::jsonb, ai_result), ai_error = $3,
+            processing_ms = COALESCE($4, processing_ms),
+            completed_at = CASE WHEN $1 IN ('completed', 'failed') THEN NOW() ELSE completed_at END
+      WHERE photo_id = $5`,
+    [status, result == null ? null : JSON.stringify(result), error, ms, photoId],
+  );
+}
+
+/** Manda una foto del cliente a la IA y deja el resultado en tire_photo_jobs. Nunca lanza. */
+export async function analyzeTirePhoto(job: PhotoJob, serverRoot: string): Promise<void> {
+  const t0 = Date.now();
+  try {
+    if (!job.vehicle_id || !job.license_plate) throw new Error('La foto no está asociada a ningún vehículo.');
+    if (!AI_TIRES.has(job.tire_position)) throw new Error('La IA solo analiza las cuatro ruedas montadas (no la de repuesto).');
+    await setStatus(job.photo_id, 'processing', null, null, null);
+    const session = await sessionForVehicle(job.vehicle_id, job.license_plate);
+    const { bytes, type } = await readableImage(path.resolve(serverRoot, job.storage_path), job.mime_type);
+    const fd = new FormData();
+    fd.append('session', session);
+    fd.append('tire', job.tire_position);
+    let result: Record<string, unknown>;
+    if (job.photo_kind === 'sidewall') {
+      fd.append('image', new Blob([new Uint8Array(bytes)], { type }), 'flanco.jpg');
+      const r = (await ai('/demo/burst/photo', fd)) as {
+        sidewall?: { size_text?: string | null; brand?: string | null; dot?: { date_code?: string } | null };
+        burst?: { photos: number; fields: Record<string, { value: string | null; done: boolean }> };
+      };
+      result = {
+        session,
+        kind: 'sidewall',
+        size_text: r.sidewall?.size_text ?? null,
+        brand: r.sidewall?.brand ?? null,
+        dot: r.sidewall?.dot?.date_code ?? null,
+        photos_voted: r.burst?.photos ?? null,
+        fields: r.burst?.fields ?? null,
+      };
+    } else if (job.photo_kind === 'tread_coin') {
+      fd.append('zone', job.tread_zone || 'center');
+      fd.append('image', new Blob([new Uint8Array(bytes)], { type }), 'moneda.jpg');
+      const r = await ai('/demo/coin', fd);
+      result = { session, kind: 'tread_coin', depth_mm: r.depth_mm ?? null, zone: r.zone ?? null, warnings: r.warnings ?? [] };
+    } else {
+      // La estimación por surcos solo vale con la foto guiada por el arco (vertical 3:4, flanco a
+      // la izquierda). Con una foto libre de la banda daría milímetros sin sentido: no se estima.
+      const size = jpegSize(bytes);
+      const guided = size != null && Math.abs(size.w / size.h - 0.75) <= 0.015;
+      if (guided) {
+        fd.append('image', new Blob([new Uint8Array(bytes)], { type }), 'banda.jpg');
+        const r = (await ai('/demo/grooves', fd)) as { experimental_mm?: Record<string, number | null> };
+        result = { session, kind: 'tread_general', experimental_mm: r.experimental_mm ?? null, requires_review: true };
+      } else {
+        result = {
+          session,
+          kind: 'tread_general',
+          experimental_mm: null,
+          note: 'Foto de la banda guardada. La profundidad la mide el taller con la guía del arco.',
+        };
+      }
+    }
+    await setStatus(job.photo_id, 'completed', result, null, Date.now() - t0);
+  } catch (e) {
+    await setStatus(job.photo_id, 'failed', null, e instanceof Error ? e.message : String(e), Date.now() - t0).catch(() => {});
+  }
+}
+
+/** Al arrancar: las fotos que quedaron en cola (p. ej. subidas cuando la IA no estaba). */
+export async function drainQueuedPhotos(serverRoot: string): Promise<number> {
+  const { rows } = await pool.query<PhotoJob>(
+    `SELECT photo_id, vehicle_id, license_plate, tire_position::text AS tire_position, photo_kind::text AS photo_kind,
+            tread_zone::text AS tread_zone, storage_path, mime_type
+       FROM tire_photo_jobs WHERE status = 'queued' AND vehicle_id IS NOT NULL
+      ORDER BY created_at LIMIT 100`,
+  );
+  for (const job of rows) await analyzeTirePhoto(job, serverRoot);
+  return rows.length;
+}

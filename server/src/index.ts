@@ -7,6 +7,9 @@ import { authRouter } from './routes/auth.js';
 import { portalRouter } from './routes/portal.js';
 import { videos360Router } from './routes/videos360.js';
 import { inspectionsRouter } from './routes/inspections.js';
+import { drainQueuedPhotos } from './ai/bridge.js';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { tirePhotosRouter } from './routes/tirePhotos.js';
 import { clientRouter } from './routes/client.js';
 
@@ -44,6 +47,11 @@ app.use('/api/client', clientRouter);
 app.use('/api', portalRouter);
 
 app.listen(config.port, () => {
+  // fotos de ruedas que quedaron en cola (subidas sin IA disponible): a la IA ahora
+  const serverRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  drainQueuedPhotos(serverRoot)
+    .then((n) => n && console.log(`   ${n} foto(s) de ruedas en cola enviadas a la IA`))
+    .catch((e) => console.warn('   No se han podido procesar las fotos en cola:', (e as Error).message));
   console.log(`🚀 Rodi View EPS API listening on http://localhost:${config.port}`);
   console.log(`   Auth0 configured: ${isAuth0Configured()} | Demo fallback: ${config.allowDemoAuth}`);
 });

@@ -167,7 +167,13 @@ export default function Panel() {
   const ensureSession = async (p: string): Promise<string> => {
     const current = store.get(p)!.session;
     if (current) return current;
-    const { session } = await api.createSession(p);
+    // vehículo registrado por un cliente: la misma sesión de IA a la que van sus fotos
+    let session: string | null = null;
+    if (!store.get(p)!.sample) {
+      const r = await apiFetch('/api/inspections/vehicle-session', { method: 'POST', body: JSON.stringify({ plate: p }) }).catch(() => null);
+      if (r?.ok) session = ((await r.json()) as { session: string }).session;
+    }
+    session ??= (await api.createSession(p)).session;
     update(p, (r) => ({ ...r, session }));
     return session;
   };

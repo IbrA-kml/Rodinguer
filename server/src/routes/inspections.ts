@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth, requireRole } from '../auth/roles.js';
 import { resolveDbUserId } from '../db/ownership.js';
+import { sessionForVehicle } from '../ai/bridge.js';
 import { pool } from '../db/tigerdata.js';
 import { CLUSTER, NoFundsError, explorerUrl, getSigner, memoFor, publishMemo, readMemo, reportHash } from '../solana/certify.js';
 
@@ -53,6 +54,31 @@ inspectionsRouter.get('/client/reports', requireAuth, async (req, res) => {
     res.json({ reports: rows });
   } catch (e) {
     res.status(503).json({ error: 'tigerdata_unavailable', message: (e as Error).message });
+  }
+});
+
+/**
+ * POST /api/inspections/vehicle-session { plate } — la sesión de IA del vehículo registrado
+ * con esa matrícula (la misma a la que van las fotos del cliente). 404 si no está registrado.
+ */
+inspectionsRouter.post('/vehicle-session', requireAuth, requireRole('mecanico', 'admin'), async (req, res) => {
+  const plate = typeof req.body?.plate === 'string' ? normalizePlate(req.body.plate) : '';
+  if (!plate) {
+    res.status(400).json({ error: 'missing_plate' });
+    return;
+  }
+  try {
+    const { rows } = await pool.query<{ id: string; license_plate: string }>(
+      'SELECT id, license_plate FROM vehicles WHERE license_plate = $1 LIMIT 1',
+      [plate],
+    );
+    if (!rows[0]) {
+      res.status(404).json({ error: 'vehicle_not_registered' });
+      return;
+    }
+    res.json({ session: await sessionForVehicle(rows[0].id, rows[0].license_plate), plate: rows[0].license_plate });
+  } catch (e) {
+    res.status(502).json({ error: 'ai_unavailable', message: (e as Error).message });
   }
 });
 

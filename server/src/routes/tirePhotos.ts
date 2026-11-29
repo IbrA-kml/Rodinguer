@@ -1,3 +1,4 @@
+import { analyzeTirePhoto, type PhotoJob } from '../ai/bridge.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -186,6 +187,9 @@ tirePhotosRouter.post(
         );
         return rows[0];
       });
+
+      // a la IA en segundo plano: el cliente no espera; el estado se ve en la foto
+      void analyzeTirePhoto(saved as unknown as PhotoJob, path.resolve(__dirname, '../..'));
 
       res.status(201).json({
         uploaded: true,
