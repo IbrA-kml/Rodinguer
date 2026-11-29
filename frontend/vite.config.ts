@@ -8,6 +8,8 @@ export default defineConfig(({ mode }) => {
   // Prefijo '' = todas las variables, también las que no son VITE_. Solo se usan
   // aquí, en Node; nunca se pasan a `define` ni al bundle del navegador.
   const env = loadEnv(mode, process.cwd(), '');
+  // API de IA (FastAPI). AI_PROXY_TARGET / WEB_PORT permiten levantar una segunda copia en paralelo.
+  const ai = env.AI_PROXY_TARGET || 'http://127.0.0.1:8000';
   return {
     plugins: [
       react(),
@@ -24,7 +26,7 @@ export default defineConfig(({ mode }) => {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },
     server: {
-      port: 5173, // es el origen autorizado en el tenant de Auth0 de Jordi
+      port: Number(env.WEB_PORT) || 5173, // 5173 es el origen autorizado en el tenant de Auth0 de Jordi
       // API de la rama feat/auth0-tigerdata (server/, puerto 4000). Con
       // VITE_API_BASE_URL vacío, las llamadas a /api van por este proxy.
       proxy: {
@@ -32,9 +34,9 @@ export default defineConfig(({ mode }) => {
         // API de IA (FastAPI de la rama demo: uvicorn app.main:app, puerto 8000)
         // Visor 3D de Timamfaya (render-wow): lo sirve la API de IA en /demo/3d/ y pide
         // /demo/video, /demo/recon… con rutas absolutas, así que /demo va entero a la IA.
-        '/demo': { target: 'http://127.0.0.1:8000', changeOrigin: true },
+        '/demo': { target: ai, changeOrigin: true },
         '/rodi-api': {
-          target: 'http://127.0.0.1:8000',
+          target: ai,
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/rodi-api/, ''),
         },

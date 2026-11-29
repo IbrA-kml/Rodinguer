@@ -1,4 +1,4 @@
-import { CircleCheck, CircleDot, FileDown, Loader2, Send, Video } from 'lucide-react';
+import { Box, CircleCheck, CircleDot, FileDown, Loader2, Send, Video } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/Button';
@@ -6,7 +6,7 @@ import { AssistantDock } from '@/components/assistant/AssistantDock';
 import { ChalkCircle, ChalkDefs, ChalkDoodle, ChalkTitle, ChalkStrike } from '@/components/chalk/Chalk';
 import { AppHeader } from '@/components/panel/AppHeader';
 import { PlateBadge } from '@/components/client/ClientHeader';
-import { DamageList, type ListItem } from '@/components/panel/DamageList';
+import { DamageList, type FoldedGroup, type ListItem } from '@/components/panel/DamageList';
 import { TireStatusCard } from '@/components/panel/TireStatusCard';
 import { TireReviewSheet, type TireReviewHandlers } from '@/components/panel/TireReviewSheet';
 import { VehicleDiagram } from '@/components/panel/VehicleDiagram';
@@ -15,6 +15,8 @@ import { ApproveSheet } from '@/components/panel/ApproveSheet';
 import { ServiceSticker } from '@/components/panel/ServiceSticker';
 import type { TireAnalysis, TirePosition, VehicleRecord } from '@/data/types';
 import { formatKm } from '@/lib/format';
+import { IA_ID_OFFSET, SOURCE_META, damageTitle, isReference, isSure, mainSource, viewerId } from '@/lib/damageSources';
+import { EMPTY_FEEDBACK, danoKey, getFeedback, reportKey, setVerdict, verdictMap, type DamageFeedback, type Verdict } from '@/services/damageFeedback';
 import { POSITIONS, isUneven, minDepth, tireHealth, LEGAL_MIN_MM } from '@/lib/tires';
 import * as api from '@/services/rodiApi';
 import { fetchWorkshopRecords } from '@/services/inspections';
@@ -51,22 +53,71 @@ type VideoJob =
   | { phase: 'done'; count: number }
   | { phase: 'error'; message: string };
 
-function buildItems(r: VehicleRecord): ListItem[] {
+/** Daños de la IA sobre el vídeo de ejemplo (modo referencia), con su id del visor 3D (+1000). */
+function iaExtra(r: VehicleRecord) {
+  return isReference(r.ficha) ? (r.fichaIa?.danos ?? []).map((d) => ({ ...d, id: viewerId('ia', d.id) })) : [];
+}
+
+/** Bloque plegado de la lista: lo que el modelo detecta con < 50 % (criterio de la demo). */
+const POSSIBLES = 'Possibles';
+
+const CLIENT_GROUP = 'Afegits pel client';
+
+function buildItems(r: VehicleRecord, fb: DamageFeedback = EMPTY_FEEDBACK): ListItem[] {
   const items: ListItem[] = [];
-  for (const d of r.ficha?.danos ?? []) {
+  const main = mainSource(r.ficha);
+  const extra = iaExtra(r);
+  const votes = verdictMap(fb.verdicts);
+  // dos orígens (informe Rodi + IA), possibles < 50 % o danys del client: la llista va per blocs
+  const grouped = extra.length > 0 || fb.reports.length > 0 || (r.ficha?.danos ?? []).some((d) => !isSure(d));
+  const opinion = (key: string) => {
+    const v = votes.get(key);
+    return {
+      verdictKey: key,
+      myVerdict: v?.taller?.verdict ?? null,
+      otherVerdict: v?.cliente ? { who: 'Client', verdict: v.cliente.verdict } : null,
+    };
+  };
+  const danoItem = (d: (typeof extra)[number], source: 'rodi' | 'ia', reviewable: boolean): ListItem => {
     const img = d.frame ?? d.recorte;
-    items.push({
+    const origId = reviewable ? d.id : d.id - IA_ID_OFFSET;
+    return {
+      ...opinion(danoKey(r.videoId, reviewable ? main : 'ia', origId)),
       key: `d-${d.id}`,
       kind: 'dano',
       danoId: d.id,
+      source,
+      reviewable,
+      group: grouped ? (isSure(d) ? SOURCE_META[source].label : POSSIBLES) : undefined,
       zona: d.zona,
-      title: d.descripcion,
+      title: damageTitle(d),
       severidad: d.severidad,
       estado: d.estado,
       confianza: d.confianza,
       image: img && r.evidenceBase ? r.evidenceBase + img : null,
       t_video: d.t_video,
       note: d.grupo ? `Mateix sinistre: ${d.grupo.replace('_', ' ')}` : undefined,
+    };
+  };
+  for (const d of r.ficha?.danos ?? []) items.push(danoItem(d, main, true));
+  for (const d of extra) items.push(danoItem(d, 'ia', false));
+  for (const rep of fb.reports) {
+    const key = reportKey(rep.id);
+    items.push({
+      ...opinion(key),
+      // el client és qui l'ha afegit: el seu «hi és» va implícit
+      otherVerdict: null,
+      key: `c-${rep.id}`,
+      hotKey: key,
+      kind: 'dano',
+      zona: rep.zona,
+      title: rep.descripcion,
+      severidad: rep.severidad,
+      estado: 'pendiente_verificar',
+      confianza: null,
+      image: null,
+      group: CLIENT_GROUP,
+      note: `Afegit per ${rep.author_name ?? 'el client'} el ${new Date(rep.created_at).toLocaleDateString('ca-ES')}.`,
     });
   }
   const anyMeasured = POSITIONS.some((p) => minDepth(r.tires[p].tread_depth) != null);
@@ -74,7 +125,7 @@ function buildItems(r: VehicleRecord): ListItem[] {
     const t = r.tires[p].tread_depth;
     const min = minDepth(t);
     const zones = `Interior ${f(t.inner_mm)} · centre ${f(t.center_mm)} · exterior ${f(t.outer_mm)}`;
-    const base = { kind: 'neumatico' as const, zona: p, estado: 'confirmado' as const, confianza: null, image: null, note: zones };
+    const base = { kind: 'neumatico' as const, zona: p, estado: 'confirmado' as const, confianza: null, image: null, note: zones, group: grouped ? 'Pneumàtics' : undefined };
     if (min == null) {
       if (anyMeasured) items.push({ ...base, key: `t-${p}-none`, title: 'Dibuix sense mesurar', severidad: 'baja', estado: 'pendiente_verificar' });
     } else if (min < LEGAL_MIN_MM) {
@@ -87,7 +138,9 @@ function buildItems(r: VehicleRecord): ListItem[] {
     if (min != null && isUneven(t)) items.push({ ...base, key: `t-${p}-uneven`, title: 'Desgast irregular', severidad: 'media' });
   }
   const order = { alta: 0, media: 1, baja: 2 };
-  return items.sort((a, b) => order[a.severidad] - order[b.severidad]);
+  const groupOrder = (i: ListItem) =>
+    !grouped ? 0 : i.kind === 'neumatico' ? 4 : i.group === POSSIBLES ? 3 : i.group === CLIENT_GROUP ? 2 : i.source === 'ia' && extra.length ? 1 : 0;
+  return items.sort((a, b) => groupOrder(a) - groupOrder(b) || order[a.severidad] - order[b.severidad]);
 
   function f(v: number | null) {
     return v == null ? 'sense mesurar' : `${v.toFixed(1).replace('.', ',')} mm`;
@@ -226,7 +279,7 @@ export default function Panel() {
         if (st.damage.status === 'done' && st.ficha) {
           const ficha = st.ficha;
           update(p, (r) => ({ ...r, ficha, evidenceBase: api.evidenceBaseFor(session, up.id), videoId: up.id, approval: null, sample: false }));
-          setJob({ phase: 'done', count: ficha.danos.length });
+          setJob({ phase: 'done', count: ficha.danos.filter(isSure).length });
           return;
         }
       }
@@ -275,9 +328,55 @@ export default function Panel() {
 
   const closeSheet = useCallback(() => setTireSheet(false), []);
   const closeApproval = useCallback(() => setApproveSheet(false), []);
-  const items = useMemo(() => buildItems(record), [record]);
-  const danos = record.ficha?.danos ?? [];
-  const pending = danos.filter((d) => d.estado === 'pendiente_verificar').length;
+  // opinions (accepta / refuta) i danys que ha afegit el client, del vehicle a Tiger Data
+  const [feedback, setFeedback] = useState<DamageFeedback>(EMPTY_FEEDBACK);
+  const vehicleId = record.vehicleId ?? null;
+  useEffect(() => {
+    setFeedback(EMPTY_FEEDBACK);
+    if (!vehicleId) return;
+    const ctrl = new AbortController();
+    getFeedback(apiFetch, vehicleId, ctrl.signal).then(setFeedback).catch(() => {});
+    return () => ctrl.abort();
+  }, [apiFetch, vehicleId]);
+  // el que el taller ja havia decidit es torna a aplicar a la fitxa (per a l'aprovació)
+  useEffect(() => {
+    const mine = feedback.verdicts.filter((v) => v.side === 'taller');
+    if (!mine.length) return;
+    update(plate, (r) => {
+      if (!r.ficha) return r;
+      const main = mainSource(r.ficha);
+      const of = (id: number) => mine.find((v) => v.dano_key === danoKey(r.videoId, main, id))?.verdict;
+      const drop = r.ficha.danos.filter((d) => of(d.id) === 'refuta');
+      const danos = r.ficha.danos
+        .filter((d) => of(d.id) !== 'refuta')
+        .map((d) => (of(d.id) === 'accepta' ? { ...d, estado: 'confirmado' as const } : d));
+      if (!drop.length && danos.every((d, i) => d === r.ficha!.danos[i])) return r;
+      return { ...r, ficha: { ...r.ficha, danos, descartados: [...(r.ficha.descartados ?? []), ...drop] } };
+    });
+  }, [feedback]); // eslint-disable-line react-hooks/exhaustive-deps
+  const items = useMemo(() => buildItems(record, feedback), [record, feedback]);
+  const clientPins = useMemo(
+    () => feedback.reports.map((p) => ({ key: reportKey(p.id), zona: p.zona, u: p.u, v: p.v, label: p.descripcion })),
+    [feedback.reports],
+  );
+  /** El taller accepta o refuta un problema: es desa i, si és de la fitxa, també la confirma o la descarta. */
+  const onVerdict = (item: ListItem, verdict: Verdict | null) => {
+    if (item.reviewable && item.danoId != null && verdict) reviewDano(item.danoId, verdict === 'accepta' ? 'confirmado' : 'descartado');
+    if (!vehicleId || !item.verdictKey) return;
+    const key = item.verdictKey;
+    setVerdict(apiFetch, vehicleId, key, verdict)
+      .then(({ verdict: row }) =>
+        setFeedback((fb) => ({ ...fb, verdicts: [...fb.verdicts.filter((v) => !(v.dano_key === key && v.side === 'taller')), ...(row ? [row] : [])] })),
+      )
+      .catch(() => {});
+  };
+  const allDanos = record.ficha?.danos ?? [];
+  // «danys» = lo que la IA ve claro (≥ 50 %) o el informe de Rodi; el resto son posibles plegados
+  const danos = allDanos.filter(isSure);
+  const possibles = allDanos.length - danos.length;
+  // al esquema 2D: solo los claros, de la ficha principal y (modo referencia) de la IA
+  const diagramDanos = useMemo(() => [...(record.ficha?.danos ?? []), ...iaExtra(record)].filter(isSure), [record]);
+  const pending = allDanos.filter((d) => d.estado === 'pendiente_verificar').length;
   const tiresToCheck = POSITIONS.filter((p) => ['warn', 'critical'].includes(tireHealth(record.tires[p].tread_depth))).length;
   const selectedDano = openKey?.startsWith('d-') ? Number(openKey.slice(2)) : null;
   const v = record.vehicle;
@@ -346,6 +445,37 @@ export default function Panel() {
       return { ...r, approval: null, ficha: { ...r.ficha, danos, descartados } };
     });
 
+  /** Descarta de cop tots els possibles (< 50 %) que encara estan per verificar. */
+  const discardPossibles = () =>
+    update(plate, (r) => {
+      if (!r.ficha) return r;
+      const drop = r.ficha.danos.filter((d) => !isSure(d) && d.estado === 'pendiente_verificar');
+      if (!drop.length) return r;
+      const ids = new Set(drop.map((d) => d.id));
+      return {
+        ...r,
+        approval: null,
+        ficha: { ...r.ficha, danos: r.ficha.danos.filter((d) => !ids.has(d.id)), descartados: [...(r.ficha.descartados ?? []), ...drop] },
+      };
+    });
+  const pendingPossibles = allDanos.filter((d) => !isSure(d) && d.estado === 'pendiente_verificar').length;
+  const folded: Record<string, FoldedGroup> = {
+    [POSSIBLES]: {
+      hint: 'Confiança < 50 %: el model en dubta. Revisa-ho a ull.',
+      action:
+        !record.sample && pendingPossibles > 0
+          ? {
+              label: `Refuta’ls (${pendingPossibles})`,
+              onClick: () => {
+                // es desen com a refutats pel taller (també surten així al client)
+                if (vehicleId) items.filter((i) => i.group === POSSIBLES && i.reviewable && i.verdictKey).forEach((i) => onVerdict({ ...i, reviewable: false }, 'refuta'));
+                discardPossibles();
+              },
+            }
+          : undefined,
+    },
+  };
+
   if (loadingVehicles && requestedPlate) {
     return <main className="session-loading" role="status">S’estan carregant els vehicles…</main>;
   }
@@ -408,6 +538,9 @@ export default function Panel() {
           <div className="vehicle-actions">
             <span className="only-desktop">{videoBtn()}</span>
             <span className="only-desktop">{tireBtn()}</span>
+            <Link className="btn btn-light" to={`/model-3d?m=${encodeURIComponent(plate)}`}>
+              <Box aria-hidden /> Model 3D
+            </Link>
             {pdfBtn}
           </div>
         </div>}
@@ -449,7 +582,8 @@ export default function Panel() {
                 <ChalkTitle>Danys 360°</ChalkTitle>
               </h2>
               <span className="dmg-count num">
-                {danos.length} {danos.length === 1 ? 'dany' : 'danys'} · {pending} per verificar
+                {danos.length} {danos.length === 1 ? 'dany' : 'danys'}
+                {possibles > 0 && ` + ${possibles} ${possibles === 1 ? 'possible' : 'possibles'}`} · {pending} per verificar
               </span>
             </div>
             {items.length === 0 && !record.ficha ? (
@@ -467,7 +601,8 @@ export default function Panel() {
                 onClearZone={() => setZoneFilter(null)}
                 hot={hot}
                 onHot={setHot}
-                onReview={record.sample ? undefined : reviewDano}
+                onVerdict={record.sample ? undefined : onVerdict}
+                folded={folded}
               />
             )}
           </section>
@@ -504,7 +639,8 @@ export default function Panel() {
           >
             <VehicleDiagram
               tires={record.tires}
-              danos={danos}
+              danos={diagramDanos}
+              clientPins={clientPins}
               selectedTire={selectedTire}
               selectedDano={selectedDano}
               zoneFilter={zoneFilter}

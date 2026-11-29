@@ -15,6 +15,7 @@ RECON_ITERS (default 4000; 240 frames, global SfM, 1/3-res training ≈ 3 min on
 from __future__ import annotations
 
 import json
+import logging
 import re
 import os
 import queue
@@ -32,6 +33,7 @@ from fastapi.responses import FileResponse
 from app.api.demo import _FILE_RE, _ia360_dir, _read_json, _session_dir, _write_json
 
 router = APIRouter(prefix="/demo/recon", tags=["demo"])
+log = logging.getLogger(__name__)
 
 _HOME = Path.home()
 RECON_PYTHON = Path(os.environ.get("RECON_PYTHON", _HOME / "rodi/splat-spike/.venv/bin/python"))
@@ -39,6 +41,9 @@ OPENSPLAT_BIN = Path(os.environ.get("OPENSPLAT_BIN", _HOME / "rodi/splat-spike/s
 RECON_CACHE = Path(os.environ.get("RECON_CACHE", _HOME / "rodi/recon-cache"))
 RECON_ITERS = int(os.environ.get("RECON_ITERS", "4000"))
 SCRIPT = Path(__file__).resolve().parents[2] / "recon" / "reconstruct.py"
+# Precomputed high-quality demo reconstructions committed to the repo (by example name or
+# by `sha256-<hash>` of the exact video file); then the Mac's RECON_CACHE.
+REPO_MODELS = SCRIPT.parent / "models"
 FILES = ("model.splat", "full.splat", "car.splat")
 
 _queue: "queue.Queue[tuple[Path, Path, Path, bool]]" = queue.Queue()
@@ -82,6 +87,10 @@ def enqueue(video: Path, meta_path: Path, out: Path, use_cache: bool = True) -> 
     if reason:
         st = {"status": "unavailable", "error": reason}
         _write_json(out / "status.json", st)
+        if use_cache:
+            # No local reconstruction worker (no pycolmap/OpenSplat here), but a precomputed model
+            # (repo backend/recon/models or the Mac cache) still works: look it up in the background.
+            threading.Thread(target=_cache_only, args=(video, out), name="recon-cache", daemon=True).start()
         return st
     with _lock:
         if str(out) in _pending:
@@ -120,18 +129,53 @@ def _reference_name(video: Path) -> str | None:
         return None
 
 
-def _use_cache(name: str, out: Path) -> bool:
-    src = RECON_CACHE / name
+def _video_sha(video: Path) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    with open(video, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _cache_candidates(video: Path, name: str | None) -> list[Path]:
+    sha = _video_sha(video)
+    c = []
+    if name:
+        c += [REPO_MODELS / name, RECON_CACHE / name]
+    c += [REPO_MODELS / f"sha256-{sha}", RECON_CACHE / "hash" / sha]
+    return c
+
+
+def _use_cache(src: Path, out: Path, name: str | None) -> bool:
     st = _read_json(src / "status.json")
     if not st or st.get("status") != "done" or not (src / "model.splat").exists():
         return False
     if "align" not in st and "align_raw" in st:  # precomputed by the CLI: decide the front once
         st["align"] = _orient(src, st)
-        _write_json(src / "status.json", st)
+        try:
+            _write_json(src / "status.json", st)
+        except OSError:
+            pass
     for f in FILES:
         if (src / f).exists():
             shutil.copyfile(src / f, out / f)
-    _write_json(out / "status.json", {**st, "source": "precalculada", "reference": name})
+    # preview: sfm.json + texture frames (colour the 3D model from the video)
+    if (src / "preview" / "sfm.json").exists():
+        (out / "preview").mkdir(exist_ok=True)
+        shutil.copyfile(src / "preview" / "sfm.json", out / "preview" / "sfm.json")
+        if (src / "preview" / "tex").is_dir():
+            shutil.copytree(src / "preview" / "tex", out / "preview" / "tex", dirs_exist_ok=True)
+    _write_json(out / "status.json", {**st, "source": "precalculada", **({"reference": name} if name else {}),
+                                      "cache": src.name})
+    # The precomputed model may say which 3D car template it is (e.g. cupra-leon): use it
+    # unless the mechanic already picked one at upload.
+    if st.get("car_model") and out.name.endswith("_recon"):
+        meta_path = out.with_name(out.name[: -len("_recon")] + ".json")
+        meta = _read_json(meta_path)
+        if meta is not None and not meta.get("car_model"):
+            meta["car_model"] = st["car_model"]
+            _write_json(meta_path, meta)
     return True
 
 
@@ -200,12 +244,21 @@ def _orient(out: Path, st: dict) -> dict:
             **({"orient_error": raw["orient_error"]} if "orient_error" in raw else {})}
 
 
+def _cache_only(video: Path, out: Path) -> None:
+    """Precomputed reconstruction for a machine without the reconstruction worker."""
+    try:
+        name = _reference_name(video)
+        any(_use_cache(c, out, name) for c in _cache_candidates(video, name))
+    except Exception as e:  # noqa: BLE001 - optional: the status stays "unavailable"
+        log.warning("recon cache lookup failed for %s: %s", video.name, e)
+
+
 def _work() -> None:
     while True:
         video, meta_path, out, use_cache = _queue.get()
         try:
             name = _reference_name(video)
-            if use_cache and name and _use_cache(name, out):
+            if use_cache and any(_use_cache(c, out, name) for c in _cache_candidates(video, name)):
                 continue
             # Runs alongside the damage AI (MPS) on CPU at nice 15: the damage results are never delayed much.
             cmd = ["nice", "-n", "15", str(RECON_PYTHON), str(SCRIPT), str(video), str(out),

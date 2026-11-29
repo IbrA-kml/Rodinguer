@@ -12,7 +12,7 @@ export const CAR_FIT_RADIUS = 2.75; // bounding sphere of the 4.5 m car + body-t
 
 /** Preset views: direction from the car centre towards the camera. User-facing labels in Catalan. */
 export const CAMERA_VIEWS = {
-  inicial: { label: 'Inici', dir: [1.05, 0.55, 1.15] },
+  inicial: { label: 'Inici', dir: [1.05, 0.3, 1.15] },
   frontal: { label: 'Davant', dir: [0, 0.18, 1] },
   trasera: { label: 'Darrere', dir: [0, 0.18, -1] },
   // Driver's left = +X.

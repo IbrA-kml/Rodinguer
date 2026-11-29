@@ -80,6 +80,11 @@ export interface DemoVideoResponse {
   /** Template id picked on upload (`public/models/templates/index.json`). */
   car_model?: string | null;
   ficha: Ficha | null;
+  /**
+   * Known example video (reference mode): `ficha` holds Rodi's inspection report and this one the
+   * damage AI's own result for the same video, so both can be compared.
+   */
+  ficha_ia?: Ficha | null;
 }
 
 /** Below this the model itself is unsure: shown as "possible" (same rule as /demo). */

@@ -13,7 +13,7 @@ import { ensureBvh } from './useTemplateCar';
  *  2. snap its centre onto the surface (closest point + normal × NORMAL_OFFSET, keeping only a
  *     small share of its original normal offset), so it sits just above the opaque object
  *     and never z-fights with it;
- *  3. de-spike + flatten: the gaussian's covariance is projected onto the surface tangent
+ *  3. light correction: pulled 30 % towards the surface, own rotation kept, needles tamed
  *     plane; the two in-plane axes are clamped to [MIN_SCALE, MAX_SCALE] with anisotropy
  *     ≤ MAX_ANISO and the axis along the normal becomes thin (a disc lying on the paint).
  * Output: a new antimatter15 .splat IN THE VIEWER FRAME (identity transform), ≤ MAX_KEEP
@@ -25,33 +25,46 @@ const ROW_BYTES = 32;
 /** Gaussians fainter than this (0–255) are floaters / fuzz. */
 const MIN_ALPHA = 30;
 /** Below this height (metres) a gaussian is ground under the car. */
-const GROUND_Y = 0.03;
+const GROUND_Y = 0.05;
+/** Below this height (m) the distance limit is LOW_ZONE_DIST: leaves lie around the wheels. */
+const LOW_ZONE_Y = 0.3;
+const LOW_ZONE_DIST = 0.12;
 /** Farther than this from the object's surface (metres): not the car. */
-const MAX_DIST = 0.12;
+const MAX_DIST = 0.45; // car.splat is already cut to the car: only far floaters go (a generic template must not crop the real car)
 /** Any axis larger than this (metres) in the raw splat: a smear, not worth fixing. */
 const DROP_SCALE = 0.3;
-/** Snapped centres sit this far outside the surface (metres): above the opaque object. */
+/** Snap target sits this far outside the surface (metres). */
 const NORMAL_OFFSET = 0.003;
-/** Share of the original offset (from the offset surface) kept after snapping (85 % snap). */
-const KEEP_OFFSET = 0.15;
-/** …but never more than this (metres) above the snapped position. */
-const MAX_RESIDUAL = 0.01;
-/** In-plane axis range after de-spiking (metres). */
-const MIN_SCALE = 0.004;
-const MAX_SCALE = 0.035;
-/** Longest / shortest in-plane axis. */
-const MAX_ANISO = 4;
-/** Thickness along the normal: ≤ FLAT × the minor in-plane axis, ≥ MIN_THICK (metres). */
-const FLAT = 0.35;
-const MIN_THICK = 0.0015;
 /** Budget of the cleaned splat (phones). Above it, the least important gaussians go. */
-const MAX_KEEP = 30_000;
+const MAX_KEEP = 60_000;
+/** Above this many gaussians the splat is shown untouched (high-quality precomputed). */
+const LARGE_SPLAT = 80_000;
+/** Gaussians sampled for the hole mask / appear animation in that mode. */
+const SAMPLE_POINTS = 60_000;
+/** Share of the way each gaussian is pulled towards the object surface (light correction). */
+const SNAP_SHARE = 0.3;
+/** Needle taming: longest axis ≤ NEEDLE_RATIO × middle axis and ≤ NEEDLE_MAX (m). */
+const NEEDLE_RATIO = 5;
+const NEEDLE_MAX = 0.1;
+/** Needles longer than this AND this many times their width are dropped (streaks). */
+const NEEDLE_DROP_LEN = 0.06;
+const NEEDLE_DROP_RATIO = 8;
+/** ICP: residuals farther than this are ignored; total shift capped (metres). */
+const ICP_MAX = 0.15;
+const ICP_MAX_SHIFT = 0.25;
 /** Time slice before yielding back to the browser (ms). */
 const SLICE_MS = 8;
 
 export interface CleanResult {
   /** antimatter15 .splat bytes, viewer frame. */
   buffer: ArrayBuffer;
+  /** Kept gaussian centres (viewer frame, xyz…) and opacities 0–1: where the real skin exists. */
+  centers: Float32Array;
+  alphas: Float32Array;
+  /** Kept gaussian colours (sRGB bytes, rgb…) — the appear animation draws them as points. */
+  colors: Uint8Array;
+  /** Fine alignment applied to the splat (metres, viewer frame). */
+  offset: [number, number, number];
   /** Gaussians in the input / output. */
   total: number;
   kept: number;
@@ -169,6 +182,98 @@ export async function cleanSplat(
   const tm = new THREE.Matrix4().compose(new THREE.Vector3(...transform.position), tq, new THREE.Vector3(ts, ts, ts));
   const e = tm.elements;
 
+  // ---- fine alignment (ICP, translation only): the box-based fit can be off by a few cm ----
+  // Median residual (closest surface point − gaussian) on a sample of opaque gaussians, 4 rounds.
+  const offset = new THREE.Vector3();
+  {
+    const sample: THREE.Vector3[] = [];
+    const stride = Math.max(1, Math.floor(total / 3000));
+    for (let i = 0; i < total; i += stride) {
+      if (u8[i * ROW_BYTES + 27] < 80) continue;
+      const f = i * 8;
+      const x0 = f32[f], y0 = f32[f + 1], z0 = f32[f + 2];
+      if (!(Number.isFinite(x0) && Number.isFinite(y0) && Number.isFinite(z0))) continue;
+      const v = new THREE.Vector3(e[0] * x0 + e[4] * y0 + e[8] * z0 + e[12], e[1] * x0 + e[5] * y0 + e[9] * z0 + e[13], e[2] * x0 + e[6] * y0 + e[10] * z0 + e[14]);
+      if (v.y > GROUND_Y && union.containsPoint(v)) sample.push(v);
+    }
+    const hit = { point: new THREE.Vector3(), distance: 0, faceIndex: 0 } as HitPointInfo;
+    const loc = new THREE.Vector3(), w = new THREE.Vector3(), cp = new THREE.Vector3(), q0 = new THREE.Vector3();
+    for (let round = 0; round < 4 && sample.length > 100; round++) {
+      const rx: number[] = [], ry: number[] = [], rz: number[] = [];
+      for (const v of sample) {
+        q0.copy(v).add(offset);
+        let bd = Infinity;
+        for (const sm of list) {
+          if (!sm.box.containsPoint(q0)) continue;
+          loc.copy(q0).applyMatrix4(sm.inv);
+          const h = sm.bvh.closestPointToPoint(loc, hit, 0, sm.localThr);
+          if (!h) continue;
+          w.copy(h.point).applyMatrix4(sm.matrix);
+          const d = w.distanceTo(q0);
+          if (d < bd) { bd = d; cp.copy(w); }
+        }
+        if (bd < ICP_MAX) { rx.push(cp.x - q0.x); ry.push(cp.y - q0.y); rz.push(cp.z - q0.z); }
+      }
+      if (rx.length < 50) break;
+      const med = (a: number[]) => { a.sort((x, y) => x - y); return a[a.length >> 1]; };
+      offset.x += clamp(med(rx), -0.05, 0.05);
+      offset.y += clamp(med(ry), -0.03, 0.03);
+      offset.z += clamp(med(rz), -0.05, 0.05);
+      await yieldToBrowser();
+      throwIfAborted(signal);
+    }
+    offset.clampLength(0, ICP_MAX_SHIFT);
+  }
+
+  // ---- LARGE splats (high-quality precomputed reconstructions): keep every gaussian ----
+  // The backend's car.splat is already cut to the car (camera consensus, no ground); per-gaussian
+  // snapping would cost seconds and only blur detail. Transform + ICP shift into the viewer
+  // frame, untouched otherwise; a sample feeds the hole mask and the appear animation.
+  if (total > LARGE_SPLAT) {
+    const out = new ArrayBuffer(total * ROW_BYTES);
+    const of32 = new Float32Array(out);
+    const ou8 = new Uint8Array(out);
+    const enc = (x: number) => clamp(Math.round(x * 128 + 128), 0, 255);
+    const sampleStep = Math.max(1, Math.floor(total / SAMPLE_POINTS));
+    const nS = Math.ceil(total / sampleStep);
+    const centers = new Float32Array(nS * 3), alphas = new Float32Array(nS), colors = new Uint8Array(nS * 3);
+    let m = 0, kept = 0;
+    const q = new THREE.Quaternion();
+    let slice = performance.now();
+    for (let i = 0; i < total; i++) {
+      if ((i & 4095) === 0 && performance.now() - slice > SLICE_MS) {
+        onProgress?.(i / total);
+        await yieldToBrowser();
+        throwIfAborted(signal);
+        slice = performance.now();
+      }
+      const f = i * 8, row = i * ROW_BYTES;
+      const x0 = f32[f], y0 = f32[f + 1], z0 = f32[f + 2];
+      if (!(Number.isFinite(x0) && Number.isFinite(y0) && Number.isFinite(z0))) continue;
+      const px = e[0] * x0 + e[4] * y0 + e[8] * z0 + e[12] + offset.x;
+      const py = e[1] * x0 + e[5] * y0 + e[9] * z0 + e[13] + offset.y;
+      const pz = e[2] * x0 + e[6] * y0 + e[10] * z0 + e[14] + offset.z;
+      if (py < GROUND_Y) continue;
+      const o = kept * 8, ob = kept * ROW_BYTES;
+      of32[o] = px; of32[o + 1] = py; of32[o + 2] = pz;
+      of32[o + 3] = f32[f + 3] * ts; of32[o + 4] = f32[f + 4] * ts; of32[o + 5] = f32[f + 5] * ts;
+      ou8[ob + 24] = u8[row + 24]; ou8[ob + 25] = u8[row + 25]; ou8[ob + 26] = u8[row + 26]; ou8[ob + 27] = u8[row + 27];
+      q.set((u8[row + 29] - 128) / 128, (u8[row + 30] - 128) / 128, (u8[row + 31] - 128) / 128, (u8[row + 28] - 128) / 128);
+      if (q.lengthSq() < 1e-8) q.identity();
+      q.normalize().premultiply(tq);
+      ou8[ob + 28] = enc(q.w); ou8[ob + 29] = enc(q.x); ou8[ob + 30] = enc(q.y); ou8[ob + 31] = enc(q.z);
+      if (i % sampleStep === 0 && m < nS && u8[row + 27] >= MIN_ALPHA) {
+        centers[m * 3] = px; centers[m * 3 + 1] = py; centers[m * 3 + 2] = pz;
+        alphas[m] = u8[row + 27] / 255;
+        colors[m * 3] = u8[row + 24]; colors[m * 3 + 1] = u8[row + 25]; colors[m * 3 + 2] = u8[row + 26];
+        m++;
+      }
+      kept++;
+    }
+    onProgress?.(1);
+    return { buffer: out.slice(0, kept * ROW_BYTES), total, kept, centers: centers.subarray(0, m * 3), alphas: alphas.subarray(0, m), colors: colors.subarray(0, m * 3), offset: [offset.x, offset.y, offset.z] };
+  }
+
   // Kept gaussians (worst case: all of them).
   const outPos = new Float32Array(total * 3);
   const outScale = new Float32Array(total * 3);
@@ -186,13 +291,7 @@ export async function cleanSplat(
   const tmpA = new THREE.Vector3();
   const tmpB = new THREE.Vector3();
   const tmpC = new THREE.Vector3();
-  const u = new THREE.Vector3();
-  const v = new THREE.Vector3();
-  const t1 = new THREE.Vector3();
-  const t2 = new THREE.Vector3();
   const q = new THREE.Quaternion();
-  const basis = new THREE.Matrix4();
-  const qOut = new THREE.Quaternion();
 
   let sliceStart = performance.now();
   for (let i = 0; i < total; i++) {
@@ -210,7 +309,7 @@ export async function cleanSplat(
     const s0 = f32[f + 3] * ts, s1 = f32[f + 4] * ts, s2 = f32[f + 5] * ts;
     if (!(Number.isFinite(x0) && Number.isFinite(y0) && Number.isFinite(z0))) continue;
     if (!(s0 > 0 && s1 > 0 && s2 > 0) || Math.max(s0, s1, s2) > DROP_SCALE) continue;
-    p.set(e[0] * x0 + e[4] * y0 + e[8] * z0 + e[12], e[1] * x0 + e[5] * y0 + e[9] * z0 + e[13], e[2] * x0 + e[6] * y0 + e[10] * z0 + e[14]);
+    p.set(e[0] * x0 + e[4] * y0 + e[8] * z0 + e[12], e[1] * x0 + e[5] * y0 + e[9] * z0 + e[13], e[2] * x0 + e[6] * y0 + e[10] * z0 + e[14]).add(offset);
     if (p.y < GROUND_Y || !union.containsPoint(p)) continue;
 
     // ---- closest point on the object (world space) ----
@@ -231,7 +330,8 @@ export async function cleanSplat(
         bestFace = hit.faceIndex;
       }
     }
-    if (!bestMesh || bestD > MAX_DIST) continue;
+    // Near the ground (leaves, kerb, wheel arches) only what hugs the bodywork stays.
+    if (!bestMesh || bestD > (p.y < LOW_ZONE_Y ? LOW_ZONE_DIST : MAX_DIST)) continue;
 
     // ---- surface normal at that face (vertex normals when present = what the lighting uses) ----
     const sm = bestMesh;
@@ -254,64 +354,30 @@ export async function cleanSplat(
     if (n.lengthSq() < 1e-12) n.set(0, 1, 0);
     n.normalize();
 
-    // ---- snap: closest + n·(offset + small share of the original normal offset) + share of the tangential residual ----
-    tmpA.subVectors(p, best); // original offset from the surface
-    const dn = tmpA.dot(n);
-    tmpA.addScaledVector(n, -dn); // tangential part (≈ 0 inside faces, non-zero at edges)
-    const lift = NORMAL_OFFSET + clamp(KEEP_OFFSET * (dn - NORMAL_OFFSET), 0, MAX_RESIDUAL);
+    // ---- LIGHT correction (the reconstruction is the texture; the object only corrects) ----
+    // Pull SNAP_SHARE of the way towards the surface (+ a tiny lift) — never flatten or reorient.
     const o3 = kept * 3;
-    outPos[o3] = best.x + n.x * lift + KEEP_OFFSET * tmpA.x;
-    outPos[o3 + 1] = best.y + n.y * lift + KEEP_OFFSET * tmpA.y;
-    outPos[o3 + 2] = best.z + n.z * lift + KEEP_OFFSET * tmpA.z;
-
-    // ---- covariance in the tangent frame: Σ = Σ_k s_k² r_k r_kᵀ (r_k = world axes of the gaussian) ----
+    tmpA.copy(best).addScaledVector(n, NORMAL_OFFSET); // target on the surface
+    outPos[o3] = p.x + SNAP_SHARE * (tmpA.x - p.x);
+    outPos[o3 + 1] = p.y + SNAP_SHARE * (tmpA.y - p.y);
+    outPos[o3 + 2] = p.z + SNAP_SHARE * (tmpA.z - p.z);
+    // Keep the gaussian's own rotation (into the viewer frame) and size; only tame needles:
+    // the longest axis may not exceed NEEDLE_RATIO × the middle one, nor NEEDLE_MAX.
     q.set((u8[row + 29] - 128) / 128, (u8[row + 30] - 128) / 128, (u8[row + 31] - 128) / 128, (u8[row + 28] - 128) / 128);
     if (q.lengthSq() < 1e-8) q.identity();
     q.normalize().premultiply(tq);
-    const { x: qx, y: qy, z: qz, w: qw } = q;
-    // Rotation matrix columns (local axes in world space).
-    const r0x = 1 - 2 * (qy * qy + qz * qz), r0y = 2 * (qx * qy + qw * qz), r0z = 2 * (qx * qz - qw * qy);
-    const r1x = 2 * (qx * qy - qw * qz), r1y = 1 - 2 * (qx * qx + qz * qz), r1z = 2 * (qy * qz + qw * qx);
-    const r2x = 2 * (qx * qz + qw * qy), r2y = 2 * (qy * qz - qw * qx), r2z = 1 - 2 * (qx * qx + qy * qy);
-    // Tangent basis (u, v) ⟂ n.
-    if (Math.abs(n.y) < 0.9) u.set(0, 1, 0); else u.set(1, 0, 0);
-    u.addScaledVector(n, -u.dot(n)).normalize();
-    v.crossVectors(n, u);
-    const v0 = s0 * s0, v1 = s1 * s1, v2 = s2 * s2;
-    const au0 = u.x * r0x + u.y * r0y + u.z * r0z, au1 = u.x * r1x + u.y * r1y + u.z * r1z, au2 = u.x * r2x + u.y * r2y + u.z * r2z;
-    const av0 = v.x * r0x + v.y * r0y + v.z * r0z, av1 = v.x * r1x + v.y * r1y + v.z * r1z, av2 = v.x * r2x + v.y * r2y + v.z * r2z;
-    const an0 = n.x * r0x + n.y * r0y + n.z * r0z, an1 = n.x * r1x + n.y * r1y + n.z * r1z, an2 = n.x * r2x + n.y * r2y + n.z * r2z;
-    const cuu = v0 * au0 * au0 + v1 * au1 * au1 + v2 * au2 * au2;
-    const cvv = v0 * av0 * av0 + v1 * av1 * av1 + v2 * av2 * av2;
-    const cuv = v0 * au0 * av0 + v1 * au1 * av1 + v2 * au2 * av2;
-    const cnn = v0 * an0 * an0 + v1 * an1 * an1 + v2 * an2 * an2;
-    // 2×2 eigen-decomposition: major axis angle θ in (u, v).
-    const mid = 0.5 * (cuu + cvv);
-    const rad = Math.sqrt(0.25 * (cuu - cvv) * (cuu - cvv) + cuv * cuv);
-    const theta = 0.5 * Math.atan2(2 * cuv, cuu - cvv);
-    let e1 = Math.sqrt(Math.max(mid + rad, 0));
-    let e2 = Math.sqrt(Math.max(mid - rad, 0));
-    // De-spike: clamp, then cap the anisotropy keeping the area (√(e1·e2) constant).
-    e1 = clamp(e1, MIN_SCALE, MAX_SCALE);
-    e2 = clamp(e2, MIN_SCALE, MAX_SCALE);
-    if (e1 > MAX_ANISO * e2) {
-      const g = Math.sqrt(e1 * e2);
-      e1 = clamp(g * Math.sqrt(MAX_ANISO), MIN_SCALE, MAX_SCALE);
-      e2 = clamp(e1 / MAX_ANISO, MIN_SCALE, MAX_SCALE);
-      e1 = Math.min(e1, MAX_ANISO * e2);
-    }
-    const en = Math.min(Math.max(Math.sqrt(Math.max(cnn, 0)), MIN_THICK), Math.max(MIN_THICK, FLAT * e2));
-    outScale[o3] = e1;
-    outScale[o3 + 1] = e2;
-    outScale[o3 + 2] = en;
-    // New orientation: local x = major tangent axis, y = minor tangent axis, z = normal.
-    const c = Math.cos(theta), s = Math.sin(theta);
-    t1.set(c * u.x + s * v.x, c * u.y + s * v.y, c * u.z + s * v.z);
-    t2.crossVectors(n, t1);
-    basis.makeBasis(t1, t2, n);
-    qOut.setFromRotationMatrix(basis).normalize();
+    const sc = [s0, s1, s2];
+    const order3 = [0, 1, 2].sort((a, b) => sc[b] - sc[a]);
+    const big = order3[0], mid = order3[1];
+    // Extreme needles (unobserved roof/glass streaks) go; milder ones are shortened.
+    if (sc[big] > NEEDLE_DROP_LEN && sc[big] > NEEDLE_DROP_RATIO * sc[mid]) continue;
+    sc[big] = Math.min(sc[big], NEEDLE_RATIO * sc[mid], NEEDLE_MAX);
+    const e1 = sc[big], e2 = sc[mid];
+    outScale[o3] = sc[0];
+    outScale[o3 + 1] = sc[1];
+    outScale[o3 + 2] = sc[2];
     const o4 = kept * 4;
-    outRot[o4] = qOut.x; outRot[o4 + 1] = qOut.y; outRot[o4 + 2] = qOut.z; outRot[o4 + 3] = qOut.w;
+    outRot[o4] = q.x; outRot[o4 + 1] = q.y; outRot[o4 + 2] = q.z; outRot[o4 + 3] = q.w;
     outRgba[o4] = u8[row + 24]; outRgba[o4 + 1] = u8[row + 25]; outRgba[o4 + 2] = u8[row + 26]; outRgba[o4 + 3] = alpha;
     importance[kept] = (alpha / 255) * e1 * e2;
     kept++;
@@ -341,5 +407,14 @@ export async function cleanSplat(
     ou8[b + 30] = enc(outRot[k * 4 + 1]);
     ou8[b + 31] = enc(outRot[k * 4 + 2]);
   }
-  return { buffer: out, total, kept: order.length };
+  const centers = new Float32Array(order.length * 3);
+  const alphas = new Float32Array(order.length);
+  const colors = new Uint8Array(order.length * 3);
+  for (let j = 0; j < order.length; j++) {
+    const k = order[j];
+    colors[j * 3] = outRgba[k * 4]; colors[j * 3 + 1] = outRgba[k * 4 + 1]; colors[j * 3 + 2] = outRgba[k * 4 + 2];
+    centers[j * 3] = outPos[k * 3]; centers[j * 3 + 1] = outPos[k * 3 + 1]; centers[j * 3 + 2] = outPos[k * 3 + 2];
+    alphas[j] = outRgba[k * 4 + 3] / 255;
+  }
+  return { buffer: out, total, kept: order.length, centers, alphas, colors, offset: [offset.x, offset.y, offset.z] };
 }

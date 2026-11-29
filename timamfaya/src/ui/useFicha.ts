@@ -25,6 +25,11 @@ export interface Params {
    * cards (the panel's "Daños 360°" list shows them); a tapped pin is posted to the parent.
    */
   embed: boolean;
+  /**
+   * `?inapp=1`: the whole viewer inside the Rodi web's 3D section (iframe, can go fullscreen).
+   * Same UI as the standalone page, without the back link to /demo; talks to the parent window.
+   */
+  inapp: boolean;
 }
 
 export function readParams(search: string = window.location.search): Params {
@@ -44,6 +49,7 @@ export function readParams(search: string = window.location.search): Params {
     live: q.get('live') === '1',
     mode: q.get('mode') === 'recon' ? 'recon' : null,
     embed: q.get('embed') === '1',
+    inapp: q.get('inapp') === '1',
   };
 }
 

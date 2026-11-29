@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Loader2, MousePointerClick } from 'lucide-react';
 import { evidenceUrl } from '@/ficha/api';
+import { SOURCE_LABEL, fichaForSource, type DamageSource } from '@/ficha/sources';
 import { fichaToMarkers } from '@/ficha/markers';
 import type { DemoVideoResponse, Ficha, Zona } from '@/ficha/types';
 import { unseenZones } from '@/ficha/views';
@@ -57,10 +58,27 @@ function ViewerApp({ params }: { params: Params }) {
   const [attempt, setAttempt] = useState(0);
   const state = useFicha(params, attempt);
   const backHref = params.session ? `/demo/?s=${encodeURIComponent(params.session)}` : '/demo/';
+  const hosted = params.embed || params.inapp;
+  // Rodi report vs damage AI (reference mode): both by default, the parent web can pick one.
+  const [source, setSource] = useState<DamageSource>('tot');
+  useEffect(() => {
+    if (!hosted) return;
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin || e.data?.type !== 'rodi:source') return;
+      if (e.data.source === 'tot' || e.data.source === 'rodi' || e.data.source === 'ia') setSource(e.data.source);
+    };
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+  }, [hosted]);
+  const iaFicha = state.kind === 'ready' ? state.video?.ficha_ia ?? null : null;
+  const shownFicha = useMemo(
+    () => (state.kind === 'ready' ? fichaForSource(state.ficha, iaFicha, source) : null),
+    [state, iaFicha, source],
+  );
 
   // "El teu cotxe" does not need the damage ficha: don't block it behind the damage AI.
   if (params.mode === 'recon' && params.session && params.videoId && state.kind !== 'ready') {
-    return <ReconOnly session={params.session} videoId={params.videoId} backHref={backHref} damagePending={state.kind !== 'error'} embed={params.embed} />;
+    return <ReconOnly session={params.session} videoId={params.videoId} backHref={backHref} damagePending={state.kind !== 'error'} embed={params.embed} hosted={hosted} />;
   }
   if (state.kind === 'loading') {
     return <StatusScreen kind="loading" title="Carregant la fitxa de danys…" backHref={backHref} />;
@@ -88,7 +106,13 @@ function ViewerApp({ params }: { params: Params }) {
   }
   return (
     <Workspace
-      ficha={state.ficha}
+      ficha={shownFicha ?? state.ficha}
+      sources={iaFicha ? {
+        value: source,
+        onChange: setSource,
+        counts: { tot: state.ficha.danos.length + iaFicha.danos.length, rodi: state.ficha.danos.length, ia: iaFicha.danos.length },
+      } : undefined}
+      hosted={hosted}
       video={state.video}
       session={state.source === 'api' ? params.session : null}
       videoId={state.source === 'api' ? params.videoId : null}
@@ -100,11 +124,17 @@ function ViewerApp({ params }: { params: Params }) {
 }
 
 /** Reconstruction-only view, used by ?mode=recon while the damage ficha is not available. */
-function ReconOnly({ session, videoId, backHref, damagePending, embed = false }: { session: string; videoId: string; backHref: string; damagePending: boolean; embed?: boolean }) {
+function ReconOnly({ session, videoId, backHref, damagePending, embed = false, hosted = false }: { session: string; videoId: string; backHref: string; damagePending: boolean; embed?: boolean; hosted?: boolean }) {
   const recon = useRecon(session, videoId);
-  const damagesHref = `?s=${encodeURIComponent(session)}&v=${encodeURIComponent(videoId)}`;
+  // keep ?embed / ?inapp when leaving "El teu cotxe" for the damages
+  const damagesHref = (() => {
+    const q = new URLSearchParams(window.location.search);
+    q.delete('mode');
+    q.set('s', session); q.set('v', videoId);
+    return `?${q.toString()}`;
+  })();
   return (
-    <div className={embed ? 'app embed' : 'app'}>
+    <div className={hosted ? 'app embed hosted' : 'app'}>
       <div className="stage stage-full">
         <ErrorBoundary fallback={<div className="viewer-fallback">No s'ha pogut mostrar la reconstrucció en aquest dispositiu.</div>}>
           <ReconStage
@@ -116,8 +146,9 @@ function ReconOnly({ session, videoId, backHref, damagePending, embed = false }:
             damagesLabel={damagePending ? 'Veure els danys (encara analitzant…)' : 'Veure els danys'}
           />
         </ErrorBoundary>
+        {!hosted && (
         <header className="topbar">
-          {!embed && (
+          {!embed && !hosted && (
             <a className="btn glass" href={backHref} aria-label="Tornar a la demo">
               <ArrowLeft size={20} aria-hidden="true" />
             </a>
@@ -127,6 +158,7 @@ function ReconOnly({ session, videoId, backHref, damagePending, embed = false }:
             <span className="brand-sub">El teu cotxe</span>
           </div>
         </header>
+        )}
       </div>
     </div>
   );
@@ -142,6 +174,10 @@ interface WorkspaceProps {
   initialMode: StageMode;
   /** Inside the Rodi web panel: 3D only, pins reported to the parent window. */
   embed?: boolean;
+  /** Inside the Rodi web (panel or 3D section): no back link, talks to the parent window. */
+  hosted?: boolean;
+  /** Rodi report vs damage AI switch, only for known example videos with both results. */
+  sources?: { value: DamageSource; onChange: (s: DamageSource) => void; counts: Record<DamageSource, number> };
 }
 
 /** Message the Rodi web panel listens to: the damage tapped in the 3D (ficha.json id). */
@@ -150,7 +186,7 @@ export interface EmbedDamageMessage {
   id: number | null;
 }
 
-function Workspace({ ficha, video, session, videoId, backHref, initialMode, embed = false }: WorkspaceProps) {
+function Workspace({ ficha, video, session, videoId, backHref, initialMode, embed = false, hosted = embed, sources }: WorkspaceProps) {
   const real = !!(session && videoId);
   const fileUrl = useMemo(
     () => (session && videoId ? (rel: string) => evidenceUrl(session, videoId, rel) : null),
@@ -185,7 +221,23 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode, embe
   const fitted = mode === 'recon' && !!fit && !!session && !!videoId;
   const [carModePick, setCarModePick] = useState<RealCarMode | null>(null);
   // Default: the cleaned reconstruction snapped onto the coloured model ("Combinat").
-  const carMode: RealCarMode = carModePick ?? 'combinat';
+  // Inside the Rodi web the small viewer is compact (car + pins + «Model real / Model 3D»);
+  // in fullscreen the parent says so and the whole "Combinat" comes back, as in the demo.
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    if (!hosted) return;
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin === window.location.origin && e.data?.type === 'rodi:ui') setFull(!!e.data.full);
+    };
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+  }, [hosted]);
+  const compact = hosted && !full;
+  const [compactPick, setCompactPick] = useState<'real' | 'model'>('real');
+  // compact «Model real» = the cleaned reconstruction (Combinat at 0 %: model only in the holes)
+  const carMode: RealCarMode = compact ? (compactPick === 'model' ? 'model' : 'combinat') : carModePick ?? 'combinat';
+  const [overlayPick, setModelOverlay] = useState(0); // Combinat slider: 3D model over the reconstruction
+  const modelOverlay = compact ? 0 : overlayPick;
   const [realState, setRealState] = useState<RealCarState>({ splat: 'loading', bake: 'loading', clean: 'loading' });
   const onRealStatus = useCallback<NonNullable<RealCarProps['onStatus']>>((part, st) => {
     setRealState(prev => (prev[part] === st ? prev : { ...prev, [part]: st }));
@@ -204,7 +256,10 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode, embe
           splatUrl: reconFileUrl(session, videoId, (fit.car_splat ?? 0) > 500 ? 'car.splat' : 'model.splat'),
           transform: fit.splat_transform,
           mode: carMode,
-          bakeColors: true,
+          overlay: modelOverlay,
+          appear: compact ? 'quick' : 'epic',
+          bakeColors: carMode === 'model' || modelOverlay > 0, // paint the model only once it is shown
+          slowReveal: recon.status?.source === 'precalculada',
           sfmUrl: previewUrl(session, videoId, 'sfm.json'),
           texBase: `/demo/recon/${encodeURIComponent(session)}/${encodeURIComponent(videoId)}/preview`,
           onStatus: onRealStatus,
@@ -212,14 +267,20 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode, embe
           onCleanProgress,
         }
       : undefined),
-    [fitted, fit, session, videoId, carMode, onRealStatus, onBakeProgress, onCleanProgress],
+    [fitted, fit, session, videoId, carMode, modelOverlay, compact, recon.status?.source, onRealStatus, onBakeProgress, onCleanProgress],
   );
   const fitBox = fitted && fit ? fit.box_m : undefined;
   const liveHref = session && videoId ? `?s=${encodeURIComponent(session)}&v=${encodeURIComponent(videoId)}&live=1` : '';
 
   const visible = useMemo(() => items.filter(i => matchesFilter(i, filter)), [items, filter]);
   const visibleIds = useMemo(() => new Set(visible.map(i => i.id)), [visible]);
-  const viewerMarkers = useMemo(() => markers.filter(m => visibleIds.has(m.id)), [markers, visibleIds]);
+  // Inside the Rodi web only what the model is sure about (≥ 50 %) is pinned, like its lists;
+  // a "possible" shows only while it is selected from the web.
+  const possibleIds = useMemo(() => new Set(items.filter(i => i.possible).map(i => i.id)), [items]);
+  const viewerMarkers = useMemo(
+    () => markers.filter(m => visibleIds.has(m.id) && (!hosted || !possibleIds.has(m.id) || m.id === selectedId)),
+    [markers, visibleIds, hosted, possibleIds, selectedId],
+  );
   // Navigation order = what the list shows (sure first, then possibles when "Tots").
   const order = useMemo(
     () => (filter === 'all' ? [...visible.filter(i => !i.possible), ...visible.filter(i => i.possible)] : visible),
@@ -241,7 +302,7 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode, embe
 
   // ---- car template: viewer override > picked on upload > default sedan ----
   const templates = useTemplateIndex();
-  const template = findTemplate(templates, [prefs.model, video?.car_model].find(id => !!id && templates.some(t => t.id === id)));
+  const template = findTemplate(templates, [prefs.model, video?.car_model, recon.status?.car_model].find(id => !!id && templates.some(t => t.id === id)));
   const viewerTemplate = useMemo<ViewerTemplate>(
     () => ({ url: template.url, partsZones: template.partsZones }),
     [template.url, template.partsZones],
@@ -267,17 +328,17 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode, embe
   }, [items, highlightGroup, fitted]);
 
   const onViewerSelect = useCallback((id: string | null) => {
-    if (embed && window.parent !== window) {
+    if (hosted && window.parent !== window) {
       const msg: EmbedDamageMessage = { type: 'rodi:dano', id: id === null ? null : Number(id) };
       window.parent.postMessage(msg, window.location.origin);
     }
     if (id === null) { setSelectedId(null); return; }
     select(id);
-  }, [select, embed]);
+  }, [select, hosted]);
 
   // The panel asks to frame a damage picked in its own "Daños 360°" list.
   useEffect(() => {
-    if (!embed) return;
+    if (!hosted) return;
     const onMsg = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.data?.type !== 'rodi:focus') return;
       const id = e.data.id == null ? null : String(e.data.id);
@@ -286,7 +347,7 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode, embe
     };
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
-  }, [embed, items, select]);
+  }, [hosted, items, select]);
 
   const onZoneSelect = useCallback((zona: Zona | null) => {
     setSelectedId(null);
@@ -321,7 +382,7 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode, embe
     : items.length ? plural(items.length, 'possible dany', 'possibles danys') : 'Cap dany detectat';
 
   return (
-    <div className={embed ? 'app embed' : 'app'}>
+    <div className={compact ? 'app embed hosted' : 'app'}>
       <div className="stage">
         {mode === 'recon' && session && videoId && !fitted ? (
           <ErrorBoundary fallback={<div className="viewer-fallback">No s'ha pogut mostrar la reconstrucció en aquest dispositiu.</div>}>
@@ -344,13 +405,15 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode, embe
               template={viewerTemplate}
               onSelect={onViewerSelect}
               onZoneSelect={onZoneSelect}
+              minimal={compact}
             />
           </Suspense>
         </ErrorBoundary>
         )}
 
+        {!compact && (
         <header className="topbar">
-          {!embed && (
+          {!embed && !hosted && (
             <a className="btn glass" href={backHref} aria-label="Tornar a la demo">
               <ArrowLeft size={20} aria-hidden="true" />
             </a>
@@ -360,14 +423,34 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode, embe
             <span className="brand-sub">Rodi Motor Services</span>
           </div>
           {ficha.is_simulated && <span className="badge-sim" role="status">DADES SIMULADES</span>}
+          {sources && (
+            <div className="source-switch glass" role="radiogroup" aria-label="Origen dels danys">
+              {(['tot', 'rodi', 'ia'] as const).map(k => (
+                <button key={k} type="button" role="radio" aria-checked={sources.value === k}
+                  className={sources.value === k ? 'is-on' : undefined} onClick={() => sources.onChange(k)}>
+                  {SOURCE_LABEL[k]} <span className="num">{sources.counts[k]}</span>
+                </button>
+              ))}
+            </div>
+          )}
           {real && <span className="topbar-right"><ModeSwitch mode={mode} onChange={setMode} status={recon.status} /></span>}
         </header>
-
-        {fitted && recon.status && (
-          <RealCarBar mode={carMode} onMode={setCarModePick} status={recon.status} state={realState} liveHref={liveHref} />
         )}
 
-        {(mode === 'generic' || fitted) && <>
+        {fitted && recon.status && !compact && (
+          <RealCarBar mode={carMode} onMode={setCarModePick} overlay={modelOverlay} onOverlay={setModelOverlay} status={recon.status} state={realState} liveHref={liveHref} />
+        )}
+
+        {fitted && compact && (
+          <div className="compact-modes" role="radiogroup" aria-label="Com es veu el cotxe">
+            {([['real', 'Model real'], ['model', 'Model 3D']] as const).map(([k, label]) => (
+              <button key={k} type="button" role="radio" aria-checked={compactPick === k} className={compactPick === k ? 'is-on' : undefined} onClick={() => setCompactPick(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        {(mode === 'generic' || fitted) && !compact && <>
         <div className="legend" aria-hidden="true">
           <span><i className="lg alta" />Alta</span>
           <span><i className="lg media" />Mitjana</span>
@@ -379,7 +462,7 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode, embe
         </>}
       </div>
 
-      {!embed && (
+      {!compact && (
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen} peek={peek} bodyRef={bodyRef}>
         {selected ? (
           <DamageCard

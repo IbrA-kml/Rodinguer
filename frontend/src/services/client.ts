@@ -58,6 +58,8 @@ export interface VehicleDetail {
   vehicle: ClientVehicle;
   videos: VideoJob[];
   photos: TirePhoto[];
+  /** Sesión de la IA del vehículo: vídeo 360° analizado, daños (informe Rodi / IA) y modelo 3D. */
+  ai?: { session: string; videoId: string | null; ficha: Ficha | null; ficha_ia: Ficha | null } | null;
 }
 
 export interface NewVehicle {

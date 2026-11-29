@@ -9,7 +9,7 @@
 import { Auth0Provider, useAuth0 } from '@auth0/auth0-react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ROLE_META, isRole, makeDemoUser, primaryRole, type RodiUser, type UserRole } from './roles';
+import { ROLE_META, isDemoPerson, isRole, makeDemoUser, primaryRole, type DemoPerson, type RodiUser, type UserRole } from './roles';
 
 const env = import.meta.env;
 const AUTH0_DOMAIN = env.VITE_AUTH0_DOMAIN ?? '';
@@ -30,6 +30,7 @@ export const auth0Configured =
 export const demoAllowed = env.VITE_ALLOW_DEMO !== 'false';
 
 const DEMO_KEY = 'rodi.demoRole';
+const DEMO_PERSON_KEY = 'rodi.demoPerson';
 
 export interface AuthContextValue {
   user: RodiUser | null;
@@ -39,7 +40,7 @@ export interface AuthContextValue {
   /** Mensaje de error devuelto por Auth0 al volver del login. */
   error: string | null;
   loginWithAuth0: (opts: { role: UserRole; returnTo?: string; signup?: boolean; loginHint?: string }) => Promise<void>;
-  loginDemo: (role: UserRole) => void;
+  loginDemo: (role: UserRole, person?: DemoPerson) => void;
   logout: () => void;
   getAuthHeaders: () => Promise<Record<string, string>>;
   apiFetch: (path: string, init?: RequestInit) => Promise<Response>;
@@ -56,27 +57,54 @@ function readDemoRole(): UserRole | null {
   }
 }
 
+function readDemoPerson(): DemoPerson | null {
+  try {
+    const v = sessionStorage.getItem(DEMO_PERSON_KEY);
+    return isDemoPerson(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Cabeceras demo: rol y, para un cliente con nombre, `x-demo-user`. */
+function demoHeaders(user: RodiUser | null): Record<string, string> {
+  if (!user) return {};
+  return user.demoPerson
+    ? { 'x-demo-role': user.role, 'x-demo-user': user.demoPerson }
+    : { 'x-demo-role': user.role };
+}
+
 /** Sesión demo: se guarda en sessionStorage para sobrevivir a una recarga. */
 function useDemoSession() {
   const [role, setRole] = useState<UserRole | null>(() => (demoAllowed ? readDemoRole() : null));
-  const start = useCallback((r: UserRole) => {
+  const [person, setPerson] = useState<DemoPerson | null>(() => (demoAllowed ? readDemoPerson() : null));
+  const start = useCallback((r: UserRole, p?: DemoPerson) => {
     if (!demoAllowed) return;
+    const who = r === 'cliente' && p ? p : null;
     try {
       sessionStorage.setItem(DEMO_KEY, r);
+      if (who) sessionStorage.setItem(DEMO_PERSON_KEY, who);
+      else sessionStorage.removeItem(DEMO_PERSON_KEY);
     } catch {
       /* sin almacenamiento: la sesión dura hasta recargar */
     }
     setRole(r);
+    setPerson(who);
   }, []);
   const end = useCallback(() => {
     try {
       sessionStorage.removeItem(DEMO_KEY);
+      sessionStorage.removeItem(DEMO_PERSON_KEY);
     } catch {
       /* nada que limpiar */
     }
     setRole(null);
+    setPerson(null);
   }, []);
-  const user = useMemo(() => (role ? makeDemoUser(role) : null), [role]);
+  const user = useMemo(
+    () => (role ? makeDemoUser(role, role === 'cliente' ? person ?? undefined : undefined) : null),
+    [role, person],
+  );
   return { user, start, end };
 }
 
@@ -94,8 +122,7 @@ function makeApiFetch(getAuthHeaders: () => Promise<Record<string, string>>) {
 function DemoOnlyBridge({ children }: { children: ReactNode }) {
   const demo = useDemoSession();
   const value = useMemo<AuthContextValue>(() => {
-    const getAuthHeaders = async (): Promise<Record<string, string>> =>
-      demo.user ? { 'x-demo-role': demo.user.role } : {};
+    const getAuthHeaders = async (): Promise<Record<string, string>> => demoHeaders(demo.user);
     return {
       user: demo.user,
       isLoading: false,
@@ -146,7 +173,7 @@ function Auth0Bridge({ children }: { children: ReactNode }) {
         const token = await getAccessTokenSilently({ authorizationParams: { audience: AUTH0_AUDIENCE } });
         return { Authorization: `Bearer ${token}` };
       }
-      return demo.user ? { 'x-demo-role': demo.user.role } : {};
+      return demoHeaders(demo.user);
     };
     return {
       user: auth0User ?? demo.user,

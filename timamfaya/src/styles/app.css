@@ -362,3 +362,44 @@ details[open] > summary::before { transform: rotate(45deg); }
 @media (min-width: 900px), (orientation: landscape) and (min-width: 600px) {
   .app.embed .stage { right: 0; }
 }
+
+/* ---------- Rodi report vs damage AI (reference mode) ---------- */
+.source-switch {
+  display: inline-flex; gap: 2px; padding: 3px; border-radius: 99px; flex: none;
+  background: rgba(27, 31, 35, .82); border: 1px solid var(--line);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.source-switch button {
+  border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600;
+  padding: 6px 10px; border-radius: 99px; cursor: pointer; white-space: nowrap; min-height: 30px;
+}
+.source-switch button .num { opacity: .7; font-variant-numeric: tabular-nums; margin-left: 2px; }
+.source-switch button.is-on { background: var(--accent); color: var(--accent-ink); }
+.source-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 560px) {
+  .topbar { flex-wrap: wrap; }
+  .source-switch { order: 3; width: 100%; justify-content: space-between; }
+  .source-switch button { flex: 1; padding: 6px 4px; }
+}
+
+/* Inside the Rodi web: nothing on top of the car but the pins */
+.app.hosted .stage { background: radial-gradient(ellipse at 50% 60%, #22272c 0%, var(--bg) 70%); }
+
+/* Small viewer inside the Rodi web: «Model real / Model 3D» */
+.compact-modes {
+  position: absolute; z-index: 2;
+  left: 12px; bottom: 12px;
+  display: inline-flex; gap: 2px; padding: 3px;
+  border-radius: 99px;
+  background: rgba(17, 20, 23, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.compact-modes button {
+  border: 0; background: transparent; color: var(--muted);
+  font: inherit; font-size: 13px; font-weight: 700;
+  min-height: 32px; padding: 0 14px; border-radius: 99px; cursor: pointer; white-space: nowrap;
+  transition: background .15s var(--ease), color .15s var(--ease);
+}
+.compact-modes button.is-on { background: var(--accent); color: var(--accent-ink); }
+.compact-modes button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

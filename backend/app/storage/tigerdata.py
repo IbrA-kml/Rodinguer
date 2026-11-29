@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
@@ -78,7 +79,8 @@ def classify(path: Path, captures: Path) -> tuple[str, str | None, str] | None:
         return session, tire, "tread_changed"
     if name == "truth.json" and tire:
         return session, tire, "truth"
-    if name == "ficha.json" and len(parts) >= 3 and parts[1].startswith("video360_"):
+    # ficha_ia.json: the AI's own result next to Rodi's report (reference mode), written later
+    if name in ("ficha.json", "ficha_ia.json") and len(parts) >= 3 and parts[1].startswith("video360_"):
         return session, None, "damage_360"
     if name == "session.json":
         return session, None, "session"
@@ -86,6 +88,10 @@ def classify(path: Path, captures: Path) -> tuple[str, str | None, str] | None:
 
 
 # --- the whole inspection as one JSON --------------------------------------------------
+
+# Spanish plate, current (1234-BCD) or old provincial (B-1234-XY), with or without separators
+_PLATE_RE = re.compile(r"(\d{4}[\s-]?[B-DF-HJ-NP-TV-Z]{3}|[A-Z]{1,2}[\s-]?\d{4}[\s-]?[A-Z]{1,2})", re.I)
+
 
 def build_report(session_dir: Path) -> dict:
     from app.api import demo
@@ -115,20 +121,27 @@ def build_report(session_dir: Path) -> dict:
     for vj in sorted(session_dir.glob("video360_*.json")):
         v = demo._read_json(vj) or {}
         ficha = demo._read_json(session_dir / f"{vj.stem}_ai" / "ficha.json")
+        # reference mode: `ficha` is Rodi's report, `ficha_ia` the damage AI on the same video
+        ficha_ia = demo._read_json(session_dir / f"{vj.stem}_ai" / "ficha_ia.json") \
+            if (ficha or {}).get("modo") == "referencia" else None
         videos.append({"id": vj.stem, "status": (v.get("damage") or {}).get("status"),
                        "reference": (v.get("damage") or {}).get("reference"),
-                       "ficha": ficha})
+                       "ficha": ficha, "ficha_ia": ficha_ia})
     plate = None
     for v in videos:
         if v["ficha"] and v["ficha"].get("matricula"):
             plate = v["ficha"]["matricula"]
             break
+    label = meta.get("vehicle") or None
+    if not plate and label and _PLATE_RE.fullmatch(label.strip()):
+        # the web panel creates the AI session with the licence plate as the vehicle name
+        plate = label.strip().upper().replace(" ", "-")
     return {
         "schema": SCHEMA,
         "session": session_dir.name,
         "created": meta.get("created"),
         "updated": datetime.now(timezone.utc).isoformat(),
-        "vehicle": {"label": meta.get("vehicle") or None, "plate": plate},
+        "vehicle": {"label": label, "plate": plate},
         "tires": tires,
         "damage_360": videos,
     }

@@ -8,7 +8,8 @@ export const SIGN_CONFIDENCE_OK = 0.6;
 
 /** "Real" (raw reconstruction only) is still a code path in the viewer but not offered here. */
 const MODES: Array<{ id: RealCarMode; label: string; title: string }> = [
-  { id: 'combinat', label: 'Combinat', title: 'La reconstrucció del teu vídeo sobre el model 3D, que omple els forats' },
+  { id: 'combinat', label: 'Combinat', title: 'La reconstrucció del teu vídeo, lleugerament corregida amb el model 3D' },
+  { id: 'real', label: 'Només real', title: 'La reconstrucció del teu vídeo tal qual (sense terra ni fulles)' },
   { id: 'model', label: 'Només model', title: 'Només el model 3D, pintat amb els colors del teu vídeo' },
 ];
 
@@ -26,13 +27,15 @@ export interface RealCarState {
 interface Props {
   mode: RealCarMode;
   onMode: (m: RealCarMode) => void;
+  overlay: number;
+  onOverlay: (v: number) => void;
   status: ReconStatus;
   state: RealCarState;
   liveHref: string;
 }
 
-/** "El teu cotxe" with the fitted car: Combinat · Només model + honest badges. */
-export function RealCarBar({ mode, onMode, status, state, liveHref }: Props) {
+/** "El teu cotxe" with the fitted car: Combinat · Només real · Només model + honest badges. */
+export function RealCarBar({ mode, onMode, overlay, onOverlay, status, state, liveHref }: Props) {
   const conf = status.align?.sign_confidence ?? 0;
   const baked = state.bake === 'ready';
   const combined = mode === 'combinat';
@@ -51,7 +54,7 @@ export function RealCarBar({ mode, onMode, status, state, liveHref }: Props) {
       ? `Netejant la reconstrucció…${state.cleanPct ? ` ${state.cleanPct} %` : ''}`
       : (combined && state.clean === 'ready' && state.splat === 'loading') || (mode === 'real' && state.splat === 'loading')
         ? 'Carregant la reconstrucció…'
-        : mode !== 'real' && state.bake === 'loading'
+        : (mode === 'model' || (combined && overlay > 0)) && state.bake === 'loading'
           ? `Pintant el model amb el teu vídeo…${state.bakePct ? ` ${state.bakePct} %` : ''}`
           : null;
   const q = status.quality;
@@ -64,6 +67,21 @@ export function RealCarBar({ mode, onMode, status, state, liveHref }: Props) {
           </button>
         ))}
       </div>
+      {mode === 'combinat' && (
+        <label className="realcar-slider" title="Quant tapa el model 3D la reconstrucció del vídeo">
+          <span>Model per sobre</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={Math.round(overlay * 100)}
+            onChange={(e) => onOverlay(Number(e.target.value) / 100)}
+            aria-label="Model 3D per sobre de la reconstrucció"
+          />
+          <output>{Math.round(overlay * 100)} %</output>
+        </label>
+      )}
       <span className={`recon-badge ${q === 'bona' || !q ? 'q-bona' : `q-${q}`}`} role="status">
         {q && q !== 'bona' ? <AlertTriangle size={13} aria-hidden="true" /> : <Sparkles size={13} aria-hidden="true" />}
         {badge}

@@ -1,7 +1,8 @@
 import { chalkLoop } from '@/components/chalk/Chalk';
-import type { KeyboardEvent } from 'react';
+import { useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Dano, TireAnalysis, TirePosition } from '@/data/types';
 import { cx } from '@/lib/format';
+import { IA_ID_OFFSET } from '@/lib/damageSources';
 import { POSITION_LABEL, POSITIONS, lifeRatio, tireHealth } from '@/lib/tires';
 
 /**
@@ -78,6 +79,25 @@ function damagePoint(d: Dano): { x: number; y: number } | null {
   return { x: b.x + u * b.w, y: b.y + b.h / 2 }; // u: izquierda -> derecha
 }
 
+/** Esquema → (zona, u, v): l'invers de damagePoint, per deixar-hi un punt (danys que afegeix el client). */
+export function pointToZone(x: number, y: number): { zona: string; u: number; v: number } | null {
+  const inside = Object.entries(ZONE_BOX).filter(([, b]) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+  // les peces laterals (portes, aletes) són primes: tenen prioritat sobre el capó o el sostre
+  const hit = inside.find(([, b]) => b.lateral) ?? inside[0];
+  if (!hit) return null;
+  const [zona, b] = hit;
+  const cl = (n: number) => Math.round(Math.min(1, Math.max(0, n)) * 1000) / 1000;
+  if (b.lateral) return { zona, u: cl((y - b.y) / b.h), v: 0.5 };
+  if (zona === 'capo' || zona === 'techo') return { zona, u: cl((x - b.x) / b.w), v: cl((y - b.y) / b.h) };
+  return { zona, u: cl((x - b.x) / b.w), v: 0.5 };
+}
+
+/** Punt (zona, u, v) a l'esquema (per pintar els danys que afegeix el client). */
+export const zonePoint = (zona: string, u: number, v: number) => damagePoint({ zona, u, v } as Dano);
+
+/** Zones on el client pot marcar un dany, amb el nom en català. */
+export const MARKABLE_ZONES = (): [string, string][] => Object.keys(ZONE_BOX).map((z) => [z, zoneName(z)]);
+
 export const ZONE_NAMES: Record<string, string> = {
   capo: 'Capó',
   techo: 'Sostre',
@@ -135,6 +155,9 @@ export function VehicleDiagram({
   onSelectTire,
   onSelectDano,
   onSelectZone,
+  clientPins = [],
+  placing = false,
+  onPlace,
 }: {
   tires: Record<TirePosition, TireAnalysis>;
   danos: Dano[];
@@ -147,7 +170,41 @@ export function VehicleDiagram({
   onSelectTire: (t: TirePosition) => void;
   onSelectDano: (id: number) => void;
   onSelectZone: (z: string | null) => void;
+  /** Danys que ha afegit el client (punt lila amb vora discontínua). */
+  clientPins?: { key: string; zona: string; u: number; v: number; label: string; draft?: boolean }[];
+  /** Mode «marca el dany»: un clic (o deixar-hi el punt arrossegat) dona zona + posició. */
+  placing?: boolean;
+  onPlace?: (p: { zona: string; u: number; v: number }) => void;
 }) {
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const toSvg = (clientX: number, clientY: number) => {
+    const svg = svgRef.current;
+    const ctm = svg?.getScreenCTM();
+    if (!svg || !ctm) return null;
+    const p = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse());
+    return pointToZone(p.x, p.y);
+  };
+  const place = (clientX: number, clientY: number) => {
+    const hit = toSvg(clientX, clientY);
+    if (hit) onPlace?.(hit);
+  };
+  const dropProps = onPlace
+    ? {
+        onDragOver: (e: DragEvent) => {
+          if (!e.dataTransfer.types.includes('application/x-rodi-pin')) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+          setDragOver(true);
+        },
+        onDragLeave: () => setDragOver(false),
+        onDrop: (e: DragEvent) => {
+          e.preventDefault();
+          setDragOver(false);
+          place(e.clientX, e.clientY);
+        },
+      }
+    : {};
   const damaged = new Set(danos.map((d) => ZONE_ALIAS[d.zona] ?? d.zona));
   const hover = (key: string) => ({
     onMouseEnter: () => onHot(key),
@@ -157,7 +214,14 @@ export function VehicleDiagram({
   });
 
   return (
-    <svg className="diagram" viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Esquema del vehicle vist des de dalt">
+    <svg
+      ref={svgRef}
+      className={cx('diagram', placing && 'is-placing', dragOver && 'is-drop')}
+      viewBox={`0 0 ${W} ${H}`}
+      role="group"
+      aria-label="Esquema del vehicle vist des de dalt"
+      {...dropProps}
+    >
       <defs>
         {/* Rayat de tiza per a les peces amb danys (com qui ratlla la peça a la pissarra) */}
         <pattern id="dmg-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
@@ -306,10 +370,11 @@ export function VehicleDiagram({
               d.estado === 'pendiente_verificar' && 'is-pending',
               selectedDano === d.id && 'is-selected',
               hot === `d-${d.id}` && 'is-hot',
+              d.id >= IA_ID_OFFSET && 'is-ia',
             )}
             role="button"
             tabIndex={0}
-            aria-label={`Dany ${d.id}: ${d.descripcion} a ${zoneName(d.zona)}`}
+            aria-label={`${d.id >= IA_ID_OFFSET ? `IA ${d.id - IA_ID_OFFSET}` : `Dany ${d.id}`}: ${d.descripcion} a ${zoneName(d.zona)}`}
             onClick={() => onSelectDano(d.id)}
             onKeyDown={onActivate(() => onSelectDano(d.id))}
             {...hover(`d-${d.id}`)}
@@ -325,6 +390,28 @@ export function VehicleDiagram({
           </g>
         );
       })}
+      {/* Danys que ha afegit el client */}
+      {clientPins.map((p) => {
+        const pt = zonePoint(p.zona, p.u, p.v);
+        if (!pt) return null;
+        return (
+          <g key={p.key} className={cx('client-pin', p.draft && 'is-draft', hot === p.key && 'is-hot')} aria-label={`Afegit pel client: ${p.label}`} {...hover(p.key)}>
+            <circle cx={pt.x} cy={pt.y} r={11} className="client-pin-ring" />
+            <circle cx={pt.x} cy={pt.y} r={5.5} className="client-pin-dot" />
+          </g>
+        );
+      })}
+      {/* Mode «marca el dany»: tota la carrosseria accepta el clic */}
+      {placing && onPlace && (
+        <rect
+          x={0}
+          y={0}
+          width={W}
+          height={H}
+          className="place-capture"
+          onPointerUp={(e: PointerEvent) => place(e.clientX, e.clientY)}
+        />
+      )}
     </svg>
   );
 }

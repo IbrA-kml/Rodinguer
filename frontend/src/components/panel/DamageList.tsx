@@ -1,6 +1,8 @@
 import { Check, ChevronDown, CircleDot, Trash2, Video, X } from 'lucide-react';
+import { useState } from 'react';
 import type { Severidad } from '@/data/types';
 import { cx } from '@/lib/format';
+import { SOURCE_META, pct, type DamageSource } from '@/lib/damageSources';
 import { ChalkDoodle } from '@/components/chalk/Chalk';
 import { zoneName } from './VehicleDiagram';
 
@@ -17,12 +19,31 @@ export interface ListItem {
   image: string | null;
   t_video?: [number, number];
   note?: string;
+  /** Origen del daño: informe de Rodi o IA 360° (ver lib/damageSources.ts). */
+  source?: DamageSource;
+  /** El mecánico puede confirmarlo o descartarlo (solo la ficha principal). */
+  reviewable?: boolean;
+  /** Bloque de la lista: «Informe Rodi», «IA 360°», «Possibles», «Pneumàtics». */
+  group?: string;
+  /** Clau per a «accepta / refuta» (services/damageFeedback.ts). */
+  verdictKey?: string;
+  /** El que n'ha dit qui mira (taller) i l'altra banda (client). */
+  myVerdict?: 'accepta' | 'refuta' | null;
+  otherVerdict?: { who: string; verdict: 'accepta' | 'refuta' } | null;
+  /** Clau compartida amb l'esquema quan no és `d-<id>` (danys afegits pel client). */
+  hotKey?: string;
+}
+
+/** Bloque plegado al principio (p. ej. los posibles < 50 %), con su explicación y una acción. */
+export interface FoldedGroup {
+  hint: string;
+  action?: { label: string; onClick: () => void };
 }
 
 const SEV: Record<Severidad, string> = { alta: 'Alta', media: 'Mitjana', baja: 'Baixa' };
 
 /** Clave compartida con el esquema: el pin del daño o la rueda. */
-export const hotKeyOf = (i: ListItem) => (i.kind === 'dano' ? `d-${i.danoId}` : `t-${i.zona}`);
+export const hotKeyOf = (i: ListItem) => i.hotKey ?? (i.kind === 'dano' ? `d-${i.danoId}` : `t-${i.zona}`);
 
 export function DamageList({
   items,
@@ -32,7 +53,8 @@ export function DamageList({
   onClearZone,
   hot,
   onHot,
-  onReview,
+  onVerdict,
+  folded = {},
 }: {
   items: ListItem[];
   openKey: string | null;
@@ -41,10 +63,24 @@ export function DamageList({
   onClearZone: () => void;
   hot: string | null;
   onHot: (key: string | null) => void;
-  /** Revisión del mecánico de un daño de la IA: confirmarlo o descartarlo. */
-  onReview?: (danoId: number, decision: 'confirmado' | 'descartado') => void;
+  /** Opinió del taller sobre un problema: l'accepta o el refuta (null = treu-la). */
+  onVerdict?: (item: ListItem, verdict: 'accepta' | 'refuta' | null) => void;
+  /** Bloques que salen plegados (nombre → explicación y acción opcional). */
+  folded?: Record<string, FoldedGroup>;
 }) {
+  const [unfolded, setUnfolded] = useState<Set<string>>(new Set());
+  const toggleGroup = (g: string) =>
+    setUnfolded((cur) => {
+      const next = new Set(cur);
+      if (next.has(g)) next.delete(g);
+      else next.add(g);
+      return next;
+    });
   const shown = zoneFilter ? items.filter((i) => i.zona === zoneFilter) : items;
+  // con dos orígenes, la lista va por bloques (en el orden en que llegan) con su recuento
+  const groups = shown.some((i) => i.group)
+    ? [...new Set(shown.map((i) => i.group ?? ''))].map((g) => ({ name: g, items: shown.filter((i) => (i.group ?? '') === g) }))
+    : [{ name: '', items: shown }];
   return (
     <div className="damage-list">
       {zoneFilter && (
@@ -59,8 +95,34 @@ export function DamageList({
           <p className="empty-line">{zoneFilter ? 'Cap dany en aquesta zona.' : 'Cap dany ni alerta.'}</p>
         </div>
       ) : (
+        groups.map((g) => (
+        <section key={g.name || 'all'} className={cx('dmg-group', g.name && 'has-head', folded[g.name] && 'is-folded')} aria-label={g.name || undefined}>
+          {g.name && !folded[g.name] && (
+            <h3 className="dmg-group-head">
+              {g.name} <span className="num">{g.items.length}</span>
+            </h3>
+          )}
+          {g.name && folded[g.name] && (
+            <div className="dmg-fold">
+              <button type="button" className="dmg-fold-head" aria-expanded={unfolded.has(g.name) || !!zoneFilter} onClick={() => toggleGroup(g.name)}>
+                <span>
+                  <strong>
+                    {g.name} <span className="num">{g.items.length}</span>
+                  </strong>
+                  <span className="dmg-fold-hint">{folded[g.name].hint}</span>
+                </span>
+                <ChevronDown className="chev" aria-hidden />
+              </button>
+              {folded[g.name].action && (unfolded.has(g.name) || zoneFilter) && (
+                <button type="button" className="btn btn-secondary btn-sm dmg-fold-action" onClick={folded[g.name].action!.onClick}>
+                  <Trash2 aria-hidden /> {folded[g.name].action!.label}
+                </button>
+              )}
+            </div>
+          )}
+        {(!folded[g.name] || unfolded.has(g.name) || zoneFilter) && (
         <ul>
-          {shown.map((i) => {
+          {g.items.map((i) => {
             const open = openKey === i.key;
             const hk = hotKeyOf(i);
             const leave = () => hot === hk && onHot(null);
@@ -82,6 +144,17 @@ export function DamageList({
                     <span className="dmg-meta">
                       {i.kind === 'dano' ? <Video aria-hidden /> : <CircleDot aria-hidden />}
                       {zoneName(i.zona)}
+                      {i.otherVerdict && (
+                        <span className={cx('verdict-tag', `is-${i.otherVerdict.verdict}`)}>
+                          {i.otherVerdict.who}: {i.otherVerdict.verdict === 'accepta' ? 'hi és' : 'no hi és'}
+                        </span>
+                      )}
+                      {i.kind === 'dano' && i.confianza != null && i.source !== 'rodi' && (
+                        <span className="dmg-conf num" title="Confiança de la IA">
+                          {pct(i.confianza)}
+                        </span>
+                      )}
+                      {i.source && !i.group && <span className={cx('src-tag', `is-${i.source}`)}>{SOURCE_META[i.source].short}</span>}
                     </span>
                   </span>
                   <span className={cx('pill', `sev-${i.severidad}`)}>{SEV[i.severidad]}</span>
@@ -123,15 +196,26 @@ export function DamageList({
                       )}
                     </dl>
                     {i.note && <p className="dmg-note">{i.note}</p>}
-                    {onReview && i.kind === 'dano' && i.danoId != null && (
-                      <div className="dmg-review" role="group" aria-label="Revisió del mecànic">
-                        {i.estado === 'pendiente_verificar' && (
-                          <button type="button" className="btn btn-dark btn-sm" onClick={() => onReview(i.danoId!, 'confirmado')}>
-                            <Check aria-hidden /> Confirma
-                          </button>
-                        )}
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => onReview(i.danoId!, 'descartado')}>
-                          <Trash2 aria-hidden /> Descarta
+                    {i.source === 'ia' && i.reviewable === false && (
+                      <p className="dmg-note">Detecció de la IA sobre el mateix vídeo, per comparar amb l’informe de Rodi.</p>
+                    )}
+                    {onVerdict && i.verdictKey && (
+                      <div className="dmg-review" role="group" aria-label="El taller accepta o refuta el problema">
+                        <button
+                          type="button"
+                          className={cx('btn btn-sm', i.myVerdict === 'accepta' ? 'btn-primary' : 'btn-dark')}
+                          aria-pressed={i.myVerdict === 'accepta'}
+                          onClick={() => onVerdict(i, i.myVerdict === 'accepta' ? null : 'accepta')}
+                        >
+                          <Check aria-hidden /> Accepta
+                        </button>
+                        <button
+                          type="button"
+                          className={cx('btn btn-sm', i.myVerdict === 'refuta' ? 'btn-danger' : 'btn-secondary')}
+                          aria-pressed={i.myVerdict === 'refuta'}
+                          onClick={() => onVerdict(i, i.myVerdict === 'refuta' ? null : 'refuta')}
+                        >
+                          <X aria-hidden /> Refuta
                         </button>
                       </div>
                     )}
@@ -141,6 +225,9 @@ export function DamageList({
             );
           })}
         </ul>
+        )}
+        </section>
+        ))
       )}
     </div>
   );

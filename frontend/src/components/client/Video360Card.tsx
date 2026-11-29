@@ -4,6 +4,8 @@ import { Button } from '@/components/Button';
 import { zoneName } from '@/components/panel/VehicleDiagram';
 import { cx, formatBytes, formatDateTime } from '@/lib/format';
 import { VIDEO_STATUS_LABEL, apiUrl, type VideoJob } from '@/services/client';
+import { damageTitle, isSure, pct } from '@/lib/damageSources';
+import type { Dano } from '@/data/types';
 
 export type UploadState = { phase: 'idle' } | { phase: 'uploading'; progress: number } | { phase: 'error'; message: string } | { phase: 'done'; message: string };
 
@@ -23,7 +25,20 @@ export function Video360Card({
   const fileInput = useRef<HTMLInputElement>(null);
   const latest = videos[0] ?? null;
   const busy = upload.phase === 'uploading';
-  const danos = latest?.status === 'completed' ? (latest.ai_ficha?.danos ?? []) : [];
+  const all = latest?.status === 'completed' ? (latest.ai_ficha?.danos ?? []) : [];
+  // criterio de la demo: < 50 % es un «posible» y va plegado
+  const danos = all.filter(isSure);
+  const maybe = all.filter((d) => !isSure(d));
+  const row = (d: Dano) => (
+    <li key={d.id}>
+      <span className={cx('sev-dot', `is-${d.severidad}`)} aria-hidden />
+      <span className="cl-damage-text">
+        <strong>{damageTitle(d)}</strong> {zoneName(d.zona)}
+      </span>
+      {d.metodo_zona !== 'referencia' && <span className="cl-damage-conf num">{pct(d.confianza)}</span>}
+      <span className="cl-damage-sev">{SEV_LABEL[d.severidad]}</span>
+    </li>
+  );
 
   const pick = (mode: 'record_360' | 'upload_file') => (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -67,18 +82,14 @@ export function Video360Card({
           {latest.status === 'completed' && (
             <div className="cl-damage">
               <h3>{danos.length ? `${danos.length} ${danos.length === 1 ? 'dany detectat' : 'danys detectats'}` : 'Cap dany detectat'}</h3>
-              {danos.length > 0 && (
-                <ul>
-                  {danos.map((d) => (
-                    <li key={d.id}>
-                      <span className={cx('sev-dot', `is-${d.severidad}`)} aria-hidden />
-                      <span className="cl-damage-text">
-                        <strong>{zoneName(d.zona)}</strong> {d.descripcion}
-                      </span>
-                      <span className="cl-damage-sev">{SEV_LABEL[d.severidad]}</span>
-                    </li>
-                  ))}
-                </ul>
+              {danos.length > 0 && <ul>{danos.map(row)}</ul>}
+              {maybe.length > 0 && (
+                <details className="cl-maybe">
+                  <summary>
+                    {maybe.length} {maybe.length === 1 ? 'possible dany' : 'possibles danys'} amb confiança baixa (&lt; 50 %): el taller ho revisarà a ull
+                  </summary>
+                  <ul>{maybe.map(row)}</ul>
+                </details>
               )}
             </div>
           )}

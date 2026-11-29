@@ -24,7 +24,7 @@ export interface InspectionReport {
   updated?: string | null;
   vehicle: { label: string | null; plate: string | null };
   tires: Record<TirePosition, ReportTire>;
-  damage_360: { id: string; status: string | null; ficha: Ficha | null }[];
+  damage_360: { id: string; status: string | null; ficha: Ficha | null; ficha_ia?: Ficha | null }[];
 }
 
 export interface InspectionRow {
@@ -72,13 +72,15 @@ export function toVehicleRecord(row: InspectionRow): VehicleRecord {
       return [p, analysis];
     }),
   ) as Record<TirePosition, TireAnalysis>;
-  const video = rep.damage_360?.find((v) => v.ficha) ?? null;
+  // el vídeo más reciente con resultado (ids video360_<epoch>, en orden)
+  const video = [...(rep.damage_360 ?? [])].reverse().find((v) => v.ficha) ?? null;
   return {
     vehicle: { plate, make: label, model: '', year: null, odometer_km: null },
     history: [],
     session: row.session_id,
     tires,
     ficha: video?.ficha ?? null,
+    fichaIa: video?.ficha_ia ?? null,
     evidenceBase: video ? evidenceBaseFor(row.session_id, video.id) : null,
     videoId: video?.id ?? rep.damage_360?.[0]?.id ?? null,
     approval: row.approved_at ? { at: row.approved_at, by: row.approved_by_name ?? null } : null,
@@ -177,6 +179,7 @@ export async function fetchWorkshopRecords(apiFetch: (path: string, init?: Reque
     const record = byPlate.get(plateKey) ?? vehicleOnlyRecord(v);
     byPlate.set(plateKey, {
       ...record,
+      vehicleId: v.id,
       vehicle: { ...record.vehicle, plate: v.license_plate, make: v.make, model: v.model, year: v.year, odometer_km: v.odometer_km },
       job: v.active_work_order ? {
         orderId: v.active_work_order.id,

@@ -1,7 +1,8 @@
-import { Box } from 'lucide-react';
+import { Box, Maximize2, Minimize2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChalkTitle } from '@/components/chalk/Chalk';
 import { cx } from '@/lib/format';
+import { useFullscreen } from '@/lib/useFullscreen';
 
 /**
  * Visor 3D de Timamfaya (rama render-wow): la API de IA lo sirve en /demo/3d/. Se abre con el
@@ -25,6 +26,7 @@ export function ViewerFrame({
   onDano,
   focusDano = null,
   footer,
+  forceMode = null,
   children,
 }: {
   plate: string;
@@ -36,16 +38,26 @@ export function ViewerFrame({
   /** Daño elegido en la lista del panel: el 3D lo enfoca. */
   focusDano?: number | null;
   footer: ReactNode;
+  /** Obliga a mostrar l'esquema 2D (p. ex. mentre el client hi marca un dany). */
+  forceMode?: '2d' | null;
   children: ReactNode;
 }) {
   const [mode, setMode] = useState<Mode>('2d');
+  useEffect(() => {
+    if (forceMode) setMode(forceMode);
+  }, [forceMode]);
   const sep = MARC_3D_URL.includes('?') ? '&' : '?';
   const src =
     session && videoId
       ? `${MARC_3D_URL}${sep}s=${encodeURIComponent(session)}&v=${encodeURIComponent(videoId)}&mode=recon&embed=1`
       : null;
   const frame = useRef<HTMLIFrameElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const fs = useFullscreen(stage);
   const viewerOrigin = new URL(MARC_3D_URL, window.location.href).origin;
+  // petit = cotxe + «Model real / Model 3D»; a pantalla completa, el «Combinat» sencer
+  const postUi = () => frame.current?.contentWindow?.postMessage({ type: 'rodi:ui', full: fs.active }, viewerOrigin);
+  useEffect(postUi, [fs.active, viewerOrigin]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!onDano) return;
@@ -67,6 +79,13 @@ export function ViewerFrame({
         <h2 id="viewer-title">
           <ChalkTitle>Vehicle</ChalkTitle>
         </h2>
+        <div className="viewer-head-right">
+        {mode === '3d' && src && (
+          <button type="button" className="viewer-tool is-icon" onClick={fs.enter} title="Pantalla completa (Combinat)">
+            <Maximize2 aria-hidden />
+            <span className="sr-only">Pantalla completa</span>
+          </button>
+        )}
         <div className={cx('viewer-toggle', mode === '2d' && 'is-2d')} role="radiogroup" aria-label="Vista del vehicle">
           <span className="viewer-toggle-thumb" aria-hidden />
           {(
@@ -87,9 +106,16 @@ export function ViewerFrame({
             </button>
           ))}
         </div>
+        </div>
       </div>
 
-      <div className="viewer-stage" data-viewer-slot="marc-3d">
+      <div ref={stage} className={cx('viewer-stage', fs.pseudo && 'is-pseudo-fs', fs.active && 'is-fs')} data-viewer-slot="marc-3d">
+        {fs.active && (
+          <button type="button" className="viewer-tool viewer-fs-exit" onClick={fs.exit}>
+            <Minimize2 aria-hidden />
+            <span>Surt</span>
+          </button>
+        )}
         {mode === '2d' ? (
           <>
             {children}
@@ -101,7 +127,10 @@ export function ViewerFrame({
             title={`Model 3D del vehicle ${plate}`}
             src={src}
             allow="fullscreen; xr-spatial-tracking"
-            onLoad={() => frame.current?.contentWindow?.postMessage({ type: 'rodi:focus', id: focusDano }, viewerOrigin)}
+            onLoad={() => {
+              frame.current?.contentWindow?.postMessage({ type: 'rodi:focus', id: focusDano }, viewerOrigin);
+              postUi();
+            }}
           />
         ) : (
           <div className="viewer-empty">

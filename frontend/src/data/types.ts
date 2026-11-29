@@ -99,6 +99,8 @@ export interface Dano {
 
 export interface Ficha {
   fuente: string;
+  /** "referencia": informe de Rodi para un vídeo de ejemplo reconocido (no es una detección). */
+  modo?: string;
   matricula: string;
   carroceria: string;
   zonas_sin_ver: string[];
@@ -149,12 +151,19 @@ export interface WorkshopJob {
 
 export interface VehicleRecord {
   vehicle: Vehicle;
+  /** Vehicle registrat a Tiger Data (vehicles.id): per a les opinions i els danys del client. */
+  vehicleId?: string | null;
   history: Intervention[];
   /** Sesión del backend FastAPI (/demo/session). null = aún no se ha enviado nada. */
   session: string | null;
   /** Una entrada por rueda, tal como la devuelve /demo/sidewall + /demo/coin. */
   tires: Record<TirePosition, TireAnalysis>;
   ficha: Ficha | null;
+  /**
+   * Vídeo de ejemplo reconocido (modo referencia): `ficha` es el informe de Rodi y esta,
+   * la detección de la IA de daños sobre el mismo vídeo. null = solo hay una ficha.
+   */
+  fichaIa?: Ficha | null;
   /** URL base para resolver `frame`/`recorte` de la ficha. */
   evidenceBase: string | null;
   /** Vídeo 360° analizado (`video360_…`): el visor 3D lo reconstruye. */

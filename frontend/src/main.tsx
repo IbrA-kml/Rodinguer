@@ -14,6 +14,7 @@ import './styles/assistant.css';
 import './styles/client.css';
 import './styles/mascot.css';
 import './styles/lab.css';
+import './styles/model3d.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
