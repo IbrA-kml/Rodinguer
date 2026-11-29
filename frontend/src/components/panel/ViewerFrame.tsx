@@ -43,6 +43,12 @@ export function ViewerFrame({
   children: ReactNode;
 }) {
   const [mode, setMode] = useState<Mode>('2d');
+  // El 3D es carrega el primer cop que s'obre i ja no es desmunta: en tornar del 2D el render
+  // segueix igual (mateixa càmera, sense tornar a carregar ni repetir l'animació).
+  const [mounted3d, setMounted3d] = useState(false);
+  useEffect(() => {
+    if (mode === '3d') setMounted3d(true);
+  }, [mode]);
   useEffect(() => {
     if (forceMode) setMode(forceMode);
   }, [forceMode]);
@@ -69,9 +75,10 @@ export function ViewerFrame({
     return () => window.removeEventListener('message', onMsg);
   }, [onDano, viewerOrigin]);
 
+  // també amb el 3D amagat: quan hi tornes, ja enfoca el dany triat a la llista
   useEffect(() => {
-    if (mode === '3d') frame.current?.contentWindow?.postMessage({ type: 'rodi:focus', id: focusDano }, viewerOrigin);
-  }, [focusDano, mode, viewerOrigin]);
+    frame.current?.contentWindow?.postMessage({ type: 'rodi:focus', id: focusDano }, viewerOrigin);
+  }, [focusDano, viewerOrigin]);
 
   return (
     <section className="viewer" aria-labelledby="viewer-title">
@@ -116,23 +123,23 @@ export function ViewerFrame({
             <span>Surt</span>
           </button>
         )}
-        {mode === '2d' ? (
-          <>
-            {children}
-          </>
-        ) : src ? (
+        {mode === '2d' && children}
+        {src && mounted3d && (
           <iframe
             ref={frame}
-            className="viewer-iframe"
+            className={cx('viewer-iframe', 'is-layer', mode === '2d' && 'is-hidden')}
             title={`Model 3D del vehicle ${plate}`}
             src={src}
             allow="fullscreen; xr-spatial-tracking"
+            aria-hidden={mode === '2d'}
+            tabIndex={mode === '2d' ? -1 : undefined}
             onLoad={() => {
               frame.current?.contentWindow?.postMessage({ type: 'rodi:focus', id: focusDano }, viewerOrigin);
               postUi();
             }}
           />
-        ) : (
+        )}
+        {mode === '3d' && !src && (
           <div className="viewer-empty">
             <Box aria-hidden />
             <p>Grava un vídeo 360° per veure aquest cotxe en 3D.</p>

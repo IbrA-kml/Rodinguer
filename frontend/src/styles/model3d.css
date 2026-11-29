@@ -331,3 +331,7 @@ html.fs-lock, html.fs-lock body { overflow: hidden; }
 .cd-sev button.is-on.is-media { background: var(--sev-media-bg); color: var(--sev-media-ink); border-color: var(--sev-media-ink); }
 .cd-sev button.is-on.is-alta { background: var(--sev-alta-bg); color: var(--sev-alta-ink); border-color: var(--sev-alta-ink); }
 .cd-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* El 3D queda muntat en passar a 2D (no es torna a carregar): capa a sobre, amagada */
+.viewer-iframe.is-layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+.viewer-iframe.is-hidden { visibility: hidden; pointer-events: none; }
