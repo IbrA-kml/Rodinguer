@@ -77,6 +77,8 @@ export interface DemoVideoResponse {
   fps?: number;
   duration_s?: number | null;
   damage?: { status: 'queued' | 'running' | 'done' | 'error' | 'unavailable'; error?: string; seconds?: number };
+  /** Template id picked on upload (`public/models/templates/index.json`). */
+  car_model?: string | null;
   ficha: Ficha | null;
 }
 

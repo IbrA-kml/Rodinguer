@@ -38,6 +38,7 @@ export default function Viewer3D(props: Viewer3DProps) {
     bodyScale,
     fitBox,
     realCar,
+    template,
     onSelect,
     onZoneSelect,
     className,
@@ -95,6 +96,7 @@ export default function Viewer3D(props: Viewer3DProps) {
                   bodyScale={bodyScale}
                   fitBox={fitBox}
                   realCar={realCar}
+                  template={template}
                   onSelect={select}
                   onZoneSelect={onZoneSelect}
                   controlsRef={controlsRef}

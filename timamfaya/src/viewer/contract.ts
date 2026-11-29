@@ -44,8 +44,25 @@ export interface RealCarProps {
   mode: RealCarMode;
   /** Paint the generic body with the reconstruction's colours (default true). */
   bakeColors?: boolean;
+  /**
+   * `sfm.json` of the reconstruction. When it has `intrinsics` + texture cameras the car is
+   * coloured from the video frames; otherwise (or on failure) from the splat.
+   */
+  sfmUrl?: string;
+  /** URL prefix the sfm.json `tex/fNNNN.jpg` paths are appended to (the preview folder). */
+  texBase?: string;
   /** Optional progress of the splat load / colour baking (keep it referentially stable). */
   onStatus?: (part: 'splat' | 'bake', status: RealCarStatus, message?: string) => void;
+  /** Colour-bake progress 0–1 (frame bake only; keep it referentially stable). */
+  onProgress?: (fraction: number) => void;
+}
+
+/** Clean car template shown as the visible car (see src/viewer/templates.ts). */
+export interface ViewerTemplate {
+  /** GLB URL (normalised: +Z front, +X driver's left, +Y up, metres, ground y = 0). */
+  url: string;
+  /** True for the part-segmented sedan: zones/pins work on it directly. */
+  partsZones?: boolean;
 }
 
 export interface Viewer3DProps {
@@ -72,6 +89,12 @@ export interface Viewer3DProps {
   fitBox?: { length: number; width: number; height: number };
   /** Customer's reconstructed car, shown in the same scene (pins keep working). */
   realCar?: RealCarProps;
+  /**
+   * Visible car. Undefined / `partsZones` → the part-segmented sedan as before. Any other
+   * template is drawn instead, scaled like the sedan (fitBox), with the sedan kept hidden for
+   * zones and pins (projected onto the template). Keep it referentially stable.
+   */
+  template?: ViewerTemplate | null;
   onSelect?: (markerId: string | null) => void;
   onZoneSelect?: (zona: Zona | null) => void;
   className?: string;

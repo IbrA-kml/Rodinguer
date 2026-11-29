@@ -21,12 +21,30 @@ import numpy as np
 import trimesh
 
 LENGTH_M = 4.5
-TARGET_EDGE_M = 0.045
-MAX_FACES = 140_000
+TARGET_EDGE_M = 0.05
+MAX_FACES = 60_000
 
 ROT_FRONT = {  # rotation about +Y that brings the model's front to +Z
     "+z": 0.0, "-z": np.pi, "+x": -np.pi / 2, "-x": np.pi / 2,
 }
+
+
+def vertex_colors(m: trimesh.Trimesh) -> np.ndarray:
+    """Per-vertex RGBA from a texture (sampled at the UVs) or the material's flat colour."""
+    n = len(m.vertices)
+    vis = m.visual
+    if isinstance(vis, trimesh.visual.ColorVisuals):
+        return np.asarray(vis.vertex_colors)
+    mat = getattr(vis, "material", None)
+    img = getattr(mat, "image", None) or getattr(mat, "baseColorTexture", None)
+    uv = getattr(vis, "uv", None)
+    if img is not None and uv is not None and len(uv) == n:
+        return trimesh.visual.color.uv_to_color(uv, img)
+    flat = getattr(mat, "main_color", None)
+    if flat is None:
+        f = getattr(mat, "baseColorFactor", None)
+        flat = (np.asarray(f) * (255 if np.max(f) <= 1 else 1)).astype(np.uint8) if f is not None else [180, 180, 185, 255]
+    return np.tile(np.asarray(flat, dtype=np.uint8)[:4], (n, 1))
 
 
 def load_merged(path: Path) -> trimesh.Trimesh:
@@ -39,10 +57,7 @@ def load_merged(path: Path) -> trimesh.Trimesh:
         for node in scene.graph.geometry_nodes.get(name, []):
             m = geom.copy()
             m.apply_transform(scene.graph.get(node)[0])
-            try:
-                m.visual = m.visual.to_color()  # texture/material -> per-vertex colour
-            except Exception:  # noqa: BLE001
-                m.visual = trimesh.visual.ColorVisuals(m, vertex_colors=np.tile([180, 180, 185, 255], (len(m.vertices), 1)))
+            m.visual = trimesh.visual.ColorVisuals(m, vertex_colors=vertex_colors(m))
             parts.append(m)
     if not parts:
         raise RuntimeError(f"{path.name}: no meshes")
@@ -85,7 +100,8 @@ def main() -> int:
     for t in cfg:
         src = (cfg_path.parent / t["file"]).resolve()
         m = densify(orient_and_normalise(load_merged(src), t.get("front", "+z"), t.get("up", "+y")))
-        m.export(str(out_dir / f"{t['id']}.glb"))
+        _ = m.vertex_normals  # computed -> exported as NORMAL
+        m.export(str(out_dir / f"{t['id']}.glb"), include_normals=True)
         lo, hi = m.bounds
         by_id[t["id"]] = {"id": t["id"], "label": t["label"], "kind": t["kind"], "url": f"models/templates/{t['id']}.glb",
                           "attribution": t["attribution"], "partsZones": False,

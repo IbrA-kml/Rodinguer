@@ -15,6 +15,8 @@ const MODES: Array<{ id: RealCarMode; label: string; title: string }> = [
 export interface RealCarState {
   splat: RealCarStatus;
   bake: RealCarStatus;
+  /** Colour-bake progress (0–100) while painting from the video frames. */
+  bakePct?: number;
 }
 
 interface Props {
@@ -41,7 +43,7 @@ export function RealCarBar({ mode, onMode, status, state, liveHref }: Props) {
     mode !== 'net' && state.splat === 'loading'
       ? 'Carregant la reconstrucció…'
       : mode !== 'real' && state.bake === 'loading'
-        ? 'Pintant amb els colors del vídeo…'
+        ? `Pintant el model amb el teu vídeo…${state.bakePct ? ` ${state.bakePct} %` : ''}`
         : null;
   const q = status.quality;
   return (
@@ -59,7 +61,7 @@ export function RealCarBar({ mode, onMode, status, state, liveHref }: Props) {
         {status.source === 'precalculada' && <em> · precalculada</em>}
       </span>
       {busy && (
-        <span className="realcar-note">
+        <span className="realcar-note is-progress" role="status">
           <Loader2 size={12} className="spin" aria-hidden="true" /> {busy}
         </span>
       )}

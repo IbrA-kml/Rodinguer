@@ -1,5 +1,6 @@
 import { AlertTriangle, ArrowLeft, Camera, Clock, Maximize, RefreshCw, Sun, Upload, Video, Footprints } from 'lucide-react';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { DEFAULT_TEMPLATE_ID, useTemplateIndex } from '@/viewer/templates';
 import { createSession, links, uploadVideo, type UploadHandle } from './api';
 import { fmtMB } from './format';
 import '@/styles/live.css';
@@ -22,6 +23,8 @@ const TIPS = [
 export default function UploadPage() {
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   const [fresh, setFresh] = useState(true);
+  const templates = useTemplateIndex();
+  const [carModel, setCarModel] = useState(DEFAULT_TEMPLATE_ID);
   const [drag, setDrag] = useState(false);
   const pickRef = useRef<HTMLInputElement>(null);
   const recRef = useRef<HTMLInputElement>(null);
@@ -41,7 +44,7 @@ export default function UploadPage() {
       const session = await createSession();
       setPhase({ kind: 'upload', file, sent: 0, total: file.size });
       upload.current = uploadVideo(session, file, fresh ? 'fresh' : 'auto', (sent, total) =>
-        setPhase(p => (p.kind === 'upload' ? { ...p, sent, total } : p)));
+        setPhase(p => (p.kind === 'upload' ? { ...p, sent, total } : p)), carModel);
       const { id } = await upload.current.promise;
       upload.current = null;
       setPhase({ kind: 'done', file });
@@ -136,6 +139,26 @@ export default function UploadPage() {
               </button>
             )}
           </div>
+        )}
+
+        {templates.length > 1 && (
+          <fieldset className="up-models" disabled={busy}>
+            <legend>Quin tipus de cotxe és?</legend>
+            <div className="up-model-chips" role="radiogroup" aria-label="Tipus de cotxe">
+              {templates.map(t => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={carModel === t.id}
+                  className={`up-model-chip${carModel === t.id ? ' on' : ''}`}
+                  onClick={() => setCarModel(t.id)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
         )}
 
         <label className="up-check">

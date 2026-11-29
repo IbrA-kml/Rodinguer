@@ -23,7 +23,9 @@ import { ReconStage } from '@/recon/ReconStage';
 import { useRecon } from '@/recon/useRecon';
 import { reconFileUrl } from '@/recon/api';
 import { RealCarBar, type RealCarState } from '@/recon/RealCarBar';
-import type { RealCarMode, RealCarProps } from '@/viewer/contract';
+import { previewUrl } from '@/live/api';
+import type { RealCarMode, RealCarProps, ViewerTemplate } from '@/viewer/contract';
+import { findTemplate, useTemplateIndex } from '@/viewer/templates';
 
 const Viewer3D = lazy(() => import('@/viewer/Viewer3D'));
 const UploadPage = lazy(() => import('@/live/UploadPage'));
@@ -176,11 +178,24 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
   const onRealStatus = useCallback<NonNullable<RealCarProps['onStatus']>>((part, st) => {
     setRealState(prev => (prev[part] === st ? prev : { ...prev, [part]: st }));
   }, []);
+  const onBakeProgress = useCallback((f: number) => {
+    const pct = Math.round(f * 100);
+    setRealState(prev => (prev.bakePct === pct ? prev : { ...prev, bakePct: pct }));
+  }, []);
   const realCar = useMemo<RealCarProps | undefined>(
     () => (fitted && fit && session && videoId
-      ? { splatUrl: reconFileUrl(session, videoId, (fit.car_splat ?? 0) > 500 ? 'car.splat' : 'model.splat'), transform: fit.splat_transform, mode: carMode, bakeColors: true, onStatus: onRealStatus }
+      ? {
+          splatUrl: reconFileUrl(session, videoId, (fit.car_splat ?? 0) > 500 ? 'car.splat' : 'model.splat'),
+          transform: fit.splat_transform,
+          mode: carMode,
+          bakeColors: true,
+          sfmUrl: previewUrl(session, videoId, 'sfm.json'),
+          texBase: `/demo/recon/${encodeURIComponent(session)}/${encodeURIComponent(videoId)}/preview`,
+          onStatus: onRealStatus,
+          onProgress: onBakeProgress,
+        }
       : undefined),
-    [fitted, fit, session, videoId, carMode, onRealStatus],
+    [fitted, fit, session, videoId, carMode, onRealStatus, onBakeProgress],
   );
   const fitBox = fitted && fit ? fit.box_m : undefined;
   const liveHref = session && videoId ? `?s=${encodeURIComponent(session)}&v=${encodeURIComponent(videoId)}&live=1` : '';
@@ -206,6 +221,14 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
   );
   const { detected, busy } = usePaintDetection(paintUrls);
   const paintColor = prefs.paint === 'auto' ? detected?.hex : prefs.paint;
+
+  // ---- car template: viewer override > picked on upload > default sedan ----
+  const templates = useTemplateIndex();
+  const template = findTemplate(templates, [prefs.model, video?.car_model].find(id => !!id && templates.some(t => t.id === id)));
+  const viewerTemplate = useMemo<ViewerTemplate>(
+    () => ({ url: template.url, partsZones: template.partsZones }),
+    [template.url, template.partsZones],
+  );
 
   // ---- actions ----
   const scrollPanelTop = () => bodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -284,6 +307,7 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
               bodyType={prefs.body}
               fitBox={fitBox}
               realCar={realCar}
+              template={viewerTemplate}
               onSelect={onViewerSelect}
               onZoneSelect={onZoneSelect}
             />
@@ -364,6 +388,9 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
           canDetect={!!paintUrls && paintUrls.length > 0}
           onBody={b => setPrefs({ body: b })}
           onPaint={p => setPrefs({ paint: p })}
+          templates={templates}
+          template={template}
+          onTemplate={id => setPrefs({ model: id })}
         />
       </Sheet>
 

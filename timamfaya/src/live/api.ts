@@ -70,12 +70,14 @@ export function uploadVideo(
   file: File,
   recon: 'fresh' | 'auto',
   onProgress: (sent: number, total: number) => void,
+  carModel?: string,
 ): UploadHandle {
   const xhr = new XMLHttpRequest();
   const promise = new Promise<{ id: string }>((resolve, reject) => {
     const fd = new FormData();
     fd.append('session', session);
     fd.append('recon', recon);
+    if (carModel) fd.append('car_model', carModel);
     fd.append('video', file, file.name || 'video.mp4');
     xhr.open('POST', '/demo/video');
     xhr.responseType = 'json';

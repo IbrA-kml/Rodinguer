@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { paintColorFromImages, paintName } from '@/personalize/color';
 import { BODY_PRESETS } from '@/personalize/body';
 import type { BodyType } from '@/viewer/contract';
+import { isTemplateId } from '@/viewer/templates';
 
 export type PaintChoice = 'auto' | string;
 
@@ -19,7 +20,8 @@ export const SWATCHES: Swatch[] = [
   { hex: '#cbb894', name: 'Beix' },
 ];
 
-interface Stored { body?: BodyType; paint?: PaintChoice }
+/** `model`: template id chosen in the viewer, overriding the one picked on upload. */
+interface Stored { body?: BodyType; paint?: PaintChoice; model?: string }
 
 const HEX_RE = /^#[0-9a-f]{6}$/i;
 
@@ -31,6 +33,7 @@ function load(key: string): Stored {
     return {
       body: o.body && o.body in BODY_PRESETS ? o.body : undefined,
       paint: o.paint === 'auto' || (typeof o.paint === 'string' && HEX_RE.test(o.paint)) ? o.paint : undefined,
+      model: isTemplateId(o.model) ? o.model : undefined,
     };
   } catch {
     return {};
@@ -41,13 +44,15 @@ function save(key: string, v: Stored) {
   try { window.localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode / quota: ignore */ }
 }
 
-/** Body type + paint, persisted per video in localStorage. */
+export interface Prefs { body: BodyType; paint: PaintChoice; model?: string }
+
+/** Body type + paint + template override, persisted per video in localStorage. */
 export function usePrefs(storageKey: string, defaultBody: BodyType) {
-  const [state, setState] = useState<{ body: BodyType; paint: PaintChoice }>(() => {
+  const [state, setState] = useState<Prefs>(() => {
     const s = load(storageKey);
-    return { body: s.body ?? defaultBody, paint: s.paint ?? 'auto' };
+    return { body: s.body ?? defaultBody, paint: s.paint ?? 'auto', model: s.model };
   });
-  const update = useCallback((patch: Partial<{ body: BodyType; paint: PaintChoice }>) => {
+  const update = useCallback((patch: Partial<Prefs>) => {
     setState(prev => {
       const next = { ...prev, ...patch };
       save(storageKey, next);

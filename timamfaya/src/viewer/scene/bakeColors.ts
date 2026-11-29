@@ -266,20 +266,26 @@ export async function bakeSplatColors(
  */
 const NORMALIZE_TAU = 0.07; // linear-RGB distance at which a deviation is halved
 
-function normalizeTowards(out: Float32Array, dom: THREE.Color) {
+/** `mask` (per vertex, optional): only vertices with mask[i] = 1 are touched. */
+export function normalizeTowards(out: Float32Array, dom: THREE.Color, tau = NORMALIZE_TAU, mask?: Uint8Array | null) {
   for (let i = 0; i < out.length; i += 3) {
+    if (mask && !mask[i / 3]) continue;
     const dr = out[i] - dom.r, dg = out[i + 1] - dom.g, db = out[i + 2] - dom.b;
     const d = Math.sqrt(dr * dr + dg * dg + db * db);
-    const k = 1 / (1 + (d / NORMALIZE_TAU) ** 2);
+    const k = 1 / (1 + (d / tau) ** 2);
     out[i] = dom.r + dr * k; out[i + 1] = dom.g + dg * k; out[i + 2] = dom.b + db * k;
   }
 }
 
-/** Laplacian smoothing of vertex colours along the mesh's own triangles (no speckles). */
+/**
+ * Laplacian smoothing of vertex colours along the mesh's own triangles (no speckles).
+ * With `mask`, only masked vertices move and only masked neighbours are averaged (paint never
+ * bleeds into glass / tyres and vice versa).
+ */
 const SMOOTH_ITERS = 8;
 const SMOOTH_LAMBDA = 0.6;
 
-function smoothOnMesh(out: Float32Array, geometry: THREE.BufferGeometry) {
+export function smoothOnMesh(out: Float32Array, geometry: THREE.BufferGeometry, mask?: Uint8Array | null, iters = SMOOTH_ITERS) {
   const index = geometry.getIndex();
   const n = out.length / 3;
   if (!index || n < 3) return;
@@ -298,13 +304,18 @@ function smoothOnMesh(out: Float32Array, geometry: THREE.BufferGeometry) {
     nbr[fill[c]++] = a; nbr[fill[c]++] = b;
   }
   let src = out, dst = new Float32Array(out.length);
-  for (let it = 0; it < SMOOTH_ITERS; it++) {
+  for (let it = 0; it < iters; it++) {
     for (let i = 0; i < n; i++) {
       const s0 = start[i], s1 = start[i + 1];
-      if (s1 === s0) { dst[i * 3] = src[i * 3]; dst[i * 3 + 1] = src[i * 3 + 1]; dst[i * 3 + 2] = src[i * 3 + 2]; continue; }
-      let r = 0, g = 0, b = 0;
-      for (let k = s0; k < s1; k++) { const j = nbr[k] * 3; r += src[j]; g += src[j + 1]; b += src[j + 2]; }
-      const inv = 1 / (s1 - s0);
+      let r = 0, g = 0, b = 0, cnt = 0;
+      if (!mask || mask[i]) {
+        for (let k = s0; k < s1; k++) {
+          if (mask && !mask[nbr[k]]) continue;
+          const j = nbr[k] * 3; r += src[j]; g += src[j + 1]; b += src[j + 2]; cnt++;
+        }
+      }
+      if (!cnt) { dst[i * 3] = src[i * 3]; dst[i * 3 + 1] = src[i * 3 + 1]; dst[i * 3 + 2] = src[i * 3 + 2]; continue; }
+      const inv = 1 / cnt;
       dst[i * 3] = src[i * 3] + SMOOTH_LAMBDA * (r * inv - src[i * 3]);
       dst[i * 3 + 1] = src[i * 3 + 1] + SMOOTH_LAMBDA * (g * inv - src[i * 3 + 1]);
       dst[i * 3 + 2] = src[i * 3 + 2] + SMOOTH_LAMBDA * (b * inv - src[i * 3 + 2]);

@@ -393,3 +393,16 @@
   .lv-step.is-active .lv-step-title { color: var(--ink); background: none; }
   .lv-tile { animation: none; }
 }
+
+/* ---------- upload: car template picker ---------- */
+.up-models { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
+.up-models legend { padding: 0; margin-bottom: 8px; font-size: 14px; font-weight: 650; color: var(--ink); }
+.up-model-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.up-model-chip {
+  appearance: none; min-height: 44px; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--ink);
+  background: rgba(255, 255, 255, .03); border: 1px solid var(--lv-glass-line);
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.up-model-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.up-models:disabled .up-model-chip { opacity: .6; cursor: default; }

@@ -1,6 +1,7 @@
 import { Car, Loader2, Sparkles } from 'lucide-react';
 import { BODY_PRESETS } from '@/personalize/body';
 import type { BodyType } from '@/viewer/contract';
+import type { CarTemplate } from '@/viewer/templates';
 import { SWATCHES, type Detected, type PaintChoice } from './usePersonalize';
 
 interface Props {
@@ -12,17 +13,31 @@ interface Props {
   canDetect: boolean;
   onBody: (b: BodyType) => void;
   onPaint: (p: PaintChoice) => void;
+  /** Template library + the template currently shown. */
+  templates: CarTemplate[];
+  template: CarTemplate;
+  onTemplate: (id: string) => void;
 }
 
 const BODY_ORDER: BodyType[] = ['sedan', 'familiar', 'compacte', 'suv'];
 
 /** "El teu cotxe": body variant + paint (auto-detected from the evidence crops or manual). */
-export function Personalize({ body, paint, detected, detecting, canDetect, onBody, onPaint }: Props) {
+export function Personalize({ body, paint, detected, detecting, canDetect, onBody, onPaint, templates, template, onTemplate }: Props) {
+  // Body-proportion presets only make sense on the part-segmented sedan.
+  const sedan = !!template.partsZones;
   return (
     <details className="personalize">
       <summary><Car size={18} aria-hidden="true" /> El teu cotxe</summary>
       <div className="personalize-body">
-        <div className="field">
+        {templates.length > 1 && (
+          <label className="field">
+            <span className="field-label">Model</span>
+            <select className="model-select" value={template.id} onChange={e => onTemplate(e.target.value)}>
+              {templates.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+            </select>
+          </label>
+        )}
+        {sedan && <div className="field">
           <span className="field-label">Carrosseria</span>
           <div className="seg" role="group" aria-label="Tipus de carrosseria">
             {BODY_ORDER.map(b => (
@@ -31,7 +46,7 @@ export function Personalize({ body, paint, detected, detecting, canDetect, onBod
               </button>
             ))}
           </div>
-        </div>
+        </div>}
 
         <div className="field">
           <span className="field-label">Color</span>
@@ -69,7 +84,12 @@ export function Personalize({ body, paint, detected, detecting, canDetect, onBod
             ))}
           </div>
         </div>
-        <p className="muted small">Aproximació visual: el mateix model 3D amb altres proporcions.</p>
+        <p className="muted small">
+          {sedan ? 'Aproximació visual: el mateix model 3D amb altres proporcions.' : 'Aproximació visual: un model net del mateix tipus, ajustat a la mida del teu cotxe.'}
+          {template.attribution.text && <> {template.attribution.url
+            ? <a href={template.attribution.url} target="_blank" rel="noreferrer">{template.attribution.text}</a>
+            : template.attribution.text}</>}
+        </p>
       </div>
     </details>
   );

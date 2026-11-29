@@ -23,8 +23,8 @@ export function bodyTypeFromFicha(carroceria: string | undefined | null): BodyTy
 }
 
 /** Sane range of the per-axis fit: a bad measurement must not produce a crazy shape. */
-const FIT_MIN = 0.85;
-const FIT_MAX = 1.25;
+const FIT_MIN = 0.65; // game-style templates (Kenney) are ~30 % wider than real cars
+const FIT_MAX = 1.3;
 
 /**
  * Per-axis scale that makes the normalised generic car (`glb`, metres) match the measured box
