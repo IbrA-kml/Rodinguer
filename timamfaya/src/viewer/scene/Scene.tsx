@@ -42,6 +42,7 @@ export interface SceneProps {
 }
 
 // The splat library (~300 kB gz) is only fetched when a reconstruction is shown.
+import { HoleOverlay } from './HoleOverlay';
 const RealSplat = lazy(() => import('./RealSplat').then((m) => ({ default: m.RealSplat })));
 /** The cleaned splat is written in the viewer frame already. */
 const IDENTITY: SplatTransform = { position: [0, 0, 0], quaternion: [0, 0, 0, 1], scale: 1 };
@@ -131,11 +132,14 @@ function SceneBody(props: SceneProps & { templateUrl: string | null }) {
   // ---- "Combinat": the reconstruction cleaned + snapped onto the visible car ----
   const mode = realCar?.mode;
   const cleanMeshes = tpl ? tpl.meshes : car.meshes;
-  const cleanUrl = useCleanSplat(cleanMeshes, targetKey, realCar, !!realCar && mode !== 'real');
+  const cleaned = useCleanSplat(cleanMeshes, targetKey, realCar, !!realCar && mode !== 'real');
+  const cleanUrl = cleaned?.url ?? null;
   const combined = mode === 'combinat' && !!cleanUrl;
   // Opaque car under the cleaned splat (holes show the car); raw splat only → invisible occluder.
   // Combinat: the reconstruction is the texture, the object only a faint corrector behind it.
-  const look: CarLook = mode === 'real' ? 'occluder' : combined ? 'ghost' : 'solid';
+  // The object itself is an invisible occluder; HoleOverlay shows it faintly only where the
+  // reconstruction has no data.
+  const look: CarLook = mode === 'real' || combined ? 'occluder' : 'solid';
   const onSedan = usePlacements(car, boxes, props.markers);
   const placements = useProjectedPlacements(onSedan, tpl, tplScale?.join(',') ?? '');
   const selected = (props.selectedId && placements.get(props.selectedId)) || null;
@@ -187,6 +191,9 @@ function SceneBody(props: SceneProps & { templateUrl: string | null }) {
             onStatus={realCar.onStatus}
           />
         </Suspense>
+      )}
+      {realCar && cleaned && (
+        <HoleOverlay meshes={cleanMeshes} centers={cleaned.centers} alphas={cleaned.alphas} visible={combined} />
       )}
       {realCar && mode !== 'real' && cleanUrl && (
         // Kept mounted in "Només model" (hidden) so switching back is instant.

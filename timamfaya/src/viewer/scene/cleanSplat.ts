@@ -39,12 +39,20 @@ const SNAP_SHARE = 0.3;
 /** Needle taming: longest axis ≤ NEEDLE_RATIO × middle axis and ≤ NEEDLE_MAX (m). */
 const NEEDLE_RATIO = 5;
 const NEEDLE_MAX = 0.1;
+/** ICP: residuals farther than this are ignored; total shift capped (metres). */
+const ICP_MAX = 0.15;
+const ICP_MAX_SHIFT = 0.25;
 /** Time slice before yielding back to the browser (ms). */
 const SLICE_MS = 8;
 
 export interface CleanResult {
   /** antimatter15 .splat bytes, viewer frame. */
   buffer: ArrayBuffer;
+  /** Kept gaussian centres (viewer frame, xyz…) and opacities 0–1: where the real skin exists. */
+  centers: Float32Array;
+  alphas: Float32Array;
+  /** Fine alignment applied to the splat (metres, viewer frame). */
+  offset: [number, number, number];
   /** Gaussians in the input / output. */
   total: number;
   kept: number;
@@ -162,6 +170,49 @@ export async function cleanSplat(
   const tm = new THREE.Matrix4().compose(new THREE.Vector3(...transform.position), tq, new THREE.Vector3(ts, ts, ts));
   const e = tm.elements;
 
+  // ---- fine alignment (ICP, translation only): the box-based fit can be off by a few cm ----
+  // Median residual (closest surface point − gaussian) on a sample of opaque gaussians, 4 rounds.
+  const offset = new THREE.Vector3();
+  {
+    const sample: THREE.Vector3[] = [];
+    const stride = Math.max(1, Math.floor(total / 3000));
+    for (let i = 0; i < total; i += stride) {
+      if (u8[i * ROW_BYTES + 27] < 80) continue;
+      const f = i * 8;
+      const x0 = f32[f], y0 = f32[f + 1], z0 = f32[f + 2];
+      if (!(Number.isFinite(x0) && Number.isFinite(y0) && Number.isFinite(z0))) continue;
+      const v = new THREE.Vector3(e[0] * x0 + e[4] * y0 + e[8] * z0 + e[12], e[1] * x0 + e[5] * y0 + e[9] * z0 + e[13], e[2] * x0 + e[6] * y0 + e[10] * z0 + e[14]);
+      if (v.y > GROUND_Y && union.containsPoint(v)) sample.push(v);
+    }
+    const hit = { point: new THREE.Vector3(), distance: 0, faceIndex: 0 } as HitPointInfo;
+    const loc = new THREE.Vector3(), w = new THREE.Vector3(), cp = new THREE.Vector3(), q0 = new THREE.Vector3();
+    for (let round = 0; round < 4 && sample.length > 100; round++) {
+      const rx: number[] = [], ry: number[] = [], rz: number[] = [];
+      for (const v of sample) {
+        q0.copy(v).add(offset);
+        let bd = Infinity;
+        for (const sm of list) {
+          if (!sm.box.containsPoint(q0)) continue;
+          loc.copy(q0).applyMatrix4(sm.inv);
+          const h = sm.bvh.closestPointToPoint(loc, hit, 0, sm.localThr);
+          if (!h) continue;
+          w.copy(h.point).applyMatrix4(sm.matrix);
+          const d = w.distanceTo(q0);
+          if (d < bd) { bd = d; cp.copy(w); }
+        }
+        if (bd < ICP_MAX) { rx.push(cp.x - q0.x); ry.push(cp.y - q0.y); rz.push(cp.z - q0.z); }
+      }
+      if (rx.length < 50) break;
+      const med = (a: number[]) => { a.sort((x, y) => x - y); return a[a.length >> 1]; };
+      offset.x += clamp(med(rx), -0.05, 0.05);
+      offset.y += clamp(med(ry), -0.03, 0.03);
+      offset.z += clamp(med(rz), -0.05, 0.05);
+      await yieldToBrowser();
+      throwIfAborted(signal);
+    }
+    offset.clampLength(0, ICP_MAX_SHIFT);
+  }
+
   // Kept gaussians (worst case: all of them).
   const outPos = new Float32Array(total * 3);
   const outScale = new Float32Array(total * 3);
@@ -197,7 +248,7 @@ export async function cleanSplat(
     const s0 = f32[f + 3] * ts, s1 = f32[f + 4] * ts, s2 = f32[f + 5] * ts;
     if (!(Number.isFinite(x0) && Number.isFinite(y0) && Number.isFinite(z0))) continue;
     if (!(s0 > 0 && s1 > 0 && s2 > 0) || Math.max(s0, s1, s2) > DROP_SCALE) continue;
-    p.set(e[0] * x0 + e[4] * y0 + e[8] * z0 + e[12], e[1] * x0 + e[5] * y0 + e[9] * z0 + e[13], e[2] * x0 + e[6] * y0 + e[10] * z0 + e[14]);
+    p.set(e[0] * x0 + e[4] * y0 + e[8] * z0 + e[12], e[1] * x0 + e[5] * y0 + e[9] * z0 + e[13], e[2] * x0 + e[6] * y0 + e[10] * z0 + e[14]).add(offset);
     if (p.y < GROUND_Y || !union.containsPoint(p)) continue;
 
     // ---- closest point on the object (world space) ----
@@ -292,5 +343,12 @@ export async function cleanSplat(
     ou8[b + 30] = enc(outRot[k * 4 + 1]);
     ou8[b + 31] = enc(outRot[k * 4 + 2]);
   }
-  return { buffer: out, total, kept: order.length };
+  const centers = new Float32Array(order.length * 3);
+  const alphas = new Float32Array(order.length);
+  for (let j = 0; j < order.length; j++) {
+    const k = order[j];
+    centers[j * 3] = outPos[k * 3]; centers[j * 3 + 1] = outPos[k * 3 + 1]; centers[j * 3 + 2] = outPos[k * 3 + 2];
+    alphas[j] = outRgba[k * 4 + 3] / 255;
+  }
+  return { buffer: out, total, kept: order.length, centers, alphas, offset: [offset.x, offset.y, offset.z] };
 }
