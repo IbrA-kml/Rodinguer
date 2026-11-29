@@ -18,6 +18,8 @@ export interface ReconStatus {
   model?: { gaussians: number; bytes: number; ring_radius: number; ring_radius_p10: number; cam_height: number };
   full?: { gaussians: number; bytes: number };
   source?: 'precalculada';
+  /** Template id the precomputed model belongs to (e.g. 'cupra-leon'). */
+  car_model?: string;
   reference?: string;
   /** Fit of the clean generic car to the reconstruction (when done and the box could be measured). */
   align?: ReconAlign;

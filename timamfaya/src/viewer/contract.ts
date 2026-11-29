@@ -46,6 +46,10 @@ export interface RealCarProps {
   splatUrl: string;
   transform: SplatTransform;
   mode: RealCarMode;
+  /** Combinat: how much the 3D model covers the reconstruction (0 = only in the holes, 1 = opaque on top). */
+  overlay?: number;
+  /** Precomputed reconstruction: play the long (~12 s) "composing" reveal. */
+  slowReveal?: boolean;
   /** Paint the generic body with the reconstruction's colours (default true). */
   bakeColors?: boolean;
   /**

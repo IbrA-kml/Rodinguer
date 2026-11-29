@@ -1,6 +1,6 @@
 import { ContactShadows } from '@react-three/drei';
 import type CameraControlsImpl from 'camera-controls';
-import { Component, Suspense, lazy, useCallback, useEffect, useMemo, type MutableRefObject, type ReactNode } from 'react';
+import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useState, type MutableRefObject, type ReactNode } from 'react';
 import * as THREE from 'three';
 import type { Zona } from '@/ficha/types';
 import { CALIB, CalibOverlay } from '../CalibOverlay';
@@ -42,6 +42,8 @@ export interface SceneProps {
 }
 
 // The splat library (~300 kB gz) is only fetched when a reconstruction is shown.
+import { HoleOverlay } from './HoleOverlay';
+import { AppearFx } from './AppearFx';
 const RealSplat = lazy(() => import('./RealSplat').then((m) => ({ default: m.RealSplat })));
 /** The cleaned splat is written in the viewer frame already. */
 const IDENTITY: SplatTransform = { position: [0, 0, 0], quaternion: [0, 0, 0, 1], scale: 1 };
@@ -131,10 +133,19 @@ function SceneBody(props: SceneProps & { templateUrl: string | null }) {
   // ---- "Combinat": the reconstruction cleaned + snapped onto the visible car ----
   const mode = realCar?.mode;
   const cleanMeshes = tpl ? tpl.meshes : car.meshes;
-  const cleanUrl = useCleanSplat(cleanMeshes, targetKey, realCar, !!realCar && mode !== 'real');
+  const cleaned = useCleanSplat(cleanMeshes, targetKey, realCar, !!realCar && mode !== 'real');
+  const cleanUrl = cleaned?.url ?? null;
   const combined = mode === 'combinat' && !!cleanUrl;
+  // Appear animation per cleaned splat: points gather -> splat revealed -> overlay/slider live.
+  const [fx, setFx] = useState<{ url: string; stage: 'run' | 'revealed' | 'done' } | null>(null);
+  const fxStage = cleanUrl && fx?.url === cleanUrl ? fx.stage : 'run';
+  const onReveal = useCallback(() => cleanUrl && setFx({ url: cleanUrl, stage: 'revealed' }), [cleanUrl]);
+  const onFxDone = useCallback(() => cleanUrl && setFx({ url: cleanUrl, stage: 'done' }), [cleanUrl]);
   // Opaque car under the cleaned splat (holes show the car); raw splat only → invisible occluder.
-  const look: CarLook = mode === 'real' ? 'occluder' : combined ? 'opaque' : 'solid';
+  // Combinat: the reconstruction is the texture, the object only a faint corrector behind it.
+  // The object itself is an invisible occluder; HoleOverlay shows it faintly only where the
+  // reconstruction has no data.
+  const look: CarLook = mode === 'real' || combined ? 'occluder' : 'solid';
   const onSedan = usePlacements(car, boxes, props.markers);
   const placements = useProjectedPlacements(onSedan, tpl, tplScale?.join(',') ?? '');
   const selected = (props.selectedId && placements.get(props.selectedId)) || null;
@@ -187,11 +198,17 @@ function SceneBody(props: SceneProps & { templateUrl: string | null }) {
           />
         </Suspense>
       )}
+      {realCar && cleaned && (
+        <HoleOverlay meshes={cleanMeshes} centers={cleaned.centers} alphas={cleaned.alphas} visible={combined && fxStage === 'done'} mix={realCar.overlay ?? 0} />
+      )}
       {realCar && mode !== 'real' && cleanUrl && (
         // Kept mounted in "Només model" (hidden) so switching back is instant.
         <Suspense fallback={null}>
-          <RealSplat key={cleanUrl} url={cleanUrl} transform={IDENTITY} visible={combined} onStatus={realCar.onStatus} />
+          <RealSplat key={cleanUrl} url={cleanUrl} transform={IDENTITY} visible={combined && fxStage !== 'run'} onStatus={realCar.onStatus} />
         </Suspense>
+      )}
+      {combined && cleaned && fxStage !== 'done' && (
+        <AppearFx key={cleanUrl} centers={cleaned.centers} colors={cleaned.colors} onReveal={onReveal} onDone={onFxDone} slow />
       )}
       <Markers
         markers={props.markers}
