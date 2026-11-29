@@ -180,6 +180,17 @@ def write_sfm_preview(rec, frame: CarFrame, path: Path, total: int, max_points: 
 
 
 # ----------------------------------------------------------------------------- 2. SfM
+def count_flips(rec) -> int:
+    """Pose-flip check: consecutive frames of a continuous walk-around never turn > 120°."""
+    ims = sorted(rec.images.values(), key=lambda im: im.name)
+    n = 0
+    for a, b in zip(ims, ims[1:]):
+        ra, rb = a.cam_from_world().rotation.matrix(), b.cam_from_world().rotation.matrix()
+        n += int(np.degrees(np.arccos(np.clip((np.trace(ra @ rb.T) - 1) / 2, -1, 1))) > 120)
+    return n
+
+
+
 def run_sfm(work: Path, threads: int, preview: Path) -> dict:
     import pycolmap
     img, db, sp = work / "images", work / "database.db", work / "sparse"
@@ -203,22 +214,21 @@ def run_sfm(work: Path, threads: int, preview: Path) -> dict:
         recs = r if isinstance(r, dict) else ({0: r} if r is not None else {})
     except Exception:  # noqa: BLE001
         recs = {}
-    if not recs or max(x.num_reg_images() for x in recs.values()) < 0.5 * total:
-        method = "incremental"
-        shutil.rmtree(sp, ignore_errors=True); sp.mkdir()
+    rec = max(recs.values(), key=lambda r: r.num_reg_images()) if recs else None
+    if rec is None or rec.num_reg_images() < 0.5 * total or count_flips(rec):
+        # Global failed, placed too few frames or flipped part of the walk (front/back mixed up):
+        # try the incremental mapper too and keep the best (no flips first, then most frames).
+        sp2 = work / "sparse_inc"
+        shutil.rmtree(sp2, ignore_errors=True); sp2.mkdir()
         op = pycolmap.IncrementalPipelineOptions(); op.num_threads = threads
-        recs = pycolmap.incremental_mapping(str(db), str(img), str(sp), options=op)
-    if not recs:
-        raise RuntimeError("la reconstrucció 3D (SfM) no ha pogut situar els fotogrames")
-    best_k = max(recs, key=lambda k: recs[k].num_reg_images())
-    rec = recs[best_k]
-    # Pose-flip check: consecutive frames of a continuous walk-around never turn > 120°.
-    ims = sorted(rec.images.values(), key=lambda im: im.name)
-    flips = 0
-    for a, b in zip(ims, ims[1:]):
-        ra, rb = a.cam_from_world().rotation.matrix(), b.cam_from_world().rotation.matrix()
-        ang = np.degrees(np.arccos(np.clip((np.trace(ra @ rb.T) - 1) / 2, -1, 1)))
-        flips += int(ang > 120)
+        inc = pycolmap.incremental_mapping(str(db), str(img), str(sp2), options=op)
+        rec_inc = max(inc.values(), key=lambda r: r.num_reg_images()) if inc else None
+        cands = [(r, m) for r, m in ((rec, "global"), (rec_inc, "incremental")) if r is not None]
+        if not cands:
+            raise RuntimeError("la reconstrucció 3D (SfM) no ha pogut situar els fotogrames")
+        rec, method = max(cands, key=lambda rm: (count_flips(rm[0]) == 0, rm[0].num_reg_images()))
+        recs = inc if method == "incremental" else recs
+    flips = count_flips(rec)
     # OpenSplat project: images + sparse/0 with only the best model.
     proj = work / "os"
     shutil.rmtree(proj, ignore_errors=True)
@@ -496,7 +506,15 @@ def main() -> int:
         long_side = max(fr.get("width") or 0, fr.get("height") or 0)
         # Measured on a real 720p walk-around: 1/3 res × 4000 iters trains faster than 1/2 × 2500 and smoother.
         ds = a.downscale or (3 if long_side > 900 else 2 if long_side > 600 else 1)
-        ply = run_opensplat(work, a.opensplat, a.iters, st, preview, ds)
+        try:
+            ply = run_opensplat(work, a.opensplat, a.iters, st, preview, ds)
+        except RuntimeError:
+            if ds == 1:
+                raise
+            # Training diverged (NaN) — seen on low-res videos downscaled too much. Retry at full res.
+            st.data["preview"]["checkpoints"] = []
+            st.write(notes=(st.data.get("notes") or []) + ["entrenament repetit a resolució completa"])
+            ply = run_opensplat(work, a.opensplat, a.iters, st, preview, 1)
         stage(st, "export")
         import pycolmap
         frame = CarFrame(pycolmap.Reconstruction(str(work / "os" / "sparse" / "0")))
