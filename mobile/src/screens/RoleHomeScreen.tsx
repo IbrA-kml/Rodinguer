@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRodiMobileAuth } from '../auth/AuthContext';
 import { MOBILE_ROLE_META } from '../types/auth';
 import { Video360CaptureCard } from '../components/Video360CaptureCard';
+import { TirePhotoCaptureCard } from '../components/TirePhotoCaptureCard';
 
 export const RoleHomeScreen: React.FC = () => {
   const { user, logout, apiFetch } = useRodiMobileAuth();
@@ -44,6 +45,7 @@ export const RoleHomeScreen: React.FC = () => {
       </View>
 
       <Video360CaptureCard />
+      <TirePhotoCaptureCard />
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Auth0 for AI Agents (`rodi-tire-advisor`)</Text>

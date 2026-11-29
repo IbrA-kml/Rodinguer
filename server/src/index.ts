@@ -6,6 +6,7 @@ import { checkTigerDataHealth } from './db/tigerdata.js';
 import { authRouter } from './routes/auth.js';
 import { portalRouter } from './routes/portal.js';
 import { videos360Router } from './routes/videos360.js';
+import { tirePhotosRouter } from './routes/tirePhotos.js';
 
 const app = express();
 
@@ -35,6 +36,7 @@ app.get('/health', async (_req, res) => {
 
 app.use('/api/auth', authRouter);
 app.use('/api/videos-360', videos360Router);
+app.use('/api/tire-photos', tirePhotosRouter);
 app.use('/api', portalRouter);
 
 app.listen(config.port, () => {

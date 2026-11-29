@@ -38,7 +38,7 @@ function formatBytes(bytes: number): string {
 }
 
 export const Video360Uploader: React.FC = () => {
-  const { apiFetch, getAuthHeaders } = useRodiAuth();
+  const { user, apiFetch, getAuthHeaders } = useRodiAuth();
 
   const [mode, setMode] = useState<'record' | 'upload'>('record');
   const [licensePlate, setLicensePlate] = useState('4821-MTR');
@@ -265,11 +265,11 @@ export const Video360Uploader: React.FC = () => {
     <section className="panel panel-video360">
       <div className="panel-title">
         <h2>
-          <Video size={18} /> Captura y Subida de Vídeo 360° (Listo para IA `rodi_damage`)
+          <Video size={18} /> Vídeo 360° del Vehículo — Rol: {user?.role}
         </h2>
         <small>
-          Graba una vuelta 360° alrededor del vehículo o sube un archivo MP4/MOV/WebM. Se guarda y
-          encola en TigerData (`video_360_jobs`) para que la IA extraiga `ficha.json`.
+          Disponible para Cliente, Mecánico y Admin. Graba una vuelta 360° o sube un MP4/MOV/WebM
+          para encolarlo en TigerData (`video_360_jobs` → `rodi_damage` / `ficha.json`).
         </small>
       </div>
 
