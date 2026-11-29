@@ -931,7 +931,8 @@ def truth(session: str = Body(...), tire: str = Body(...), size_text: str | None
 
 
 @router.post("/video")
-async def video(session: str = Form(...), video: UploadFile = File(...)):
+async def video(session: str = Form(...), video: UploadFile = File(...), recon: str = Form("auto"),
+                car_model: str | None = Form(None)):
     d = _session_dir(session)
     ext = Path(video.filename or "v.mp4").suffix.lower()
     if ext not in (".mp4", ".mov", ".m4v", ".webm"):
@@ -947,6 +948,8 @@ async def video(session: str = Form(...), video: UploadFile = File(...)):
             "height": int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0),
             "fps": round(fps, 1), "duration_s": round(frames / fps, 1) if fps else None,
             "readable": cap.isOpened() and frames > 0}
+    if car_model and _FILE_RE.fullmatch(car_model):
+        meta["car_model"] = car_model  # template picked by the mechanic for the clean 3D car
     cap.release()
     meta_path = d / f"{dest.stem}.json"
     if not meta["readable"]:
@@ -959,6 +962,9 @@ async def video(session: str = Form(...), video: UploadFile = File(...)):
     if meta["damage"]["status"] == "queued":
         threading.Thread(target=_run_damage, args=(dest, d / f"{dest.stem}_ai", meta_path),
                          daemon=True).start()
+    if meta["readable"]:
+        from app.api.recon import enqueue_for_upload  # lazy: recon imports this module
+        enqueue_for_upload(dest, meta_path, recon if recon in ("auto", "fresh", "off") else "auto")
     return {**meta, "id": dest.stem}
 
 
@@ -988,6 +994,28 @@ def video_file(session: str, video_id: str, sub: str, name: str):
     if not f.exists():
         raise HTTPException(404, "not found")
     return FileResponse(f, media_type="image/jpeg")
+
+
+_VIDEO_TYPES = {".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm"}
+
+
+@router.get("/media/{session}/{video_id}")
+def video_media(session: str, video_id: str):
+    """Original uploaded 360 video (Timamfaya 3D "Veure al vídeo"); FileResponse serves HTTP Range."""
+    d = _session_dir(session)
+    if not _FILE_RE.fullmatch(video_id) or not video_id.startswith("video360_"):
+        raise HTTPException(422, "invalid video id")
+    meta = _read_json(d / f"{video_id}.json")
+    if meta is None:
+        raise HTTPException(404, "video not found")
+    name = str(meta.get("file") or "")
+    ext = Path(name).suffix.lower()
+    if not _FILE_RE.fullmatch(name) or Path(name).stem != video_id or ext not in _VIDEO_TYPES:
+        raise HTTPException(422, "invalid video file")
+    f = d / name
+    if not f.is_file():
+        raise HTTPException(404, "not found")
+    return FileResponse(f, media_type=_VIDEO_TYPES[ext])
 
 
 def _tread_for(d: Path) -> TreadDepthResult:
