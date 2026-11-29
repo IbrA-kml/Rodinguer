@@ -7,6 +7,8 @@ import { authRouter } from './routes/auth.js';
 import { portalRouter } from './routes/portal.js';
 import { videos360Router } from './routes/videos360.js';
 import { inspectionsRouter } from './routes/inspections.js';
+import { tirePhotosRouter } from './routes/tirePhotos.js';
+import { clientRouter } from './routes/client.js';
 
 const app = express();
 
@@ -37,6 +39,8 @@ app.get('/health', async (_req, res) => {
 app.use('/api/auth', authRouter);
 app.use('/api/videos-360', videos360Router);
 app.use('/api/inspections', inspectionsRouter);
+app.use('/api/tire-photos', tirePhotosRouter);
+app.use('/api/client', clientRouter);
 app.use('/api', portalRouter);
 
 app.listen(config.port, () => {

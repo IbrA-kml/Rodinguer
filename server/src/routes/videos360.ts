@@ -7,6 +7,7 @@ import multer from 'multer';
 import { z } from 'zod';
 import { requireAuth, requireRole } from '../auth/roles.js';
 import { pool, withUserContext } from '../db/tigerdata.js';
+import { findAccessibleVehicle } from '../db/ownership.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -133,12 +134,24 @@ videos360Router.post(
     const isUuid = vehicleIdRaw
       ? /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(vehicleIdRaw)
       : false;
-    const vehicleId = isUuid ? vehicleIdRaw : null;
+    let vehicleId = isUuid ? vehicleIdRaw : null;
 
-    const licensePlate =
+    let licensePlate =
       typeof req.body?.licensePlate === 'string' && req.body.licensePlate.trim()
         ? req.body.licensePlate.trim().toUpperCase()
         : '4821-MTR';
+
+    if (vehicleId) {
+      // Un cliente solo puede subir el 360° de sus propios vehículos.
+      const vehicle = await findAccessibleVehicle(user, vehicleId).catch(() => null);
+      if (!vehicle) {
+        fs.rm(file.path, { force: true }, () => {});
+        res.status(404).json({ error: 'vehicle_not_found', message: 'Ese vehículo no existe o no es tuyo.' });
+        return;
+      }
+      vehicleId = vehicle.id;
+      licensePlate = vehicle.license_plate;
+    }
 
     const captureMode = req.body?.captureMode === 'record_360' ? 'record_360' : 'upload_file';
     const rawPlatform = String(req.body?.platform || 'web').toLowerCase();
@@ -249,8 +262,10 @@ videos360Router.get('/', requireAuth, async (req, res) => {
                 original_filename, mime_type, file_size_bytes, duration_seconds,
                 storage_path, status, ai_ficha, ai_error, processing_ms, completed_at
          FROM video_360_jobs
+         ${user.role === 'cliente' ? 'WHERE uploaded_by_sub = $1' : ''}
          ORDER BY created_at DESC
-         LIMIT 25`
+         LIMIT 25`,
+        user.role === 'cliente' ? [user.sub] : []
       );
       return rows;
     });

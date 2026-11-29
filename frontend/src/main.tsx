@@ -10,6 +10,7 @@ import './styles/login.css';
 import './styles/panel.css';
 import './styles/sheet.css';
 import './styles/assistant.css';
+import './styles/client.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

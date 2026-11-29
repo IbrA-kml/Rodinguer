@@ -1,4 +1,4 @@
-import { FlaskConical, LogIn } from 'lucide-react';
+import { Car, FlaskConical, LogIn } from 'lucide-react';
 import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { demoAllowed, isSecureOrigin, useAuth } from '@/auth/AuthContext';
@@ -35,8 +35,8 @@ export default function Login() {
 
   const unavailable = !canUseAuth0
     ? isSecureOrigin
-      ? 'El inicio de sesión con cuenta no está configurado en este entorno. Usa el acceso rápido demo.'
-      : 'El inicio de sesión con cuenta necesita HTTPS o localhost. Desde aquí solo está el acceso rápido demo.'
+      ? 'El inicio de sesión con cuenta no está configurado en este entorno. Usa el acceso demo.'
+      : 'El inicio de sesión con cuenta necesita HTTPS o localhost. Desde aquí solo está el acceso demo.'
     : null;
   const shownError = formError ?? (auth0Error ? `No se ha podido iniciar sesión: ${auth0Error}` : null);
 
@@ -47,8 +47,8 @@ export default function Login() {
           <img className="login-logo" src="/rodi-assets/rodilogo.png" alt="Rodi Motor Services" width={653} height={470} />
 
           <div className="login-intro">
-            <h1>Acceso al taller</h1>
-            <p>Entra con tu cuenta Rodi: email y contraseña o Google.</p>
+            <h1>Acceso a Rodi Vision</h1>
+            <p>Taller y clientes: entra con tu cuenta Rodi, con email y contraseña o Google.</p>
           </div>
 
           <div className="login-form">
@@ -85,15 +85,14 @@ export default function Login() {
           {demoAllowed && (
             <div className="login-demo">
               <span className="login-divider">O</span>
-              <Button
-                variant="secondary"
-                size="lg"
-                block
-                icon={<FlaskConical />}
-                onClick={() => loginDemo('mecanico')}
-              >
-                Acceso rápido Demo
-              </Button>
+              <div className="login-demo-row">
+                <Button variant="secondary" size="lg" block icon={<FlaskConical />} onClick={() => loginDemo('mecanico')}>
+                  Demo taller
+                </Button>
+                <Button variant="secondary" size="lg" block icon={<Car />} onClick={() => loginDemo('cliente')}>
+                  Demo cliente
+                </Button>
+              </div>
             </div>
           )}
         </div>
