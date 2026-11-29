@@ -22,8 +22,11 @@ export function ApproveSheet({
   record,
   onClose,
   onApproved,
+  acceptedExtra = [],
 }: {
   record: VehicleRecord;
+  /** Deteccions de la IA (modo referencia, ids +1000) que el taller ha acceptat: també van al PDF. */
+  acceptedExtra?: number[];
   onClose: () => void;
   onApproved: (a: Approval) => void;
 }) {
@@ -57,6 +60,8 @@ export function ApproveSheet({
         tires: record.tires,
         ficha: record.ficha,
         evidenceBase: record.evidenceBase,
+        // el que surt al PDF (format de l'informe de Rodi): els danys acceptats i el vídeo
+        pdf: { accepted: [...(record.ficha?.danos ?? []).map((d) => d.id), ...acceptedExtra], video: record.videoId ?? null },
         summary: POSITIONS.map((p) => ({
           tire: p,
           min_mm: minDepth(record.tires[p].tread_depth),

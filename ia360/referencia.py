@@ -129,13 +129,21 @@ def ficha_referencia(name: str, video: str | Path, salida: str | Path) -> dict:
                 "severidad": SEVERIDAD.get(tipo, "media"), "confianza": 1.0,
                 "estado": "confirmado" if d.get("estado") == "confirmado" else "pendiente_verificar",
                 "t_video": [t0, t1], "grupo": None, "vista": None, "metodo_zona": "referencia",
-                "frame": None, "recorte": None, "bbox": None}
+                "frame": None, "recorte": None, "bbox": d.get("bbox"),
+                **({"detalle": d["texto"]} if d.get("texto") else {})}
         img = _frame_at(video, (t0 + t1) / 2)
         if img is not None:
             base = f"ref_{n:02d}_{zona}"  # prefix: the AI writes NN_zona_* in the same folder
             cv2.imwrite(str(salida / "evidencias" / f"{base}_frame.jpg"), img)
             h, w = img.shape[:2]
-            crop = img[h // 6: h - h // 6, w // 6: w - w // 6]
+            bb = d.get("bbox")
+            if bb:  # zoom on the damage (box from Rodi's report), with margin
+                cx, cy = (bb[0] + bb[2] / 2) * w, (bb[1] + bb[3] / 2) * h
+                half = max(bb[2] * w, bb[3] * h) * 1.1
+                x0, y0 = int(max(0, cx - half)), int(max(0, cy - half * 0.8))
+                crop = img[y0: int(min(h, cy + half * 0.8)), x0: int(min(w, cx + half))]
+            else:
+                crop = img[h // 6: h - h // 6, w // 6: w - w // 6]
             cv2.imwrite(str(salida / "evidencias" / f"{base}_recorte.jpg"), crop)
             item["frame"] = f"evidencias/{base}_frame.jpg"
             item["recorte"] = f"evidencias/{base}_recorte.jpg"

@@ -82,7 +82,33 @@ export function measureCoin(session: string, tire: TirePosition, zone: CoinResul
   return call('/demo/coin', { method: 'POST', body: form({ session, tire, zone, image }) });
 }
 
-export const reportUrl = (session: string) => `${RODI_API}/demo/report.pdf?session=${encodeURIComponent(session)}`;
+/** Dades del PDF (format de l'informe de Rodi): danys acceptats i dades del vehicle. */
+export interface ReportOptions {
+  /** Ids dels danys acceptats: ficha.json; IA en modo referencia amb +1000. */
+  accepted?: number[];
+  /** Els acceptats surten com a «Confirmat» (informe aprovat pel taller). */
+  confirmed?: boolean;
+  video?: string | null;
+  plate?: string | null;
+  vehicle?: string | null;
+  color?: string | null;
+  km?: number | null;
+  order?: string | null;
+  client?: string | null;
+  center?: string | null;
+}
+
+export function reportUrl(session: string, o: ReportOptions = {}): string {
+  const q = new URLSearchParams({ session });
+  if (o.accepted) q.set('accepted', o.accepted.join(','));
+  if (o.confirmed) q.set('confirmed', '1');
+  for (const k of ['video', 'plate', 'vehicle', 'color', 'order', 'client', 'center'] as const) {
+    const v = o[k];
+    if (v) q.set(k, String(v).slice(0, 80));
+  }
+  if (o.km != null) q.set('km', String(o.km));
+  return `${RODI_API}/demo/report.pdf?${q.toString()}`;
+}
 
 /** Base para resolver `frame`/`recorte` ("evidencias/x.jpg") de una ficha del servidor. */
 export const evidenceBaseFor = (session: string, videoId: string) =>

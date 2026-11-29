@@ -419,9 +419,20 @@ export default function Panel() {
       : pending
         ? `Revisa abans ${pending === 1 ? 'el dany pendent' : `els ${pending} danys pendents`} (Confirma o Descarta).`
         : null;
+  // deteccions de la IA (modo referencia) que el taller ha acceptat: també surten al PDF
+  const acceptedExtra = items.filter((i) => i.source === 'ia' && i.reviewable === false && i.myVerdict === 'accepta' && i.danoId != null).map((i) => i.danoId!);
+  const pdfOptions: api.ReportOptions = {
+    accepted: [...(record.ficha?.danos ?? []).map((d) => d.id), ...acceptedExtra],
+    confirmed: true,
+    video: record.videoId ?? null,
+    plate: record.vehicle.plate,
+    vehicle: [record.vehicle.make, record.vehicle.model].filter(Boolean).join(' '),
+    km: record.vehicle.odometer_km,
+    order: record.job?.orderNumber ?? null,
+  };
   const pdfBtn = record.approval && record.session ? (
     <span className="approve-done">
-      <a className="btn btn-outline" href={api.reportUrl(record.session)} target="_blank" rel="noreferrer">
+      <a className="btn btn-outline" href={api.reportUrl(record.session, pdfOptions)} target="_blank" rel="noreferrer">
         <FileDown aria-hidden /> Informe del client (PDF)
       </a>
       <span className="tag-sample approve-tag" title={`Aprovat per ${record.approval.by ?? 'el mecànic'} · ${new Date(record.approval.at).toLocaleString('ca-ES')}`}>
@@ -679,6 +690,7 @@ export default function Panel() {
       {approveSheet && (
         <ApproveSheet
           record={record}
+          acceptedExtra={acceptedExtra}
           onClose={closeApproval}
           onApproved={(a) => {
             update(plate, (r) => ({ ...r, approval: a }));

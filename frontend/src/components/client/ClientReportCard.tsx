@@ -15,6 +15,8 @@ interface ApprovedReport {
   approved_report: {
     tires: Record<TirePosition, TireAnalysis>;
     ficha: Ficha | null;
+    vehicle?: { plate: string; make: string; model: string; odometer_km: number | null };
+    pdf?: { accepted: number[]; video: string | null };
   };
 }
 
@@ -25,7 +27,7 @@ const SEV = { alta: 'Alta', media: 'Mitjana', baja: 'Baixa' } as const;
  * (GET /api/inspections/client/reports devuelve únicamente inspecciones aprobadas).
  */
 export function ClientReportCard({ plate }: { plate: string }) {
-  const { apiFetch } = useAuth();
+  const { apiFetch, user } = useAuth();
   const [state, setState] = useState<{ kind: 'loading' } | { kind: 'error' } | { kind: 'ok'; report: ApprovedReport | null }>({
     kind: 'loading',
   });
@@ -104,7 +106,20 @@ export function ClientReportCard({ plate }: { plate: string }) {
       )}
 
       <div className="cl-report-actions">
-        <a className="btn btn-dark btn-md" href={reportUrl(rep.session_id)} target="_blank" rel="noreferrer">
+        <a
+          className="btn btn-dark btn-md"
+          href={reportUrl(rep.session_id, {
+            accepted: rep.approved_report.pdf?.accepted ?? danos.map((d) => d.id),
+            confirmed: true,
+            video: rep.approved_report.pdf?.video ?? null,
+            plate: rep.approved_report.vehicle?.plate ?? plate,
+            vehicle: [rep.approved_report.vehicle?.make, rep.approved_report.vehicle?.model].filter(Boolean).join(' ') || null,
+            km: rep.approved_report.vehicle?.odometer_km ?? null,
+            client: user?.name ?? null,
+          })}
+          target="_blank"
+          rel="noreferrer"
+        >
           <FileDown aria-hidden /> Baixa l’informe (PDF)
         </a>
         <SolanaSeal key={rep.session_id} session={rep.session_id} />

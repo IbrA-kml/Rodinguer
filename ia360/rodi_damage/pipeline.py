@@ -211,4 +211,6 @@ def guardar_evidencia(img, bbox, carpeta: Path, nombre: str) -> dict:
     rec = img[max(0, y0 - my):min(h, y1 + my), max(0, x0 - mx):min(w, x1 + mx)]
     F.guardar_jpg(anotada, carpeta / f"{nombre}_frame.jpg")
     F.guardar_jpg(rec, carpeta / f"{nombre}_recorte.jpg")
-    return {"frame": f"evidencias/{nombre}_frame.jpg", "recorte": f"evidencias/{nombre}_recorte.jpg"}
+    F.guardar_jpg(img, carpeta / f"{nombre}_limpio.jpg")  # same frame without the box (PDF report)
+    return {"frame": f"evidencias/{nombre}_frame.jpg", "recorte": f"evidencias/{nombre}_recorte.jpg",
+            "frame_limpio": f"evidencias/{nombre}_limpio.jpg"}

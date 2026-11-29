@@ -128,7 +128,7 @@ def _run_damage(video_path: Path, out_dir: Path, meta_path: Path) -> None:
         if ref:
             # evidence paths relative to out_dir so /demo/files serves them
             for d in ficha_ia["danos"] + ficha_ia.get("filtrados", []):
-                for k in ("frame", "recorte"):
+                for k in ("frame", "recorte", "frame_limpio"):
                     if d.get(k):
                         d[k] = d[k].replace("evidencias/", "evidencias/ia_", 1)
             for f in (ai_dir / "evidencias").glob("*.jpg"):
@@ -1143,13 +1143,32 @@ def summary(session: str) -> dict:
 
 
 @router.get("/report.pdf")
-def report(session: str):
-    from app.reports.tire_report import generate_tire_report_pdf
+def report(session: str, accepted: str | None = None, confirmed: int = 0, video: str | None = None,
+           plate: str | None = None, vehicle: str | None = None, color: str | None = None,
+           km: str | None = None, order: str | None = None, client: str | None = None,
+           center: str | None = None):
+    """Rodi Motor Services style entry-inspection PDF (Catalan): damages, tyres, conformity."""
+    from app.reports.inspection_report import generate_inspection_report_pdf
     from app.schemas.tire import TireAnalysis
 
+    def clean(v):
+        return re.sub(r"[\x00-\x1f]", " ", v or "").strip()[:80]
+
     d = _session_dir(session)
+    ids = None
+    if accepted is not None:
+        ids = []
+        for tok in accepted.split(",")[:200]:
+            tok = tok.strip()
+            if tok:
+                if not re.fullmatch(r"[0-9]{1,5}", tok):
+                    raise HTTPException(422, "accepted must be comma-separated integer ids")
+                if int(tok) not in ids:
+                    ids.append(int(tok))
+    if video is not None and not re.fullmatch(r"[0-9]{1,20}", video):
+        raise HTTPException(422, "invalid video id")
     # Always the 4 tyres: one the mechanic did not review shows as "not measured" (the report
-    # can be generated with only the 360° video, e.g. when the tyres were skipped).
+    # can be generated with only the 360 video, e.g. when the tyres were skipped).
     analyses = {}
     for t in TIRES:
         td = d / t
@@ -1160,7 +1179,11 @@ def report(session: str):
             ta.tread_depth = _tread_for(td)
         analyses[t] = ta
     meta = _read_json(d / "session.json") or {}
-    pdf = generate_tire_report_pdf(analyses, vehicle_label=meta.get("vehicle") or None,
-                                   inspection_id=session)
+    plate_v = clean(plate) or clean(str(meta.get("vehicle") or ""))
+    pdf = generate_inspection_report_pdf(
+        d, analyses, session=session, plate=plate_v, vehicle=clean(vehicle), color=clean(color),
+        km=clean(km), order=clean(order), client=clean(client), center=clean(center),
+        accepted=ids, confirmed=bool(confirmed), video=video, ia360_dir=_ia360_dir())
+    fname = re.sub(r"[^A-Za-z0-9_-]", "", plate_v.replace(" ", "-")) or session
     return Response(pdf, media_type="application/pdf",
-                    headers={"Content-Disposition": f'inline; filename="rodi-{session}.pdf"'})
+                    headers={"Content-Disposition": f'inline; filename="rodi-{fname}.pdf"'})
