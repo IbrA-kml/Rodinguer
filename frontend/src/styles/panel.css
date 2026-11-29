@@ -1482,7 +1482,6 @@
   font: inherit;
 }
 .plate-page #plate-page-search:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
-.plate-page-list a > span:last-child { font: 600 23px/1.15 'Caveat', cursive; }
 @media (max-width: 720px) {
   .plate-page-header { padding: 20px 18px 26px; }
   .plate-page h1 { font-size: 34px; }
@@ -1504,7 +1503,36 @@
 .plate-page-list li:first-child a { border-radius: 10px 10px 0 0; }
 .plate-page-list li:last-child a { border-radius: 0 0 10px 10px; }
 .plate-page-list .cl-plate { flex-shrink: 0; }
-.plate-page-list a > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+
+/* Llista de vehicles per seccions: sense assignar (amb «Accepta»), a tu, a altres */
+.plate-section { margin-top: 28px; }
+.plate-section h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 10px;
+  font: 700 24px/1 var(--font-cond);
+  text-transform: uppercase;
+}
+.plate-section-count {
+  padding: 2px 9px;
+  border-radius: var(--radius-full);
+  background: var(--yellow);
+  color: var(--carbon);
+  font: 700 var(--fs-sm)/1.4 var(--font);
+}
+.plate-section-empty { margin: 0; color: var(--muted); font: 600 21px/1.2 'Caveat', cursive; }
+.plate-section .plate-page-list { margin: 0; }
+.plate-page-list li { position: relative; }
+.plate-page-list li.has-action a { padding-right: 132px; }
+.plate-page-list li.has-action > .btn { position: absolute; top: 50%; right: 16px; transform: translateY(-50%); }
+.plate-row-text { display: grid; gap: 2px; min-width: 0; }
+.plate-row-label { font: 600 23px/1.15 'Caveat', cursive; overflow-wrap: anywhere; }
+.plate-row-meta { color: var(--muted); font-size: var(--fs-sm); }
+@media (max-width: 520px) {
+  .plate-page-list li.has-action a { padding-right: 16px; padding-bottom: 60px; }
+  .plate-page-list li.has-action > .btn { top: auto; bottom: 12px; right: auto; left: 16px; transform: none; }
+}
 
 /* El panell complet continua visible mentre s'escull un vehicle: traç de llapis. */
 .chooser-bar { align-items: flex-end; }
@@ -1523,7 +1551,17 @@
 .chooser-recent .cl-plate { flex-shrink: 0; }
 .chooser-all { width: fit-content; color: var(--white); font: 600 23px/1 'Caveat', cursive; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; text-underline-offset: 4px; }
 .chooser-actions { filter: grayscale(1); opacity: .4; pointer-events: none; }
-.is-choosing .page { position: relative; filter: grayscale(1) contrast(.85); opacity: .48; pointer-events: none; user-select: none; }
+.is-choosing .page { position: relative; pointer-events: none; user-select: none; }
+/* atenuado a lápiz, pero el tachado de tiza a pleno color */
+.is-choosing .strike-wrap > :not(.chalk-strike) { filter: grayscale(1) contrast(.85); opacity: .48; }
+.strike-wrap { position: relative; }
+.chalk-strike {
+  position: absolute; inset: 6% 5%; z-index: 3; width: 90%; height: 88%;
+  pointer-events: none; overflow: visible;
+}
+/* trazo continuo (el grosor no escala con la tarjeta); tiza clara: las tarjetas apagadas quedan oscuras */
+.chalk-strike { color: var(--chalk, #f5efe3); opacity: 0.85; }
+
 .is-choosing .page::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background: repeating-linear-gradient(-13deg, transparent 0 16px, rgba(53, 53, 53, .055) 17px, transparent 18px 27px);
@@ -1928,3 +1966,57 @@
 .approve-done { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .approve-tag { display: inline-flex; align-items: center; gap: 4px; color: #7ee2a8; border-color: #3f8f63; }
 .approve-tag svg { width: 12px; height: 12px; }
+
+/* Últim vehicle visitat: adhesiu enganxat a la capçalera, com el de l'últim servei */
+.chooser-sticker {
+  width: 210px;
+  gap: 6px;
+  text-decoration: none;
+  transition: transform 0.15s var(--ease, ease-out), box-shadow 0.15s;
+}
+.chooser-sticker .cl-plate { justify-self: start; }
+.chooser-sticker:hover,
+.chooser-sticker:focus-visible {
+  transform: rotate(-1deg) translateY(-2px);
+  box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.7);
+  outline: none;
+}
+.chooser-sticker:focus-visible { box-shadow: var(--focus); }
+
+/* ---------- Esquema 2D en estil pissarra (com la resta del taller) ---------- */
+/* Contorn de guix crema que tremola (#chalk-boil) en lloc del neó groc; el groc queda
+   només per al que està actiu o seleccionat. */
+.diagram .body { fill: #1f2124; }
+.diagram .body-glow { display: none; }
+.diagram .body-outline {
+  stroke: var(--chalk-on-dark, #f5efe3);
+  stroke-opacity: 0.9;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  animation: none;
+}
+.diagram .zone {
+  stroke: var(--chalk-on-dark, #f5efe3);
+  stroke-opacity: 0.22;
+  stroke-width: 1.2;
+  stroke-dasharray: 5 4;
+}
+.diagram .zone:hover { fill: rgba(245, 239, 227, 0.07); }
+.diagram .zone.glass { fill: rgba(170, 196, 214, 0.1); }
+.diagram .hatch-line { stroke: var(--st-warn); stroke-width: 2.2; stroke-opacity: 0.55; }
+.diagram .zone.has-damage { fill: url(#dmg-hatch); stroke: var(--st-warn); stroke-opacity: 0.7; stroke-dasharray: none; }
+.diagram .zone.is-active { fill: rgba(255, 209, 0, 0.16); stroke: var(--yellow); stroke-opacity: 1; stroke-width: 2; stroke-dasharray: none; }
+.diagram .zone.mirror { fill: #1f2124; stroke: var(--chalk-on-dark, #f5efe3); stroke-opacity: 0.5; stroke-dasharray: none; }
+.diagram .dir-label {
+  font: 600 19px/1 'Caveat', cursive;
+  letter-spacing: 0.02em;
+  fill: var(--chalk-on-dark, #f5efe3);
+  fill-opacity: 0.75;
+}
+.diagram .tire-body { stroke: var(--chalk-on-dark, #f5efe3); stroke-opacity: 0.45; stroke-width: 1.5; }
+.diagram .tire-pct {
+  font: 700 23px/1 'Caveat', cursive;
+  fill: var(--chalk-on-dark, #f5efe3);
+}
+.diagram .tire.is-critical .tire-pct { fill: var(--st-crit); }
+.diagram .tire.is-warn .tire-pct { fill: var(--st-warn); }

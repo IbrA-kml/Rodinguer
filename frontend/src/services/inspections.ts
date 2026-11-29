@@ -112,7 +112,15 @@ interface ClientVehicleRow {
   model: string;
   year: number | null;
   odometer_km: number | null;
-  active_work_order?: { status: ActiveWorkOrderStatus; created_at: string; mechanic: string | null } | null;
+  active_work_order?: {
+    id: string;
+    order_number: string;
+    status: ActiveWorkOrderStatus;
+    created_at: string;
+    mechanic: string | null;
+    mechanic_sub: string | null;
+    mine?: boolean;
+  } | null;
   last_service?: { id: string; order_number: string; completed_at: string; workshop: string } | null;
 }
 
@@ -171,6 +179,10 @@ export async function fetchWorkshopRecords(apiFetch: (path: string, init?: Reque
       ...record,
       vehicle: { ...record.vehicle, plate: v.license_plate, make: v.make, model: v.model, year: v.year, odometer_km: v.odometer_km },
       job: v.active_work_order ? {
+        orderId: v.active_work_order.id,
+        orderNumber: v.active_work_order.order_number,
+        mechanicSub: v.active_work_order.mechanic_sub,
+        mine: Boolean(v.active_work_order.mine),
         mechanic: v.active_work_order.mechanic,
         bay: null,
         status: v.active_work_order.status,

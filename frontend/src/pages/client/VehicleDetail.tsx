@@ -1,3 +1,4 @@
+import { ReviewRequestCard } from '@/components/client/ReviewRequestCard';
 import { ClientReportCard } from '@/components/client/ClientReportCard';
 import { ArrowLeft, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -197,6 +198,7 @@ export default function VehicleDetail() {
       {data && (
         <main className="page cl-detail">
           <div className="col-left">
+            <ReviewRequestCard vehicle={data.vehicle} onSent={() => refresh(true)} />
             <ClientReportCard plate={data.vehicle.license_plate} />
             <Video360Card videos={data.videos} upload={video} onFile={onVideo} />
             <TirePhotosCard

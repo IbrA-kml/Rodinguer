@@ -69,6 +69,20 @@ export function ChalkWave() {
   );
 }
 
+/**
+ * Tachado de tiza sobre un bloque: dos trazos cruzados, a mano. Se usa sobre las tarjetas
+ * del panel mientras no hay ningún vehículo escogido.
+ */
+export function ChalkStrike({ tone = 'light' }: { tone?: 'light' | 'dark' }) {
+  return (
+    <svg className={cx('chalk chalk-strike', `chalk-strike-${tone}`)} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden focusable="false">
+      <path d="M7 10 C30 32 52 50 74 70 S88 84 94 90" strokeWidth="3.2" {...STROKE} />
+      <path d="M10 13 C34 33 55 53 76 72 S90 86 92 88" strokeWidth="1.6" opacity="0.55" {...STROKE} />
+      <path d="M93 9 C70 30 48 52 28 70 S11 86 6 91" strokeWidth="3.2" {...STROKE} />
+    </svg>
+  );
+}
+
 /** Raya de tiza a la altura del mínimo legal en una barra de profundidad. */
 export function ChalkLegalMark() {
   return (

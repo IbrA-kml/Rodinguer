@@ -1,6 +1,7 @@
+import { randomBytes } from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
-import { requireAuth } from '../auth/roles.js';
+import { requireAuth, requireRole } from '../auth/roles.js';
 import { pool } from '../db/tigerdata.js';
 import { findAccessibleVehicle, resolveDbUserId } from '../db/ownership.js';
 
@@ -59,7 +60,15 @@ const VEHICLE_COLUMNS = `
        FROM video_360_jobs WHERE vehicle_id = v.id ORDER BY created_at DESC LIMIT 1
    ) j) AS last_video,
   (SELECT COUNT(*)::int FROM tire_photo_jobs WHERE vehicle_id = v.id) AS photo_count,
-  (SELECT COUNT(DISTINCT tire_position)::int FROM tire_photo_jobs WHERE vehicle_id = v.id) AS tires_photographed`;
+  (SELECT COUNT(DISTINCT tire_position)::int FROM tire_photo_jobs WHERE vehicle_id = v.id) AS tires_photographed,
+  (SELECT row_to_json(review) FROM (
+     SELECT orders.id, orders.order_number, orders.status, orders.created_at,
+            (orders.mechanic_id IS NOT NULL) AS assigned
+       FROM work_orders orders
+      WHERE orders.vehicle_id = v.id AND orders.status NOT IN ('completed', 'cancelled')
+      ORDER BY orders.created_at DESC, orders.id DESC
+      LIMIT 1
+   ) review) AS review`;
 
 /** GET /api/client/vehicles — vehículos del usuario (mecánico/admin: los de todos). */
 clientRouter.get('/vehicles', requireAuth, async (req, res) => {
@@ -68,7 +77,9 @@ clientRouter.get('/vehicles', requireAuth, async (req, res) => {
     const ownerId = await resolveDbUserId(user);
     const workshopColumns = user.role === 'cliente' ? '' : `,
         (SELECT row_to_json(active_order) FROM (
-           SELECT orders.status, orders.created_at, mechanic.full_name AS mechanic
+           SELECT orders.id, orders.order_number, orders.status, orders.created_at,
+                  mechanic.full_name AS mechanic, mechanic.auth0_sub AS mechanic_sub,
+                  (orders.mechanic_id = $1) AS mine
              FROM work_orders orders
              LEFT JOIN users mechanic ON mechanic.id = orders.mechanic_id
             WHERE orders.vehicle_id = v.id AND orders.status NOT IN ('completed', 'cancelled')
@@ -83,13 +94,84 @@ clientRouter.get('/vehicles', requireAuth, async (req, res) => {
             ORDER BY orders.completed_at DESC, orders.id DESC
             LIMIT 1
         ) last_service) AS last_service`;
+    // El taller solo ve los vehículos que el cliente ha enviado a revisión (orden abierta).
     const { rows } = await pool.query(
       `SELECT ${VEHICLE_COLUMNS}${workshopColumns} FROM vehicles v
-        ${user.role === 'cliente' ? 'WHERE v.owner_id = $1' : ''}
+        ${user.role === 'cliente'
+          ? 'WHERE v.owner_id = $1'
+          : `WHERE EXISTS (SELECT 1 FROM work_orders o
+                            WHERE o.vehicle_id = v.id AND o.status NOT IN ('completed', 'cancelled'))`}
         ORDER BY v.created_at DESC`,
-      user.role === 'cliente' ? [ownerId] : []
+      [ownerId]
     );
     res.json({ vehicles: rows });
+  } catch (err) {
+    res.status(503).json({ error: 'tigerdata_unavailable', message: (err as Error).message });
+  }
+});
+
+/**
+ * POST /api/client/vehicles/:id/review — el cliente envía su vehículo a revisión: crea una
+ * orden de trabajo abierta y sin mecánico. Hasta entonces el taller no ve el vehículo.
+ */
+clientRouter.post('/vehicles/:id/review', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  try {
+    const vehicle = await findAccessibleVehicle(user, String(req.params.id));
+    if (!vehicle) {
+      res.status(404).json({ error: 'vehicle_not_found', message: 'Ese vehículo no existe o no es tuyo.' });
+      return;
+    }
+    const open = await pool.query(
+      `SELECT id, order_number, status, created_at FROM work_orders
+        WHERE vehicle_id = $1 AND status NOT IN ('completed', 'cancelled')
+        ORDER BY created_at DESC LIMIT 1`,
+      [vehicle.id]
+    );
+    if (open.rows[0]) {
+      res.json({ order: open.rows[0], already: true });
+      return;
+    }
+    const { rows } = await pool.query(
+      `INSERT INTO work_orders (order_number, workshop_id, vehicle_id, client_id, status, notes)
+       SELECT $1, w.id, v.id, v.owner_id, 'scheduled', 'Enviat a revisió pel client'
+         FROM vehicles v, (SELECT id FROM workshops ORDER BY created_at, id LIMIT 1) w
+        WHERE v.id = $2
+       RETURNING id, order_number, status, created_at`,
+      [`RV-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${randomBytes(3).toString('hex').toUpperCase()}`, vehicle.id]
+    );
+    if (!rows[0]) {
+      res.status(503).json({ error: 'no_workshop', message: 'No hi ha cap taller donat d’alta.' });
+      return;
+    }
+    res.status(201).json({ order: rows[0] });
+  } catch (err) {
+    res.status(503).json({ error: 'tigerdata_unavailable', message: (err as Error).message });
+  }
+});
+
+/**
+ * POST /api/client/orders/:id/accept — un mecánico acepta una revisión sin asignar
+ * (o se la reasigna a sí mismo). Pasa a «en inspección».
+ */
+clientRouter.post('/orders/:id/accept', requireAuth, requireRole('mecanico', 'admin'), async (req, res) => {
+  const user = req.authUser!;
+  try {
+    const mechanicId = await resolveDbUserId(user);
+    const { rows } = await pool.query(
+      `UPDATE work_orders
+          SET mechanic_id = $1,
+              status = CASE WHEN status = 'scheduled' THEN 'in_inspection'::work_order_status ELSE status END,
+              updated_at = NOW()
+        WHERE id = $2 AND status NOT IN ('completed', 'cancelled')
+        RETURNING id, order_number, status`,
+      [mechanicId, String(req.params.id)]
+    );
+    if (!rows[0]) {
+      res.status(404).json({ error: 'order_not_found' });
+      return;
+    }
+    res.json({ order: rows[0] });
   } catch (err) {
     res.status(503).json({ error: 'tigerdata_unavailable', message: (err as Error).message });
   }

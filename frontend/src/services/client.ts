@@ -27,6 +27,8 @@ export interface ClientVehicle {
   last_video: { job_id: string; status: JobStatus; created_at: string; completed_at: string | null; damage_count: number } | null;
   photo_count: number;
   tires_photographed: number;
+  /** Revisión abierta en el taller (orden de trabajo); null = no enviado a revisión. */
+  review?: { id: string; order_number: string; status: string; created_at: string; assigned: boolean } | null;
 }
 
 export interface VideoJob {
@@ -213,3 +215,13 @@ export const VEHICLE_TYPES: { value: VehicleType; label: string }[] = [
 
 /** "1234BCD" / "1234 bcd" -> "1234 BCD", la forma en que se ve en la placa. */
 export const displayPlate = (plate: string) => plate.replace(/-/g, ' ');
+
+/** El cliente envía el vehículo a revisión: hasta entonces el taller no lo ve. */
+export const requestReview = (apiFetch: ApiFetch, vehicleId: string) =>
+  json<{ order: { id: string; order_number: string; status: string } }>(
+    apiFetch(`/api/client/vehicles/${encodeURIComponent(vehicleId)}/review`, { method: 'POST' }),
+  );
+
+/** El mecánico acepta una revisión sin asignar (o se la asigna). */
+export const acceptOrder = (apiFetch: ApiFetch, orderId: string) =>
+  json<{ order: { id: string; status: string } }>(apiFetch(`/api/client/orders/${encodeURIComponent(orderId)}/accept`, { method: 'POST' }));

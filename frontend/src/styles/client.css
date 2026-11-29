@@ -771,3 +771,11 @@
 }
 .cl-thumb-confirm .btn { width: 100%; }
 .cl-del-yes { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+/* ---------- Enviar el vehicle a revisió ---------- */
+.cl-review { display: grid; gap: 10px; }
+.cl-review h2 { margin: 0; font-size: 20px; }
+.cl-review .btn { justify-self: start; }
+.cl-review-state { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-weight: 600; }
+.cl-review-state svg { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--ok); }
+.cl-review-order { font-weight: 400; color: var(--muted); }

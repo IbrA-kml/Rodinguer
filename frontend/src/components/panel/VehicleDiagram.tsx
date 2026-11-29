@@ -159,6 +159,10 @@ export function VehicleDiagram({
   return (
     <svg className="diagram" viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Esquema del vehicle vist des de dalt">
       <defs>
+        {/* Rayat de tiza per a les peces amb danys (com qui ratlla la peça a la pissarra) */}
+        <pattern id="dmg-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+          <path d="M0 0 V9" className="hatch-line" />
+        </pattern>
         <clipPath id="body-clip">
           <path d={BODY_PATH} />
         </clipPath>
@@ -238,8 +242,8 @@ export function VehicleDiagram({
           />
         );
       })}
-      <text x={W / 2} y={14} className="dir-label" textAnchor="middle">
-        DELANTE
+      <text x={W / 2} y={16} className="dir-label" textAnchor="middle">
+        davant
       </text>
 
       {/* Neumáticos */}

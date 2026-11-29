@@ -133,6 +133,13 @@ export type JobStatus = 'en_cola' | 'en_box' | 'listo';
 export type ActiveWorkOrderStatus = 'scheduled' | 'in_inspection' | 'waiting_client_approval' | 'in_service';
 
 export interface WorkshopJob {
+  /** Orden de trabajo (work_orders.id): para aceptarla desde la lista de vehículos. */
+  orderId?: string;
+  orderNumber?: string;
+  /** auth0 sub del mecánico asignado: distingue «assignats a tu» de «a altres». */
+  mechanicSub?: string | null;
+  /** La orden la tiene el usuario que mira (lo decide la API con su usuario de la base de datos). */
+  mine?: boolean;
   mechanic: string | null;
   bay: number | null;
   status: JobStatus | ActiveWorkOrderStatus;

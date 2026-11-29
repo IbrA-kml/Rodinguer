@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/Button';
 import { AssistantDock } from '@/components/assistant/AssistantDock';
-import { ChalkCircle, ChalkDefs, ChalkDoodle, ChalkTitle } from '@/components/chalk/Chalk';
+import { ChalkCircle, ChalkDefs, ChalkDoodle, ChalkTitle, ChalkStrike } from '@/components/chalk/Chalk';
 import { AppHeader } from '@/components/panel/AppHeader';
 import { PlateBadge } from '@/components/client/ClientHeader';
 import { DamageList, type ListItem } from '@/components/panel/DamageList';
@@ -368,15 +368,18 @@ export default function Panel() {
             <div className="chooser-content">
               <h1><ChalkTitle>Escull vehicle</ChalkTitle></h1>
               {lastVehicle && (
-                <div className="chooser-recent" aria-label="Últim vehicle al qual has accedit">
-                  <span>Últim vehicle al qual has accedit</span>
-                  <Link to={`/?${new URLSearchParams({ m: lastVehicle.plate })}`}>
-                    <PlateBadge plate={lastVehicle.plate} />
-                    <strong>{lastVehicle.label}</strong>
-                  </Link>
-                </div>
+                <Link
+                  className="sticker chooser-sticker"
+                  to={`/?${new URLSearchParams({ m: lastVehicle.plate })}`}
+                  aria-label={`Últim vehicle al qual has accedit: ${lastVehicle.plate} ${lastVehicle.label}`}
+                >
+                  <span className="sticker-head">Últim vehicle</span>
+                  <PlateBadge plate={lastVehicle.plate} />
+                  <span className="sticker-hand">{lastVehicle.label || 'Vehicle'}</span>
+                  <span className="sticker-meta">Toca per tornar-hi</span>
+                </Link>
               )}
-              <Link className="chooser-all" to="/matricules">Veure totes les matrícules</Link>
+              <Link className="chooser-all" to="/matricules">Llista de vehicles</Link>
             </div>
             <div className="vehicle-actions chooser-actions">
               <span className="only-desktop"><Button icon={<Video />} disabled>Grava un vídeo 360°</Button></span>
@@ -434,8 +437,12 @@ export default function Panel() {
       <main className="page" aria-label={isChoosing ? 'Previsualització del panell del vehicle' : undefined}
         ref={(node) => { node?.toggleAttribute('inert', isChoosing); }}>
         <div className="col-left">
-          <TireStatusCard tires={record.tires} open={selectedTire} onToggle={toggleTire} />
+          <div className="strike-wrap">
+            <TireStatusCard tires={record.tires} open={selectedTire} onToggle={toggleTire} />
+            {isChoosing && <ChalkStrike />}
+          </div>
 
+          <div className="strike-wrap">
           <section className="dmg-card" aria-labelledby="dmg-title">
             <div className="dmg-card-head">
               <h2 id="dmg-title">
@@ -464,9 +471,12 @@ export default function Panel() {
               />
             )}
           </section>
+          {isChoosing && <ChalkStrike />}
+          </div>
         </div>
 
-        <div className="col-right">
+        <div className="col-right strike-wrap">
+          {isChoosing && <ChalkStrike />}
           <ViewerFrame
             key={plate}
             plate={isChoosing ? '' : plate}

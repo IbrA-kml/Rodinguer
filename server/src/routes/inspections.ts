@@ -19,7 +19,17 @@ export const inspectionsRouter = Router();
 function scope(req: Parameters<typeof requireAuth>[0]): { where: string; params: unknown[] } {
   const user = req.authUser!;
   if (user.role === 'cliente') return { where: 'WHERE lower(client_email) = lower($1)', params: [user.email || '-'] };
-  return { where: '', params: [] };
+  // El taller no ve la inspección de un vehículo registrado que el cliente aún no ha enviado
+  // a revisión (p. ej. la que crean sus fotos de ruedas).
+  return {
+    where: `WHERE NOT EXISTS (
+              SELECT 1 FROM vehicles veh
+               WHERE (veh.license_plate = ai_inspection_reports.license_plate
+                      OR veh.license_plate = upper(ai_inspection_reports.vehicle_label))
+                 AND NOT EXISTS (SELECT 1 FROM work_orders o
+                                  WHERE o.vehicle_id = veh.id AND o.status NOT IN ('completed', 'cancelled')))`,
+    params: [],
+  };
 }
 
 /** Matrícula como la guarda el portal del cliente: sin espacios, con guion (1234-BCD). */
@@ -104,7 +114,7 @@ inspectionsRouter.get('/:session', requireAuth, async (req, res) => {
   const { where, params } = scope(req);
   const session = String(req.params.session);
   try {
-    const cond = where ? `${where} AND session_id = $2` : 'WHERE session_id = $1';
+    const cond = `${where || 'WHERE TRUE'} AND session_id = $${params.length + 1}`;
     const { rows } = await pool.query(
       `SELECT session_id, license_plate, vehicle_label, client_email, created_at, updated_at, schema_version, report, approved_at, approved_by_name
          FROM ai_inspection_reports ${cond}`,
@@ -182,7 +192,7 @@ inspectionsRouter.post('/:session/approve', requireAuth, requireRole('mecanico',
 
 async function loadReport(req: Parameters<typeof requireAuth>[0], session: string) {
   const { where, params } = scope(req);
-  const cond = where ? `${where} AND session_id = $2` : 'WHERE session_id = $1';
+  const cond = `${where || 'WHERE TRUE'} AND session_id = $${params.length + 1}`;
   const { rows } = await pool.query(`SELECT report FROM ai_inspection_reports ${cond}`, [...params, session]);
   return (rows[0]?.report as Record<string, unknown> | undefined) ?? null;
 }
