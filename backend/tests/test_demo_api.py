@@ -391,3 +391,34 @@ def test_demo_grooves_requires_diverse_examples_and_excludes_query_tire(client, 
         "experimental_mm": {"left": 2.0, "middle": 4.0, "right": None},
         "requires_review": True,
     }
+
+
+def test_grooves_estimate_is_kept_on_the_tire(client, monkeypatch):
+    """A groove comparison is saved on the tire (left = outer) and becomes its tread depth."""
+    import numpy as np
+    import ai.tires.tread_depth.groove_examples as ge
+    import app.api.demo as demo
+    c, root = client
+    monkeypatch.setattr(ge, "compare", lambda dataset, tire_id, frame: {
+        "experimental_mm": {"left": 4.0, "middle": 5.0, "right": 6.5}, "requires_review": True})
+    sid = c.post("/demo/session").json()["session"]
+    img = np.full((400, 300, 3), 90, np.uint8)
+    enc = cv2.imencode(".jpg", img)[1].tobytes()
+    r = c.post("/demo/grooves", data={"session": sid, "tire": "rear_left"},
+               files={"image": ("g.jpg", enc, "image/jpeg")})
+    assert r.status_code == 200 and r.json()["experimental_mm"]["middle"] == 5.0
+    tread = demo._tread_for(root / sid / "rear_left")
+    assert (tread.outer_mm, tread.center_mm, tread.inner_mm) == (4.0, 5.0, 6.5)
+    assert tread.method == "groove_reference" and tread.notes
+
+
+def test_grooves_without_estimate_saves_nothing(client, monkeypatch):
+    import numpy as np
+    import ai.tires.tread_depth.groove_examples as ge
+    c, root = client
+    monkeypatch.setattr(ge, "compare", lambda dataset, tire_id, frame: {
+        "experimental_mm": {"left": None, "middle": None, "right": None}, "requires_review": True})
+    sid = c.post("/demo/session").json()["session"]
+    enc = cv2.imencode(".jpg", np.full((400, 300, 3), 90, np.uint8))[1].tobytes()
+    c.post("/demo/grooves", data={"session": sid, "tire": "front_left"}, files={"image": ("g.jpg", enc, "image/jpeg")})
+    assert not (root / sid / "front_left" / "grooves.json").exists()

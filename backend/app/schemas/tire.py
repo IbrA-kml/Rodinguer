@@ -68,6 +68,7 @@ TreadMethod = Literal[
     "interval_classifier",     # experimental model, interval only, never mm
     "calibrated_geometry",     # measured with a calibrated setup (future)
     "coin_reference",          # 1 EUR coin in the groove as metric reference (photo)
+    "groove_reference",        # 3 grooves in one guided photo vs gauged reference tyres (experimental)
 ]
 
 

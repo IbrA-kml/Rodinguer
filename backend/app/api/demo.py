@@ -893,9 +893,22 @@ async def grooves(session: str = Form(...), tire: str = Form(...), tire_id: str 
     try:
         if mm is not None and tire_id is not None:
             return {"example": save_example(DATASET, tire_id, frame, mm)}
-        return compare(DATASET, tire_id, frame)
+        res = compare(DATASET, tire_id, frame)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+    # keep the estimate on this tire so the panel, the PDF and Tiger Data show it.
+    # The guide puts the sidewall on the LEFT of the 3:4 photo (outer sidewall, seen from
+    # outside the car): left groove = outer, middle = center, right = inner.
+    est = res.get("experimental_mm") or {}
+    if any(v is not None for v in est.values()):
+        d = _tire_dir(session, tire)
+        name = f"grooves_{int(time.time() * 1000)}.jpg"
+        cv2.imwrite(str(d / name), frame)
+        _write_json(d / "grooves.json", {
+            "experimental_mm": est, "outer_mm": est.get("left"), "center_mm": est.get("middle"),
+            "inner_mm": est.get("right"), "method": "groove_reference", "capture": name,
+            "requires_review": True, "saved": datetime.now().isoformat()})
+    return res
 
 
 @router.post("/truth")
@@ -983,6 +996,12 @@ def _tread_for(d: Path) -> TreadDepthResult:
     if any(v is not None for v in vals.values()):
         return TreadDepthResult(inner_mm=vals["inner"], center_mm=vals["center"],
                                 outer_mm=vals["outer"], method="coin_reference")
+    g = _read_json(d / "grooves.json")
+    if g and any(g.get(k) is not None for k in ("inner_mm", "center_mm", "outer_mm")):
+        return TreadDepthResult(inner_mm=g.get("inner_mm"), center_mm=g.get("center_mm"),
+                                outer_mm=g.get("outer_mm"), method="groove_reference",
+                                notes=["experimental: 3 grooves of one guided photo compared with "
+                                       "gauged reference tyres; review with a depth gauge"])
     return TreadDepthResult(method="not_measured")
 
 
