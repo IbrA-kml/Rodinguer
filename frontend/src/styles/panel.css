@@ -2020,3 +2020,8 @@
 }
 .diagram .tire.is-critical .tire-pct { fill: var(--st-crit); }
 .diagram .tire.is-warn .tire-pct { fill: var(--st-warn); }
+
+/* Barra superior: accés a la llista de vehicles (mateix estil que «Historial») */
+.header-list-link { text-decoration: none; white-space: nowrap; }
+.header-list-link:hover,
+.header-list-link:focus-visible { border-color: var(--yellow); background: var(--carbon-2); outline: none; }
