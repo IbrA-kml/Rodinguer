@@ -245,8 +245,33 @@ def cmd_tread(args: argparse.Namespace) -> int:
             )
             return 2
 
+    if getattr(args, "image", None):
+        # Level 3 from a photo: the 3 grooves of one guided photo (arc protocol, 3:4,
+        # sidewall on the left) compared with gauged reference tyres. Experimental.
+        import cv2
+        from ai.tires.tread_depth.groove_examples import DATASET, compare
+
+        frame = cv2.imread(str(args.image))
+        if frame is None:
+            print(f"[grade_cli] error: unreadable image {args.image}", file=sys.stderr)
+            return 2
+        try:
+            est = compare(Path(args.dataset) if args.dataset else DATASET, args.tire_id, frame)["experimental_mm"]
+        except ValueError as exc:
+            print(f"[grade_cli] error: {exc}", file=sys.stderr)
+            return 2
+        got = any(v is not None for v in est.values())
+        result = TreadDepthResult(
+            outer_mm=est.get("left"), center_mm=est.get("middle"), inner_mm=est.get("right"),
+            method="groove_reference" if got else "not_measured",
+            notes=["experimental: guided groove photo vs gauged reference tyres; review with a gauge"]
+            if got else ["not enough gauged reference tyres to estimate these grooves"],
+        )
+        vals = ()
+    else:
+        result = None
     measured = any(v is not None for v in vals)
-    result = TreadDepthResult(
+    result = result or TreadDepthResult(
         inner_mm=args.inner,
         center_mm=args.center,
         outer_mm=args.outer,
@@ -268,6 +293,28 @@ def cmd_tread(args: argparse.Namespace) -> int:
         + (f" -> {args.out}" if args.out else ""),
         file=sys.stderr,
     )
+    return 0
+
+
+def cmd_parse(args: argparse.Namespace) -> int:
+    """Level 1: one JSON per transcribed text."""
+    import re as _re
+
+    from ai.tires.parser.tire_code import parse_tire_text
+
+    out = []
+    for text in args.text:
+        m = _re.search(r"DOT[\s:.]*[A-Z0-9 ]*?(\d{4})\b", text.upper())
+        dot_text = text[text.upper().find("DOT"):] if "DOT" in text.upper() else None
+        parsed = parse_tire_text(text, dot_text=dot_text).to_dict()
+        if parsed.get("dot") is None and m:
+            parsed["dot_date_code"] = m.group(1)
+        out.append({"input": text, **parsed})
+    js = json.dumps(out if len(out) > 1 else out[0], indent=2, ensure_ascii=False, default=str)
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(js + "\n", encoding="utf-8")
+    print(js)
     return 0
 
 
@@ -355,7 +402,20 @@ def build_parser() -> argparse.ArgumentParser:
     p_tr.add_argument("--center", type=float, default=None, help="Center groove depth in mm (0-25)")
     p_tr.add_argument("--outer", type=float, default=None, help="Outer groove depth in mm (0-25)")
     p_tr.add_argument("--out", type=Path, help="Optional output JSON file path")
+    p_tr.add_argument("--image", type=Path, default=None,
+                      help="Guided tread photo (3:4, sidewall on the left, arc protocol): estimate "
+                           "the 3 grooves against gauged reference tyres (experimental)")
+    p_tr.add_argument("--dataset", default=None, help="Reference tyres folder (default: data/private/groove_examples)")
+    p_tr.add_argument("--tire-id", default=None, help="Physical tyre id to exclude from the references")
     p_tr.set_defaults(func=cmd_tread)
+
+    p_pa = sub.add_parser(
+        "parse",
+        help="Level 1: interpret already transcribed sidewall text (size, load kg, speed km/h, DOT age).",
+    )
+    p_pa.add_argument("text", nargs="+", help='Sidewall text, e.g. "205/55 R16 91V DOT 4B2X 3423"')
+    p_pa.add_argument("--out", type=Path, help="Optional output JSON file path")
+    p_pa.set_defaults(func=cmd_parse)
 
     p_rep = sub.add_parser(
         "report",
