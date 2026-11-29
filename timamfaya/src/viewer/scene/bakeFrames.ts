@@ -61,6 +61,8 @@ const MIN_COS = 0.08;
 const PRIOR_WEIGHT = 0.015;
 /** A paint vertex with at least this much frame weight counts as "seen". */
 const SEEN_WEIGHT = 0.01;
+/** Reference distance² for the frame weight (m²). */
+const REF_DIST2 = 9;
 /** Gentler than the splat bake: the frames are sharper and better registered. */
 const NORMALIZE_TAU = 0.085;
 const SMOOTH_ITERS = 5;
@@ -259,7 +261,9 @@ export async function bakeFrameColors(
         const vv = f * yp * rad + intr.cy;
         if (u < minU || u > maxU || vv < minV || vv > maxV) continue;
         const edge = Math.min(1, Math.min(u - minU, maxU - u, vv - minV, maxV - vv) / fall);
-        const wt = ((cos * cos) / dist2) * edge * edge * (3 - 2 * edge);
+        // cos² × (3 m / d)²: real walk-arounds film from 4–5 m, plain 1/d² put every frame
+        // under SEEN_WEIGHT ("no frame sees the body").
+        const wt = cos * cos * (REF_DIST2 / dist2) * edge * edge * (3 - 2 * edge);
         if (wt <= 1e-5) continue;
         // Start the visibility ray just off the surface TOWARDS the camera (never inside the car).
         lifted.set(v.x - (wx / dist) * RAY_LIFT, v.y - (wy / dist) * RAY_LIFT, v.z - (wz / dist) * RAY_LIFT);
