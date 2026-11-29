@@ -215,6 +215,7 @@ export async function bakeFrameColors(
   let done = 0;
 
   // ---- pass 1: weighted colour sums ----
+  const dbg = { frames: frames.length, verts: 0, paintVerts: 0, cos: 0, front: 0, img: 0, vis: 0 };
   const v = new THREE.Vector3();
   const nrm = new THREE.Vector3();
   const lifted = new THREE.Vector3();
@@ -240,7 +241,9 @@ export async function bakeFrameColors(
         throwIfAborted(signal);
         sliceStart = performance.now();
       }
+      dbg.verts++;
       if (paint && !paint[i]) continue; // non-paint keeps the template look
+      dbg.paintVerts++;
       v.set(pos.getX(i), pos.getY(i), pos.getZ(i)).applyMatrix4(matrix);
       nrm.set(nAttr.getX(i), nAttr.getY(i), nAttr.getZ(i)).applyMatrix3(normalMatrix).normalize();
       for (const fr of frames) {
@@ -251,15 +254,18 @@ export async function bakeFrameColors(
         // which side faces the camera is decided by the occlusion ray, not by the normal's sign.
         const cos = Math.abs(nrm.x * wx + nrm.y * wy + nrm.z * wz) / dist;
         if (cos < MIN_COS) continue;
+        dbg.cos++;
         const e = fr.r;
         const dz = e[6] * wx + e[7] * wy + e[8] * wz;
         if (dz <= 0.05) continue;
+        dbg.front++;
         const xp = (e[0] * wx + e[1] * wy + e[2] * wz) / dz;
         const yp = (e[3] * wx + e[4] * wy + e[5] * wz) / dz;
         const rad = 1 + k * (xp * xp + yp * yp);
         const u = f * xp * rad + intr.cx;
         const vv = f * yp * rad + intr.cy;
         if (u < minU || u > maxU || vv < minV || vv > maxV) continue;
+        dbg.img++;
         const edge = Math.min(1, Math.min(u - minU, maxU - u, vv - minV, maxV - vv) / fall);
         // cos² × (3 m / d)²: real walk-arounds film from 4–5 m, plain 1/d² put every frame
         // under SEEN_WEIGHT ("no frame sees the body").
@@ -268,6 +274,7 @@ export async function bakeFrameColors(
         // Start the visibility ray just off the surface TOWARDS the camera (never inside the car).
         lifted.set(v.x - (wx / dist) * RAY_LIFT, v.y - (wy / dist) * RAY_LIFT, v.z - (wz / dist) * RAY_LIFT);
         if (occluded(lifted, fr.c)) continue;
+        dbg.vis++;
         sampleInto(fr.img, u * fr.sx, vv * fr.sy, wt, rgb, i * 3);
         wsum[i] += wt;
       }
@@ -287,7 +294,8 @@ export async function bakeFrameColors(
       if (w[i] >= SEEN_WEIGHT) seen++;
     }
   }
-  if (!seen) throw new Error('cap fotograma veu la carrosseria');
+  console.info('[timamfaya] frame bake stats', JSON.stringify({ ...dbg, paintTotal, seen }));
+  if (!seen) throw new Error('cap fotograma veu la carrosseria ' + JSON.stringify(dbg));
   const step = Math.max(1, Math.floor(seen / 20000));
   const cap = Math.ceil(seen / step) + 1;
   const rs = new Float32Array(cap), gs = new Float32Array(cap), bs = new Float32Array(cap);
