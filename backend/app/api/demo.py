@@ -1165,7 +1165,8 @@ def report(session: str, accepted: str | None = None, confirmed: int = 0, video:
                     raise HTTPException(422, "accepted must be comma-separated integer ids")
                 if int(tok) not in ids:
                     ids.append(int(tok))
-    if video is not None and not re.fullmatch(r"[0-9]{1,20}", video):
+    # the web sends the id as the AI names it ("video360_<n>"); the bare number works too
+    if video is not None and not re.fullmatch(r"(video360_)?[0-9]{1,20}", video):
         raise HTTPException(422, "invalid video id")
     # Always the 4 tyres: one the mechanic did not review shows as "not measured" (the report
     # can be generated with only the 360 video, e.g. when the tyres were skipped).

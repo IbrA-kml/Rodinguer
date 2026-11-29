@@ -83,6 +83,8 @@ def _read_json(p: Path):
 def find_video(session_dir: Path, video: str | None = None) -> tuple[Path, dict] | None:
     """Return (ai_dir, ficha) of the requested/most recent 360° video that has a ficha.json."""
     best = None
+    if video:
+        video = video.removeprefix("video360_")
     for j in session_dir.glob("video360_*.json"):
         vid = j.stem.split("_", 1)[1]
         if video and vid != video:
