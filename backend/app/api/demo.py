@@ -1148,18 +1148,17 @@ def report(session: str):
     from app.schemas.tire import TireAnalysis
 
     d = _session_dir(session)
+    # Always the 4 tyres: one the mechanic did not review shows as "not measured" (the report
+    # can be generated with only the 360° video, e.g. when the tyres were skipped).
     analyses = {}
     for t in TIRES:
         td = d / t
-        if not td.is_dir():
-            continue
-        a = _read_json(td / "analysis.json")
+        a = _read_json(td / "analysis.json") if td.is_dir() else None
         ta = TireAnalysis.model_validate({k: v for k, v in a.items() if k != "capture"}) if a \
             else TireAnalysis(tire_id=t)
-        ta.tread_depth = _tread_for(td)
+        if td.is_dir():
+            ta.tread_depth = _tread_for(td)
         analyses[t] = ta
-    if not analyses:
-        raise HTTPException(404, "nothing captured yet")
     meta = _read_json(d / "session.json") or {}
     pdf = generate_tire_report_pdf(analyses, vehicle_label=meta.get("vehicle") or None,
                                    inspection_id=session)
