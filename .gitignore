@@ -5,3 +5,6 @@
 .env.*.local
 .elevenlabs/
 *elevenlabs*credentials*
+
+# Dependencias
+node_modules/

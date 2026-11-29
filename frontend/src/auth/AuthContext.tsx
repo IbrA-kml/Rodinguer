@@ -7,7 +7,7 @@
  * `ALLOW_DEMO_AUTH=true`).
  */
 import { Auth0Provider, useAuth0 } from '@auth0/auth0-react';
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ROLE_META, isRole, makeDemoUser, primaryRole, type RodiUser, type UserRole } from './roles';
 
@@ -173,6 +173,39 @@ function Auth0Bridge({ children }: { children: ReactNode }) {
       apiFetch: makeApiFetch(getAuthHeaders),
     };
   }, [auth0User, demo.user, demo.start, demo.end, auth0.isLoading, auth0.error, getAccessTokenSilently, loginWithRedirect, auth0Logout, isAuthenticated]);
+
+  // Al volver de Auth0: guarda el usuario en Tiger Data (tabla users) y deja constancia
+  // del login (hypertable auth_audit_events). Una vez por usuario y pestaña; si la API
+  // no responde, la sesión sigue igual.
+  useEffect(() => {
+    if (!auth0User) return;
+    const key = `rodi.synced.${auth0User.sub}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+    } catch {
+      /* sin almacenamiento: se sincroniza en cada carga */
+    }
+    value
+      .apiFetch('/api/auth/sync', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: auth0User.email || undefined,
+          fullName: auth0User.name,
+          avatarUrl: auth0User.picture || undefined,
+          platform: 'web',
+        }),
+      })
+      .then((r) => {
+        if (r.ok) {
+          try {
+            sessionStorage.setItem(key, '1');
+          } catch {
+            /* nada */
+          }
+        }
+      })
+      .catch(() => {});
+  }, [auth0User, value]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

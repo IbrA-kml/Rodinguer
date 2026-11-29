@@ -1,0 +1,21 @@
+services:
+  tigerdata:
+    image: timescale/timescaledb-ha:pg17
+    container_name: rodi-view-tigerdata
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: rodi_admin
+      POSTGRES_PASSWORD: rodi_dev_password
+      POSTGRES_DB: rodi_view
+    volumes:
+      - tigerdata_pgdata:/home/postgres/pgdata/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rodi_admin -d rodi_view"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  tigerdata_pgdata:
