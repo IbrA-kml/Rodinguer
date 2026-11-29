@@ -361,6 +361,26 @@ async def burst_photo(session: str = Form(...), tire: str = Form(...), image: Up
             "copied_to": copied}
 
 
+@router.delete("/burst/photo/{session}/{tire}/{name}")
+def burst_photo_delete(session: str, tire: str, name: str) -> dict:
+    """Take one photo out of its tire's vote (the client or the mechanic deleted it) and
+    recompute the reading from the photos that are left."""
+    if not BURST_FILE_RE.match(name):
+        raise HTTPException(404, "not found")
+    d = _tire_dir(session, tire)
+    with _burst_lock:
+        state = _read_json(d / "burst.json") or {"reads": {}}
+        found = state["reads"].pop(name, None) is not None
+        (d / name).unlink(missing_ok=True)
+        if not found:
+            return {"deleted": False, "photos": len(state["reads"])}
+        _write_json(d / "burst.json", state)
+        out = build_burst_analysis(tire, state)
+        _write_json(d / "analysis.json", out)
+        copied = propagate_sidewall(d.parent, tire, out)
+    return {"deleted": True, "photos": len(state["reads"]), "sidewall": out["sidewall"], "copied_to": copied}
+
+
 @router.get("/burst/image/{session}/{tire}/{name}")
 def burst_image(session: str, tire: str, name: str):
     if not BURST_FILE_RE.match(name):
@@ -911,6 +931,32 @@ async def grooves(session: str = Form(...), tire: str = Form(...), tire_id: str 
     return res
 
 
+@router.post("/tread-interval")
+async def tread_interval(session: str = Form(...), tire: str = Form(...), image: UploadFile = File(...)):
+    """Free photo of the tread (no guide, no coin): depth INTERVAL from Models C + D
+    (experimental, never mm). Kept on the tire when there is an estimate."""
+    from ai.tires.tread_depth.photo_interval import estimate_interval
+
+    d = _tire_dir(session, tire)
+    name = f"tread_{int(time.time() * 1000)}.jpg"
+    img = await _save_image(image, d / name)
+
+    def run():
+        with _ocr_lock:
+            return estimate_interval(img)
+    try:
+        r = await run_in_threadpool(run)
+    except FileNotFoundError as exc:  # model weights missing on this server
+        raise HTTPException(503, f"Modelos de banda no disponibles: {exc}") from exc
+    out = {**r, "capture": name, "method": "interval_classifier", "requires_review": True,
+           "saved": datetime.now().isoformat()}
+    if r["interval"]:
+        _write_json(d / "tread_interval.json", out)
+    else:
+        (d / name).unlink(missing_ok=True)
+    return out
+
+
 @router.post("/truth")
 def truth(session: str = Body(...), tire: str = Body(...), size_text: str | None = Body(None),
           gauge: dict | None = Body(None), notes: str | None = Body(None)):
@@ -1030,6 +1076,14 @@ def _tread_for(d: Path) -> TreadDepthResult:
                                 outer_mm=g.get("outer_mm"), method="groove_reference",
                                 notes=["experimental: 3 grooves of one guided photo compared with "
                                        "gauged reference tyres; review with a depth gauge"])
+    ti = _read_json(d / "tread_interval.json")
+    if ti and ti.get("interval"):
+        iv = ti["interval"]
+        return TreadDepthResult(method="interval_classifier",
+                                interval_estimate={"label": iv["label"], "low_mm": iv["low_mm"],
+                                                   "high_mm": iv["high_mm"], "confidence": iv["confidence"]},
+                                notes=["experimental: depth interval from a free tread photo "
+                                       "(Models C + D); not a measurement, check with a gauge"])
     return TreadDepthResult(method="not_measured")
 
 

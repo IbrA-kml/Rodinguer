@@ -108,6 +108,10 @@ export const listVehicles = (apiFetch: ApiFetch) =>
 export const getVehicle = (apiFetch: ApiFetch, id: string) =>
   json<VehicleDetail>(apiFetch(`/api/client/vehicles/${encodeURIComponent(id)}`));
 
+/** Borra una foto de rueda (y su lectura en la IA, si era del flanco). */
+export const deleteTirePhoto = (apiFetch: ApiFetch, photoId: string) =>
+  json<{ deleted: boolean }>(apiFetch(`/api/tire-photos/${encodeURIComponent(photoId)}`, { method: 'DELETE' }));
+
 export const registerVehicle = (apiFetch: ApiFetch, v: NewVehicle) =>
   json<{ vehicle: ClientVehicle }>(apiFetch('/api/client/vehicles', { method: 'POST', body: JSON.stringify(v) })).then(
     (b) => b.vehicle,

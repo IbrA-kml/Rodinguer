@@ -10,6 +10,7 @@ import {
   ZONES,
   depthHealth,
   formatDepth,
+  intervalText,
   lifeRatio,
   tireHealth,
 } from '@/lib/tires';
@@ -102,14 +103,18 @@ export function TireStatusCard({
               </span>
               <span className="tile-life">
                 <span className="tile-life-value num">
-                  {life == null ? '—' : Math.round(life * 100)}
+                  {life == null ? (intervalText(t.tread_depth) ?? '—') : Math.round(life * 100)}
                   {/* Cambio urgente: el mecánico lo rodea con tiza */}
                   {health === 'critical' && <ChalkCircle />}
                   {/* Cambio preventivo: subrayado ondulado, «vigilar» */}
                   {health === 'warn' && <ChalkWave />}
                 </span>
                 <span className="tile-life-unit" title="Dibujo que queda hasta el mínimo legal en España (1,6 mm), en la zona más gastada; 100 % = nuevo (8 mm)">
-                  {life == null ? 'sin medir' : '% hasta el límite legal'}
+                  {life == null
+                    ? intervalText(t.tread_depth)
+                      ? 'mm · estimación IA'
+                      : 'sin medir'
+                    : '% hasta el límite legal'}
                 </span>
               </span>
               <span className="tele" aria-label="Profundidad del dibujo por zona">

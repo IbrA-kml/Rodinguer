@@ -72,6 +72,8 @@ def classify(path: Path, captures: Path) -> tuple[str, str | None, str] | None:
         return session, tire, "coin"
     if name == "grooves.json" and tire:
         return session, tire, "grooves"
+    if name == "tread_interval.json" and tire:
+        return session, tire, "tread_interval"
     if name == "truth.json" and tire:
         return session, tire, "truth"
     if name == "ficha.json" and len(parts) >= 3 and parts[1].startswith("video360_"):
@@ -174,7 +176,7 @@ def on_write(path: Path, obj, captures: Path) -> None:
     if not c:
         return
     session, tire, kind = c
-    if kind in ("sidewall", "coin", "grooves", "damage_360", "truth") and not (isinstance(obj, dict) and obj.get("copied_from")):
+    if kind in ("sidewall", "coin", "grooves", "tread_interval", "damage_360", "truth") and not (isinstance(obj, dict) and obj.get("copied_from")):
         threading.Thread(target=_safe, args=(_push_event, session, tire, kind, obj), daemon=True).start()
     session_dir = captures / session
     with _lock:  # many writes in a row (burst, copies to 4 tires): one upsert at the end

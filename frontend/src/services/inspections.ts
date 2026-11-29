@@ -62,6 +62,7 @@ export function toVehicleRecord(row: InspectionRow): VehicleRecord {
           center_mm: tread.center_mm ?? null,
           outer_mm: tread.outer_mm ?? null,
           method: tread.method ?? 'not_measured',
+          interval_estimate: tread.interval_estimate ?? null,
           notes: tread.notes,
         },
         requires_review: t?.requires_review ?? true,

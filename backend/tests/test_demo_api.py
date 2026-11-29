@@ -422,3 +422,47 @@ def test_grooves_without_estimate_saves_nothing(client, monkeypatch):
     enc = cv2.imencode(".jpg", np.full((400, 300, 3), 90, np.uint8))[1].tobytes()
     c.post("/demo/grooves", data={"session": sid, "tire": "front_left"}, files={"image": ("g.jpg", enc, "image/jpeg")})
     assert not (root / sid / "front_left" / "grooves.json").exists()
+
+
+def test_burst_photo_delete_recomputes_the_vote(client, monkeypatch):
+    """Deleting a photo takes its reading out of the tire's vote."""
+    import numpy as np
+    import app.api.demo as demo
+    c, root = client
+    reads = iter([{"size": "205/55R16", "service": "91V", "dots": {}, "dot_strong": [], "raw": [], "ms": 1},
+                  {"size": "225/40R18", "service": None, "dots": {}, "dot_strong": [], "raw": [], "ms": 1},
+                  {"size": "225/40R18", "service": None, "dots": {}, "dot_strong": [], "raw": [], "ms": 1}])
+    monkeypatch.setattr(demo, "_fast_reader", lambda: type("R", (), {"read_all": staticmethod(lambda img: next(reads))})())
+    sid = c.post("/demo/session").json()["session"]
+    enc = cv2.imencode(".jpg", np.full((60, 60, 3), 90, np.uint8))[1].tobytes()
+    names = []
+    for _ in range(3):
+        r = c.post("/demo/burst/photo", data={"session": sid, "tire": "front_left"},
+                   files={"image": ("f.jpg", enc, "image/jpeg")}).json()
+        names.append(r["photo"])
+    assert r["sidewall"]["size_text"].startswith("225/40")
+    out = c.delete(f"/demo/burst/photo/{sid}/front_left/{names[1]}").json()
+    assert out["deleted"] and out["photos"] == 2
+    # 1 vote each now: a tie, so no size is claimed
+    assert out["sidewall"].get("size_text") is None
+    out = c.delete(f"/demo/burst/photo/{sid}/front_left/{names[2]}").json()
+    assert out["sidewall"]["size_text"].startswith("205/55")
+    assert not (root / sid / "front_left" / names[2]).exists()
+
+
+def test_tread_interval_is_kept_as_interval_never_mm(client, monkeypatch):
+    import numpy as np
+    import ai.tires.tread_depth.photo_interval as pi
+    import app.api.demo as demo
+    c, root = client
+    monkeypatch.setattr(pi, "estimate_interval", lambda img: {
+        "interval": {"label": "3-4 mm", "low_mm": 3.0, "high_mm": 4.0, "confidence": 0.7},
+        "box": [0, 0, 10, 10], "grooves": 3, "reason": None})
+    sid = c.post("/demo/session").json()["session"]
+    enc = cv2.imencode(".jpg", np.full((80, 60, 3), 90, np.uint8))[1].tobytes()
+    r = c.post("/demo/tread-interval", data={"session": sid, "tire": "rear_left"},
+               files={"image": ("t.jpg", enc, "image/jpeg")}).json()
+    assert r["interval"]["label"] == "3-4 mm"
+    tread = demo._tread_for(root / sid / "rear_left")
+    assert tread.method == "interval_classifier" and tread.interval_estimate.label == "3-4 mm"
+    assert tread.inner_mm is None and tread.center_mm is None and tread.outer_mm is None

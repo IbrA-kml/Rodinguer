@@ -73,9 +73,17 @@ export function lifeRatio(t: TreadDepthResult): number | null {
 }
 
 export function tireHealth(t: TreadDepthResult): Health {
+  // sin mm medidos pero con intervalo estimado: semáforo prudente por su extremo bajo
+  if (minDepth(t) == null && t.interval_estimate) return depthHealth(t.interval_estimate.low_mm);
   const h = depthHealth(minDepth(t));
   // desgaste irregular con dibujo de sobra: planificar (revisar alineación/presión)
   return (h === 'ok' || h === 'plan') && isUneven(t) ? (h === 'ok' ? 'plan' : 'warn') : h;
 }
 
 export const formatDepth = (mm: number) => mm.toFixed(1).replace('.', ',');
+
+/** «3–4 mm» del intervalo estimado (experimental), o null. */
+export function intervalText(t: TreadDepthResult): string | null {
+  const i = t.interval_estimate;
+  return i ? `${formatDepth(i.low_mm).replace(',0', '')}–${formatDepth(i.high_mm).replace(',0', '')}` : null;
+}

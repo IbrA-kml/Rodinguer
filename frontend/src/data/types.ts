@@ -48,6 +48,8 @@ export interface TreadDepthResult {
   center_mm: number | null;
   outer_mm: number | null;
   method: TreadMethod;
+  /** Intervalo experimental (foto libre de la banda, modelos C + D). Nunca son mm medidos. */
+  interval_estimate?: { label: string; low_mm: number; high_mm: number; confidence: number } | null;
   notes?: string[];
 }
 

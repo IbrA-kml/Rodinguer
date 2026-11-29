@@ -117,12 +117,15 @@ export async function analyzeTirePhoto(job: PhotoJob, serverRoot: string): Promi
     if (job.photo_kind === 'sidewall') {
       fd.append('image', new Blob([new Uint8Array(bytes)], { type }), 'flanco.jpg');
       const r = (await ai('/demo/burst/photo', fd)) as {
+        photo?: string;
         sidewall?: { size_text?: string | null; brand?: string | null; dot?: { date_code?: string } | null };
         burst?: { photos: number; fields: Record<string, { value: string | null; done: boolean }> };
       };
       result = {
         session,
         kind: 'sidewall',
+        // nombre de la foto en la ráfaga de la IA: para sacarla del voto si se borra
+        ai_photo: r.photo ?? null,
         size_text: r.sidewall?.size_text ?? null,
         brand: r.sidewall?.brand ?? null,
         dot: r.sidewall?.dot?.date_code ?? null,
@@ -135,20 +138,34 @@ export async function analyzeTirePhoto(job: PhotoJob, serverRoot: string): Promi
       const r = await ai('/demo/coin', fd);
       result = { session, kind: 'tread_coin', depth_mm: r.depth_mm ?? null, zone: r.zone ?? null, warnings: r.warnings ?? [] };
     } else {
-      // La estimación por surcos solo vale con la foto guiada por el arco (vertical 3:4, flanco a
-      // la izquierda). Con una foto libre de la banda daría milímetros sin sentido: no se estima.
+      // Foto guiada por el arco (vertical 3:4): comparador de los tres surcos (mm, experimental).
+      // Foto libre, o el comparador sin referencias: intervalo de profundidad con los modelos
+      // C + D (segmenta la banda y la clasifica: «3-4 mm»; nunca un valor en mm).
       const size = jpegSize(bytes);
       const guided = size != null && Math.abs(size.w / size.h - 0.75) <= 0.015;
+      let grooves: Record<string, number | null> | null = null;
       if (guided) {
-        fd.append('image', new Blob([new Uint8Array(bytes)], { type }), 'banda.jpg');
-        const r = (await ai('/demo/grooves', fd)) as { experimental_mm?: Record<string, number | null> };
-        result = { session, kind: 'tread_general', experimental_mm: r.experimental_mm ?? null, requires_review: true };
+        const g = new FormData();
+        g.append('session', session);
+        g.append('tire', job.tire_position);
+        g.append('image', new Blob([new Uint8Array(bytes)], { type }), 'banda.jpg');
+        grooves = ((await ai('/demo/grooves', g)) as { experimental_mm?: Record<string, number | null> }).experimental_mm ?? null;
+      }
+      if (grooves && Object.values(grooves).some((v) => v != null)) {
+        result = { session, kind: 'tread_general', method: 'groove_reference', experimental_mm: grooves, requires_review: true };
       } else {
+        fd.append('image', new Blob([new Uint8Array(bytes)], { type }), 'banda.jpg');
+        const r = (await ai('/demo/tread-interval', fd)) as {
+          interval?: { label: string; low_mm: number; high_mm: number; confidence: number } | null;
+          reason?: string | null;
+        };
         result = {
           session,
           kind: 'tread_general',
-          experimental_mm: null,
-          note: 'Foto de la banda guardada. La profundidad la mide el taller con la guía del arco.',
+          method: 'interval_classifier',
+          interval: r.interval ?? null,
+          note: r.interval ? 'Estimación experimental por intervalo: revisar con profundímetro.' : r.reason ?? 'Sin estimación.',
+          requires_review: true,
         };
       }
     }
@@ -168,4 +185,13 @@ export async function drainQueuedPhotos(serverRoot: string): Promise<number> {
   );
   for (const job of rows) await analyzeTirePhoto(job, serverRoot);
   return rows.length;
+}
+
+/** Saca de la IA lo que aportó una foto que se borra (hoy: su lectura en la ráfaga del flanco). */
+export async function forgetTirePhoto(job: { tire_position: string; ai_result: Record<string, unknown> | null }): Promise<void> {
+  const r = job.ai_result;
+  if (!r || r.kind !== 'sidewall' || typeof r.session !== 'string' || typeof r.ai_photo !== 'string') return;
+  const url = `${AI_URL}/demo/burst/photo/${encodeURIComponent(r.session)}/${encodeURIComponent(job.tire_position)}/${encodeURIComponent(r.ai_photo)}`;
+  const res = await fetch(url, { method: 'DELETE' });
+  if (!res.ok && res.status !== 404) throw new Error(`La IA ha respondido ${res.status}`);
 }

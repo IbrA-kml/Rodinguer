@@ -1,4 +1,5 @@
-import { analyzeTirePhoto, type PhotoJob } from '../ai/bridge.js';
+import { execFile } from 'node:child_process';
+import { analyzeTirePhoto, forgetTirePhoto, type PhotoJob } from '../ai/bridge.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -375,6 +376,45 @@ tirePhotosRouter.patch(
 );
 
 /**
+ * DELETE /api/tire-photos/:photoId — borra una foto de rueda: la saca del voto de la IA
+ * (si era del flanco), borra la fila y el archivo. El cliente, solo las de sus vehículos;
+ * mecánico y admin, cualquiera.
+ */
+tirePhotosRouter.delete('/:photoId', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  try {
+    const { rows } = await pool.query<TirePhotoJobRecord>('SELECT * FROM tire_photo_jobs WHERE photo_id = $1', [req.params.photoId]);
+    const photo = rows[0];
+    if (!photo) {
+      res.status(404).json({ error: 'photo_not_found' });
+      return;
+    }
+    if (user.role === 'cliente') {
+      const mine =
+        photo.uploaded_by_sub === user.sub ||
+        (photo.vehicle_id ? Boolean(await findAccessibleVehicle(user, photo.vehicle_id).catch(() => null)) : false);
+      if (!mine) {
+        res.status(404).json({ error: 'photo_not_found' });
+        return;
+      }
+    }
+    try {
+      await forgetTirePhoto(photo);
+    } catch (e) {
+      res.status(502).json({ error: 'ai_unavailable', message: `No se ha podido quitar la foto de la IA: ${(e as Error).message}` });
+      return;
+    }
+    await pool.query('DELETE FROM tire_photo_jobs WHERE photo_id = $1', [photo.photo_id]);
+    const file = path.resolve(path.resolve(__dirname, '../..'), photo.storage_path);
+    if (file.startsWith(TIRE_PHOTOS_DIR)) fs.rm(file, { force: true }, () => {});
+    fs.rm(path.join(TIRE_PHOTOS_DIR, '.previews', `${photo.photo_id}.jpg`), { force: true }, () => {});
+    res.json({ deleted: true, photo_id: photo.photo_id });
+  } catch (e) {
+    res.status(503).json({ error: 'tigerdata_unavailable', message: (e as Error).message });
+  }
+});
+
+/**
  * GET /api/tire-photos/:photoId/image
  * Serves an uploaded tire photo for thumbnails and AI preview.
  */
@@ -394,6 +434,26 @@ tirePhotosRouter.get('/:photoId/image', (req, res) => {
 
   const filePath = path.join(TIRE_PHOTOS_DIR, match);
   const ext = path.extname(match).toLowerCase();
+  // HEIC/HEIF del iPhone: Chrome y Firefox no los pintan. Se sirve una copia JPEG,
+  // convertida una vez con `sips` (macOS) y guardada en .previews/.
+  if (ext === '.heic' || ext === '.heif') {
+    const preview = path.join(TIRE_PHOTOS_DIR, '.previews', `${safeId}.jpg`);
+    const send = () => {
+      res.setHeader('Content-Type', 'image/jpeg');
+      fs.createReadStream(preview).pipe(res);
+    };
+    if (fs.existsSync(preview)) return send();
+    fs.mkdirSync(path.dirname(preview), { recursive: true });
+    execFile('sips', ['-s', 'format', 'jpeg', '-Z', '1600', filePath, '--out', preview], { timeout: 30_000 }, (err) => {
+      if (err || !fs.existsSync(preview)) {
+        res.setHeader('Content-Type', 'image/heic');
+        fs.createReadStream(filePath).pipe(res);
+        return;
+      }
+      send();
+    });
+    return;
+  }
   const contentType =
     ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
   res.setHeader('Content-Type', contentType);

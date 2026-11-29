@@ -1,5 +1,5 @@
-import { Camera, ImagePlus } from 'lucide-react';
-import { useRef } from 'react';
+import { Camera, ImagePlus, Loader2, Trash2 } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/Button';
 import { cx } from '@/lib/format';
 import {
@@ -29,6 +29,7 @@ export function TirePhotosCard({
   onKind,
   upload,
   onFile,
+  onDelete,
 }: {
   photos: TirePhoto[];
   position: PhotoPosition;
@@ -37,7 +38,24 @@ export function TirePhotosCard({
   onKind: (k: PhotoKind) => void;
   upload: UploadState;
   onFile: (file: File, mode: 'camera_capture' | 'upload_file') => void;
+  /** Borra la foto (tras confirmar). Rechaza con el mensaje si no se ha podido. */
+  onDelete?: (photoId: string) => Promise<void>;
 }) {
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const remove = async (ph: TirePhoto) => {
+    if (!onDelete) return;
+    if (!window.confirm(`¿Borrar esta foto (${PHOTO_KIND_LABEL[ph.photo_kind].toLowerCase()}, ${PHOTO_POSITION_LABEL[ph.tire_position].toLowerCase()})? No se puede deshacer.`)) return;
+    setDeleting(ph.photo_id);
+    setDeleteError(null);
+    try {
+      await onDelete(ph.photo_id);
+    } catch (e) {
+      setDeleteError(e instanceof Error ? e.message : 'No se ha podido borrar la foto.');
+    } finally {
+      setDeleting(null);
+    }
+  };
   const cameraInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
   const busy = upload.phase === 'uploading';
@@ -130,9 +148,25 @@ export function TirePhotosCard({
                   <img src={apiUrl(ph.imageUrl)} alt="" loading="lazy" />
                   <span className="cl-thumb-tag">{PHOTO_KIND_LABEL[ph.photo_kind]}</span>
                 </a>
+                {onDelete && (
+                  <button
+                    type="button"
+                    className="cl-thumb-del"
+                    aria-label={`Borrar foto: ${PHOTO_KIND_LABEL[ph.photo_kind]}, ${PHOTO_POSITION_LABEL[ph.tire_position]}`}
+                    onClick={() => remove(ph)}
+                    disabled={deleting !== null}
+                  >
+                    {deleting === ph.photo_id ? <Loader2 className="spin" aria-hidden /> : <Trash2 aria-hidden />}
+                  </button>
+                )}
               </li>
             ))}
           </ul>
+        )}
+        {deleteError && (
+          <p className="form-error" role="alert">
+            {deleteError}
+          </p>
         )}
       </div>
 

@@ -20,8 +20,7 @@ import {
   uploadVideo360,
   type PhotoKind,
   type PhotoPosition,
-  type VehicleDetail as Detail,
-} from '@/services/client';
+  type VehicleDetail as Detail, deleteTirePhoto } from '@/services/client';
 
 type Load = { state: 'loading' } | { state: 'error'; message: string; notFound: boolean } | { state: 'ok'; data: Detail };
 
@@ -208,6 +207,10 @@ export default function VehicleDetail() {
               onKind={setKind}
               upload={photo}
               onFile={onPhoto}
+              onDelete={async (photoId) => {
+                await deleteTirePhoto(apiFetch, photoId);
+                await refresh(true);
+              }}
             />
           </div>
           <div className="col-right" data-enter="viewer">

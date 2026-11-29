@@ -725,3 +725,25 @@
   .cl-report-tires li { grid-template-columns: 1fr auto; }
   .cl-report-tires li > :nth-child(2), .cl-report-tires li > :nth-child(3) { grid-column: 1 / -1; }
 }
+
+/* Borrar una foto de rueda */
+.cl-thumbs li { position: relative; }
+.cl-thumb-del {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(17, 18, 20, 0.75);
+  color: #fff;
+  cursor: pointer;
+}
+.cl-thumb-del:hover:not(:disabled) { background: var(--danger); }
+.cl-thumb-del:focus-visible { outline: none; box-shadow: var(--focus); }
+.cl-thumb-del:disabled { opacity: 0.6; cursor: progress; }
+.cl-thumb-del svg { width: 16px; height: 16px; }
