@@ -141,3 +141,31 @@ python scripts/evaluate.py depth --csv data/rodi/depth_eval.csv      # MAE, ≤0
 Datasets de Roboflow Universe sota CC BY 4.0: workspace-glnra/tyre-sidewall-text-detection-v2,
 tiresidewall/ocr-kvklv, tyre-ass/tyre_tread_depth_set, tire-grooves/tire-treads.
 Ultralytics YOLO és AGPL-3.0; PaddleOCR és Apache-2.0.
+
+### Dataset experimental de tres solcs
+
+A `/demo`, obre una roda i tria **Tres solcs en una foto**. La càmera del
+mòbil necessita HTTPS. Mantén el mòbil vertical amb el flanc a l'esquerra.
+El visor marca tres punts a la línia horitzontal. Mesura aquests punts amb
+un profundímetre i desa les tres lectures per separat. Reutilitza el mateix
+identificador per a totes les fotos d'un pneumàtic físic.
+
+També pots importar un lot amb `python -m scripts.import_groove_examples /ruta/manifest.json`
+des de `backend/`. Les imatges han de ser verticals 3:4 i seguir la mateixa
+guia. Converteix els HEIC a JPEG amb l'orientació aplicada abans d'importar-los.
+Les rutes relatives són relatives al manifest. Els valors de `mm` van
+d'esquerra a dreta a la foto.
+
+```json
+[
+  {"image": "roda-002.jpg", "tire_id": "roda-002", "mm": [2.5, 4, 5.5]}
+]
+```
+
+Els exemples es desen a `backend/data/private/groove_examples/`, ignorat
+per Git. El comparador usa un retall per solc i la mediana dels tres
+pneumàtics més semblants, excloent el pneumàtic consultat. Cada solc
+necessita exemples d'almenys tres altres pneumàtics i dues profunditats
+diferents. L'estimació queda marcada com a experimental i fora de l'informe.
+Per avaluar-la, reserva pneumàtics físics complets i compara les estimacions
+amb el profundímetre.

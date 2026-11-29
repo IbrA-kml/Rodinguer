@@ -119,6 +119,16 @@ details[open] summary{margin-bottom:4px}
 .copied{border-left:3px solid var(--ok);padding:4px 0 4px 10px;font-size:14px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:no-preference){button{transition:transform .08s}button:active{transform:scale(.98)}}
+
+#groove-camera { max-width: min(94vw, 520px); max-height: 94dvh; color: inherit; background: var(--surface); }
+#groove-camera::backdrop { background: #000b; }
+.groove-frame { position: relative; width: min(76vw, 43dvh); aspect-ratio: 3 / 4; margin: auto; background: #111; }
+.groove-frame video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.groove-frame i { position: absolute; pointer-events: none; }
+.groove-frame .measure { top: 50%; left: 8%; width: 84%; border-top: 1px dashed white; }
+.groove-frame .groove-mark { top: 42%; height: 16%; border-left: 2px solid #ffe053; filter: drop-shadow(0 0 2px #111); }
+#groove-preview { width: min(100%, 180px); border-radius: 8px; }
+.groove-diagram { max-width: 240px; width: 100%; }
 </style>
 </head>
 <body>
@@ -221,6 +231,34 @@ details[open] summary{margin-bottom:4px}
     <div class="zones" id="zones"></div>
   </div>
 
+  <div class="stack card" id="groove-panel">
+    <h3>Tres solcs en una foto · experimental</h3>
+    <details open id="groove-guide">
+      <summary>Com col·locar el mòbil</summary>
+      <svg class="groove-diagram" viewBox="0 0 240 85" role="img" aria-label="Vista des de dalt: mòbil en diagonal respecte de la banda de rodament">
+        <rect x="20" y="18" width="87" height="49" rx="10" fill="currentColor" opacity=".22"/>
+        <path d="M29 30h67m-67 12h67M29 54h67" stroke="currentColor" fill="none"/>
+        <path d="M154 66l-55-24" stroke="currentColor" stroke-dasharray="5 4"/>
+        <rect x="147" y="55" width="27" height="13" rx="3" transform="rotate(-66 160 62)" fill="currentColor"/>
+      </svg>
+      <p class="muted small">Mòbil vertical, una mica de costat i a mitja alçada de la roda. Deixa el flanc a l'esquerra. Fes coincidir cada solc amb una marca groga on talla la línia blanca. Mantén la mateixa distància i llum.</p>
+    </details>
+    <button id="groove-open" class="secondary">Obrir càmera amb guia</button>
+    <div class="small" id="groove-camera-msg" role="status"></div>
+    <img id="groove-preview" hidden alt="Foto capturada dels tres solcs">
+    <form class="stack" id="groove-form" hidden>
+      <label>Pneumàtic físic <input id="groove-id" required maxlength="64" pattern="[A-Za-z0-9_\-]+" title="Lletres, números, guionets i guions baixos" placeholder="roda-001"></label>
+      <p class="muted small">Fes servir el mateix identificador per a totes les fotos d'aquesta roda. Per afegir un exemple, mesura els tres punts de la línia blanca amb profundímetre.</p>
+      <div class="gauge">
+        <label>Solc esquerre (mm)<input type="number" min="0" max="25" step="any" inputmode="decimal"></label>
+        <label>Solc central (mm)<input type="number" min="0" max="25" step="any" inputmode="decimal"></label>
+        <label>Solc dret (mm)<input type="number" min="0" max="25" step="any" inputmode="decimal"></label>
+      </div>
+      <div class="row"><button value="compare">Comparar foto</button><button class="secondary" value="save">Desar exemple</button></div>
+    </form>
+    <div id="groove-result" role="status"></div>
+  </div>
+
   <div class="stack card">
     <div class="step"><b>4</b><h3>Profundímetre (referència)</h3></div>
     <p class="muted small">Mesura al mateix punt on era la moneda. Serveix per saber l'error real.</p>
@@ -273,6 +311,20 @@ details[open] summary{margin-bottom:4px}
     </div>
   </div>
 </div>
+
+<dialog id="groove-camera" aria-labelledby="groove-title">
+  <div class="stack">
+    <h3 id="groove-title">Alinea els tres solcs</h3>
+    <div class="groove-frame">
+      <video id="groove-video" playsinline muted autoplay></video>
+      <i class="measure" aria-hidden="true"></i>
+      <i class="groove-mark" style="left:56.5%" aria-hidden="true"></i>
+      <i class="groove-mark" style="left:63.8%" aria-hidden="true"></i>
+      <i class="groove-mark" style="left:69.7%" aria-hidden="true"></i>
+    </div>
+    <div class="row"><button id="groove-shot" disabled>Capturar</button><button id="groove-close" class="secondary">Cancel·lar</button></div>
+  </div>
+</dialog>
 
 <input id="file-img" type="file" accept="image/*" capture="environment" hidden>
 <input id="file-vid" type="file" accept="video/*" capture="environment" hidden>
@@ -619,7 +671,121 @@ const tip = w => (TIPS.find(([re]) => re.test(w)) || [null, w])[1];
 const depthClass = d => d == null ? "" : d < 1.6 ? "depth-bad" : d < 3 ? "depth-warn" : "depth-ok";
 const depthLabel = d => d == null ? "No mesurat" : d.toFixed(1).replace(".", ",") + " mm";
 
+const grooveDialog = $("#groove-camera");
+const grooveVideo = $("#groove-video");
+const grooveForm = $("#groove-form");
+const groovePreview = $("#groove-preview");
+let grooveStream, grooveCapture, grooveRequest = 0;
+
+function stopGrooveCamera(){
+  grooveRequest++;
+  grooveStream?.getTracks().forEach(track => track.stop());
+  grooveStream = null;
+  grooveVideo.srcObject = null;
+}
+grooveDialog.addEventListener("close", stopGrooveCamera);
+$("#groove-close").onclick = () => grooveDialog.close();
+window.addEventListener("pagehide", stopGrooveCamera);
+$("#groove-open").onclick = async () => {
+  const message = $("#groove-camera-msg");
+  message.textContent = "";
+  $("#groove-shot").disabled = true;
+  grooveDialog.showModal();
+  const request = ++grooveRequest;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1440 }, height: { ideal: 1920 } },
+      audio: false
+    });
+    if (!grooveDialog.open || request !== grooveRequest){
+      stream.getTracks().forEach(track => track.stop());
+      return;
+    }
+    grooveStream = stream;
+    grooveVideo.srcObject = stream;
+    await grooveVideo.play();
+    if (grooveDialog.open && request === grooveRequest) $("#groove-shot").disabled = false;
+  } catch (error) {
+    if (!grooveDialog.open || request !== grooveRequest) return;
+    grooveDialog.close();
+    message.textContent = "No es pot obrir la càmera. Comprova el permís i obre la demo amb HTTPS.";
+  }
+};
+$("#groove-shot").onclick = () => {
+  const {videoWidth: width, videoHeight: height} = grooveVideo;
+  if (!width || !height) return;
+  const cropWidth = Math.min(width, height * 3 / 4);
+  const cropHeight = cropWidth * 4 / 3;
+  const canvas = document.createElement("canvas");
+  canvas.width = 900;
+  canvas.height = 1200;
+  canvas.getContext("2d").drawImage(grooveVideo, (width - cropWidth) / 2,
+    (height - cropHeight) / 2, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height);
+  const capture = {session, tire};
+  $("#groove-shot").disabled = true;
+  canvas.toBlob(blob => {
+    if (!grooveDialog.open) return;
+    grooveDialog.close();
+    if (!blob || capture.session !== session || capture.tire !== tire) return;
+    grooveCapture = {...capture, blob};
+    if (groovePreview.src) URL.revokeObjectURL(groovePreview.src);
+    groovePreview.src = URL.createObjectURL(blob);
+    groovePreview.hidden = false;
+    grooveForm.hidden = false;
+    $("#groove-result").textContent = "";
+  }, "image/jpeg", .91);
+};
+grooveForm.onsubmit = async event => {
+  event.preventDefault();
+  const capture = grooveCapture;
+  if (!capture || capture.session !== session || capture.tire !== tire) return;
+  const out = $("#groove-result");
+  const save = event.submitter?.value === "save";
+  const depths = [...grooveForm.querySelectorAll('input[type="number"]')].map(input => input.value);
+  if (save && depths.some(value => value === "")){
+    out.textContent = "Introdueix les tres lectures del profundímetre.";
+    return;
+  }
+  const fd = new FormData();
+  fd.append("session", capture.session);
+  fd.append("tire", capture.tire);
+  fd.append("tire_id", $("#groove-id").value);
+  fd.append("image", capture.blob, "solcs.jpg");
+  if (save) depths.forEach(value => fd.append("mm", value));
+  const buttons = [...grooveForm.querySelectorAll("button")];
+  buttons.forEach(button => button.disabled = true);
+  out.textContent = save ? "Desant…" : "Comparant…";
+  try {
+    const result = await api("/demo/grooves", { method: "POST", body: fd });
+    if (capture !== grooveCapture) return;
+    if (save){
+      out.textContent = "Exemple desat amb tres lectures independents.";
+    } else {
+      const names = {left: "Esquerre", middle: "Central", right: "Dret"};
+      out.replaceChildren(el("p", {textContent: "Estimació experimental · cal revisar-la"}),
+        ...Object.entries(names).map(([key, name]) => {
+          const value = result.experimental_mm[key];
+          return el("p", {textContent: name + " · " + (value == null ? "Falten exemples variats" : depthLabel(value))});
+        }));
+    }
+  } catch (error) {
+    if (capture === grooveCapture) out.textContent = "Error: " + error.message;
+  } finally {
+    buttons.forEach(button => button.disabled = false);
+  }
+};
+
 function renderZones(){
+  if (grooveCapture?.session !== session || grooveCapture?.tire !== tire){
+    grooveCapture = null;
+    grooveForm.reset();
+    grooveForm.hidden = true;
+    if (groovePreview.src) URL.revokeObjectURL(groovePreview.src);
+    groovePreview.removeAttribute("src");
+    groovePreview.hidden = true;
+    $("#groove-result").textContent = "";
+    $("#groove-camera-msg").textContent = "";
+  }
   const box = $("#zones"); box.replaceChildren();
   for (const [z, name] of Object.entries(ZONES)){
     const zone = el("div", { className: "zone", id: "zone-" + z });

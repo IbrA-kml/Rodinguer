@@ -355,3 +355,33 @@ def test_unconfirmed_width_is_not_shown(client, monkeypatch):
     sw = c.post("/demo/scan/finish", data={"session": sid, "tire": "front_left"}).json()["sidewall"]
     assert sw.get("size_text") is None and sw.get("width_mm") is None
     assert sw["aspect_ratio"] == 70 and sw["rim_inches"] == 17 and sw["construction"] == "D" and sw["load_index"] == 98
+
+
+def test_demo_grooves_requires_diverse_examples_and_excludes_query_tire(client, tmp_path, monkeypatch):
+    import numpy as np
+    from ai.tires.tread_depth import groove_examples
+
+    c, _ = client
+    dataset = tmp_path / "dataset"
+    monkeypatch.setattr(groove_examples, "DATASET", dataset)
+    session = c.post("/demo/session").json()["session"]
+    image = np.random.default_rng(0).integers(0, 256, (320, 240, 3), dtype=np.uint8)
+    encoded = cv2.imencode(".jpg", image)[1].tobytes()
+
+    def request(tire_id, depths=None):
+        data = {"session": session, "tire": "front_left", "tire_id": tire_id}
+        if depths is not None:
+            data["mm"] = depths
+        return c.post("/demo/grooves", data=data, files={"image": ("tread.jpg", encoded, "image/jpeg")})
+
+    assert request("invalid/id", [3, 3, 3]).status_code == 422
+    assert request("one", [3, 3]).status_code == 422
+    assert request("one", [3, 3, 3]).status_code == 200
+    assert request("unknown").json()["experimental_mm"] == dict.fromkeys(groove_examples.GROOVES)
+    assert request("two", [2, 4, 3]).status_code == 200
+    assert request("three", [1, 5, 3]).status_code == 200
+    assert request("three").json()["experimental_mm"] == dict.fromkeys(groove_examples.GROOVES)
+    assert request("unknown").json() == {
+        "experimental_mm": {"left": 2.0, "middle": 4.0, "right": None},
+        "requires_review": True,
+    }
