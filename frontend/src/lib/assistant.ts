@@ -54,6 +54,18 @@ function tireFacts(r: VehicleRecord): TireFact[] {
   });
 }
 
+/** Vida útil a partir de la cual la mascota se alarma (15 %). */
+export const ALERT_LIFE = 0.15;
+
+/** true si hay una rueda con vida ≤ 15 % o un daño de severidad alta: la mascota se alarma. */
+export function needsAttention(r: VehicleRecord): boolean {
+  const tire = POSITIONS.some((p) => {
+    const life = lifeRatio(r.tires[p].tread_depth);
+    return life != null && life <= ALERT_LIFE;
+  });
+  return tire || (r.ficha?.danos ?? []).some((d) => d.severidad === 'alta');
+}
+
 const pct = (life: number | null) => (life == null ? '—' : `${Math.round(life * 100)} %`);
 
 function damages(r: VehicleRecord): Dano[] {
