@@ -1,4 +1,4 @@
-import type { JobStatus, WorkshopJob } from '@/data/types';
+import type { ActiveWorkOrderStatus, JobStatus, WorkshopJob } from '@/data/types';
 import { cx, initials } from '@/lib/format';
 
 const STATUS: [JobStatus, string][] = [
@@ -6,6 +6,13 @@ const STATUS: [JobStatus, string][] = [
   ['en_box', 'Al box'],
   ['listo', 'Enllestit'],
 ];
+
+const ORDER_STATUS: Record<ActiveWorkOrderStatus, string> = {
+  scheduled: 'Programada',
+  in_inspection: 'En inspecció',
+  waiting_client_approval: 'Pendent d’aprovació del client',
+  in_service: 'En servei',
+};
 
 const timeFmt = new Intl.DateTimeFormat('ca-ES', { hour: '2-digit', minute: '2-digit' });
 
@@ -18,6 +25,16 @@ export function WorkshopCard({ job, onStatus }: { job: WorkshopJob | null; onSta
     return (
       <section className="work work-empty" aria-label="Feina del taller">
         Box · estat sense registrar
+      </section>
+    );
+  }
+  if (job.status in ORDER_STATUS) {
+    return (
+      <section className="work" aria-label="Estat del box">
+        <span className="work-text">
+          <strong>{job.mechanic ?? 'Sense assignar'}</strong>
+          <span>{ORDER_STATUS[job.status as ActiveWorkOrderStatus]}</span>
+        </span>
       </section>
     );
   }

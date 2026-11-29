@@ -130,10 +130,12 @@ export interface Intervention {
 
 export type JobStatus = 'en_cola' | 'en_box' | 'listo';
 
+export type ActiveWorkOrderStatus = 'scheduled' | 'in_inspection' | 'waiting_client_approval' | 'in_service';
+
 export interface WorkshopJob {
   mechanic: string | null;
   bay: number | null;
-  status: JobStatus;
+  status: JobStatus | ActiveWorkOrderStatus;
   /** Hora de entrada en la cola (ISO). */
   queued_at: string;
 }

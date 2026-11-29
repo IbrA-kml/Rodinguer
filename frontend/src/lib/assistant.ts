@@ -148,7 +148,7 @@ function damagesAnswer(r: VehicleRecord): string {
 function workAnswer(r: VehicleRecord): string {
   const j = r.job;
   if (!j) return 'Aquest vehicle no és a la cua de treball d’avui.';
-  const status = { en_cola: 'en cua', en_box: 'al box', listo: 'enllestit' }[j.status];
+  const status = { en_cola: 'en cua', en_box: 'al box', listo: 'enllestit', scheduled: 'programada', in_inspection: 'en inspecció', waiting_client_approval: 'pendent d’aprovació del client', in_service: 'en servei' }[j.status];
   return `Se n’encarrega ${j.mechanic ?? 'encara ningú'}${j.bay != null ? `, box ${j.bay}` : ''}. Estat: ${status}.`;
 }
 

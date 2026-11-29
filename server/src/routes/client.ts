@@ -67,13 +67,22 @@ clientRouter.get('/vehicles', requireAuth, async (req, res) => {
   try {
     const ownerId = await resolveDbUserId(user);
     const workshopColumns = user.role === 'cliente' ? '' : `,
-        (SELECT owner.full_name FROM users owner WHERE owner.id = v.owner_id) AS owner_name,
-        (SELECT mechanic.full_name
-           FROM work_orders orders
-           LEFT JOIN users mechanic ON mechanic.id = orders.mechanic_id
-          WHERE orders.vehicle_id = v.id AND orders.status NOT IN ('completed', 'cancelled')
-          ORDER BY orders.created_at DESC, orders.id DESC
-          LIMIT 1) AS assigned_mechanic`;
+        (SELECT row_to_json(active_order) FROM (
+           SELECT orders.status, orders.created_at, mechanic.full_name AS mechanic
+             FROM work_orders orders
+             LEFT JOIN users mechanic ON mechanic.id = orders.mechanic_id
+            WHERE orders.vehicle_id = v.id AND orders.status NOT IN ('completed', 'cancelled')
+            ORDER BY orders.created_at DESC, orders.id DESC
+            LIMIT 1
+        ) active_order) AS active_work_order,
+        (SELECT row_to_json(last_service) FROM (
+           SELECT orders.id, orders.order_number, orders.completed_at, workshop.name AS workshop
+             FROM work_orders orders
+             JOIN workshops workshop ON workshop.id = orders.workshop_id
+            WHERE orders.vehicle_id = v.id AND orders.status = 'completed' AND orders.completed_at IS NOT NULL
+            ORDER BY orders.completed_at DESC, orders.id DESC
+            LIMIT 1
+        ) last_service) AS last_service`;
     const { rows } = await pool.query(
       `SELECT ${VEHICLE_COLUMNS}${workshopColumns} FROM vehicles v
         ${user.role === 'cliente' ? 'WHERE v.owner_id = $1' : ''}

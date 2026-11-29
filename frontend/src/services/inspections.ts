@@ -3,7 +3,7 @@
  * contrato "rodi.inspection/v1"), leídas por la API (server/, GET /api/inspections).
  * Cada informe se convierte en un VehicleRecord, el mismo tipo que pinta el panel.
  */
-import type { Ficha, SidewallResult, TireAnalysis, TirePosition, TreadDepthResult, VehicleRecord } from '@/data/types';
+import type { ActiveWorkOrderStatus, Ficha, SidewallResult, TireAnalysis, TirePosition, TreadDepthResult, VehicleRecord } from '@/data/types';
 import { evidenceBaseFor } from '@/services/rodiApi';
 
 const POSITIONS: TirePosition[] = ['front_left', 'front_right', 'rear_left', 'rear_right'];
@@ -112,6 +112,8 @@ interface ClientVehicleRow {
   model: string;
   year: number | null;
   odometer_km: number | null;
+  active_work_order?: { status: ActiveWorkOrderStatus; created_at: string; mechanic: string | null } | null;
+  last_service?: { id: string; order_number: string; completed_at: string; workshop: string } | null;
 }
 
 /** Ficha vacía de un vehículo que el cliente ha dado de alta y aún no se ha inspeccionado. */
@@ -168,6 +170,19 @@ export async function fetchWorkshopRecords(apiFetch: (path: string, init?: Reque
     byPlate.set(plateKey, {
       ...record,
       vehicle: { ...record.vehicle, plate: v.license_plate, make: v.make, model: v.model, year: v.year, odometer_km: v.odometer_km },
+      job: v.active_work_order ? {
+        mechanic: v.active_work_order.mechanic,
+        bay: null,
+        status: v.active_work_order.status,
+        queued_at: v.active_work_order.created_at,
+      } : null,
+      history: v.last_service ? [{
+        id: v.last_service.id,
+        date: v.last_service.completed_at,
+        title: `Ordre ${v.last_service.order_number}`,
+        odometer_km: null,
+        workshop: v.last_service.workshop,
+      }] : [],
     });
   }
   return [...byPlate.values()];

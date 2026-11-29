@@ -163,6 +163,8 @@ Atenció:
 
 ## 7. Registre de Sessions / Handoff Log (afegir noves entrades a dalt)
 
+- **2026-11-29 · Dades del taller:** l’API de vehicles del mecànic llegeix l’ordre activa i l’última ordre completada de Tiger Data. Consulta real verificada amb una ordre activa i cap de completada. L’adhesiu amb servei registrat s’ha comprovat amb una resposta simulada.
+
 - **2026-11-29 · Panell amb vehicles reals:** la targeta del box i l’adhesiu de servei es mostren encara que la resposta de l’API no inclogui l’estat del box o l’historial. En aquest cas indiquen que el registre falta.
 
 - **2026-11-29 · Panell del taller:** restaurats la targeta d’estat del box i l’adhesiu de l’últim servei, amb els textos en català. La llista de treballs continua retirada.
