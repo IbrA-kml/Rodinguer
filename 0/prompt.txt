@@ -1,0 +1,89 @@
+<pasted_content id="bb6f">
+Enhance the existing Rodi Vision UI with crisp, high-tech automotive diagnostic animations and micro-interactions while preserving the exact layout, carbon black (`#111214`), Rodi yellow (`#FFD100`), and pure white (`#FFFFFF`) palette, and all functional logic:
+
+1. POST-LOGIN & VEHICLE SWITCH ENTRANCE SEQUENCE:
+- Add a fast, choreographed staggered entrance animation (`200ms–350ms` total) right after logging in or switching license plates: the top black header slides down cleanly, the Spanish license plate snaps in, and the yellow tire card, 3D/2D right viewport, and damage rows cascade into place smoothly.
+
+2. FLUORESCENT 2D SCHEMATIC & PULSING DAMAGE PINS:
+- Inside the carbon black (`#111214`) right viewport, give the top-down SVG vehicle schematic subtle fluorescent neon-yellow/ice-white edge glow (`drop-shadow` / SVG filter).
+- Add a continuous radar-style glowing pulse ring (`animate-ping` / custom keyframe) to the damage markers from `ficha.json` (color-coded in fluorescent yellow, amber, or red by severity).
+- Sync hover and click states: hovering or clicking a damage row in the left list highlights and flashes the corresponding pin on the 2D vehicle schematic (and vice versa).
+
+3. TELEMETRY BAR GROWTH:
+- Animate the vertical tread-depth bars (inner, center, outer mm) growing smoothly from 0% to their target height when loading or switching vehicles.
+
+4. TACTILE MECHANICAL MICRO-INTERACTIONS:
+- Add crisp tactile press feedback (`active:scale-[0.98]`) to the primary buttons and smooth sliding pill transition on the `Modelo 3D | Esquema 2D` toggle.
+- Add a subtle hover lift/rotation micro-motion to `public/rodi-assets/neumatico.png` on desktop without overlapping text, and respect `prefers-reduced-motion`.
+
+5. PLAYWRIGHT VERIFICATION:
+- Start the dev server, test the login-to-dashboard transition and interactive states on desktop (1440px) and mobile (390px), verify there is no layout shift or overflow from animations, and fix any issues before finishing.
+</pasted_content id="bb6f">
+
+---
+
+<pasted_content id="bb6f">
+Fix the fluorescent pulsing animations on the 2D vehicle schematic so they are clearly visible and continuously animated:
+
+1. CONTINUOUS FLUORESCENT PULSE ON CAR & CRITICAL TIRES:
+- Add an infinite, smooth fluorescent breathing/pulsing CSS animation (`@keyframes neonPulse`, ~2s ease-in-out infinite) to the yellow outer silhouette of the top-down car SVG (`drop-shadow` intensity and stroke opacity pulsing).
+- Also add a fluorescent glow pulse to critical/warning tires (`0%` red and `12%` amber) so alerts stand out immediately.
+
+2. VISIBLE RADAR-PULSING DAMAGE PINS OVER THE CAR:
+- Ensure the damage markers from `ficha.json` are rendered on top (`z-20`) at their exact coordinates over the 2D car chassis, even when no row is hovered.
+- Give each damage pin a bright fluorescent core dot + an expanding radar ring (`animate-ping` / custom infinite keyframe) in red, amber, or yellow according to severity.
+
+3. ENSURE ANIMATIONS RUN & VERIFY:
+- Do not let `prefers-reduced-motion` disable these core diagnostic indicator pulses in the workshop view.
+- Verify in the browser/Playwright that both the car outline glow and the damage pins visibly pulse on the 2D schematic.
+</pasted_content id="bb6f">
+
+---
+
+<pasted_content id="bb6f">
+Make the post-login entrance transition noticeably richer and more choreographed by overlapping the staggered animations of each UI piece over ~750ms so the dashboard visibly assembles into place:
+
+1. LAYERED & OVERLAPPING ENTRANCE CHOREOGRAPHY (ON LOGIN):
+- Trigger this multi-stage entrance whenever transitioning from the Login screen into the mechanic dashboard (and ensure `prefers-reduced-motion` does not hide or skip the visible entrance):
+  * `0ms` (400ms duration, cubic-bezier(0.16, 1, 0.3, 1)): The carbon black top header slides down from `-translate-y-5` with `opacity-0 -> 100`.
+  * `100ms` (380ms duration): The Spanish license plate and vehicle title snap in with `scale-95 translate-y-2 -> scale-100 translate-y-0`.
+  * `180ms` (450ms duration): The Rodi yellow tire card slides up (`translate-y-8 -> 0`), and at `260ms` `public/rodi-assets/neumatico.png` eases in overlapping its top-right corner with a subtle `-rotate-6 -> 0` motion.
+  * `250ms` (480ms duration): The carbon black right viewport slides in from `translate-x-6 scale-[0.97] -> 0 scale-100`, followed at `400ms` by the fluorescent 2D car outline lighting up.
+  * `340ms+` (60ms stagger per item): The 360° damage rows (`ficha.json`) and the "Bolsa de trabajo · Box activo" card cascade upward one after another (`translate-y-4 -> 0`).
+
+2. VERIFY WITH PLAYWRIGHT:
+- Start the dev server, perform a login click in Playwright on desktop (1440px) and mobile (390px), verify that the overlapping entrance sequence plays smoothly without getting stuck at `opacity-0`, and fix any timing or layout glitches before finishing.
+</pasted_content id="bb6f">
+
+---
+
+Add ElevenLabs to my project: run `npx -y @elevenlabs/cli@latest onboard init` and follow what it prints.
+
+
+<pasted_content id="bb6f">
+Add ElevenLabs to my project: run `npx -y @elevenlabs/cli@latest onboard init` and follow what it prints.
+
+IMPORTANT SECURITY CHECK:
+- Before finishing, inspect `.gitignore` and ensure `.env`, `.env.local`, `.env*.local`, and any generated ElevenLabs credential/key files are strictly listed in `.gitignore` (and not staged in git) so no API keys can ever be pushed to GitHub.
+</pasted_content id="bb6f">
+
+---
+
+<pasted_content id="bb6f">
+Inspect `.env` and `package.json` to see the exact ElevenLabs SDK and environment variables just configured by `@elevenlabs/cli`, and build a sleek, compact floating Workshop Assistant chatbot on the bottom-right corner of Rodi Vision without adding any buttons to the main header or columns:
+
+1. FLOATING TRIGGER & COMPACT SIDE CHAT PANEL:
+- Add a clean floating button in the bottom-right corner (`fixed bottom-5 right-5 z-40`, `bg-[#111214] text-[#FFD100] border border-[#FFD100]/50`) with a microphone/chat icon and label "Asistente Rodi".
+- Clicking it opens a compact, sharp-bordered floating chat panel (`340px` wide on desktop, full-width bottom sheet on mobile) styled in carbon black (`#111214`), Rodi yellow (`#FFD100`), and white (`#FFFFFF`).
+
+2. CONTEXT-AWARE WORKSHOP CHAT & ELEVENLABS VOICE:
+- Feed the currently selected vehicle's license plate, tire wear % / mm tread depths, and `ficha.json` damages into the assistant's context.
+- Include 2 one-tap quick question chips inside the chat ("Resumen del diagnóstico" and "¿Qué rueda urge cambiar?") plus a clean text input so it can be demonstrated smoothly even without typing long prompts.
+- Connect it to the ElevenLabs configuration in `.env`:
+  * If an ElevenLabs Conversational Agent ID is configured, integrate the `@elevenlabs/react` / Conversational AI session (supporting both text messages and live mic/voice).
+  * Always support ElevenLabs Text-to-Speech (`eleven_multilingual_v2`) using the configured API key to speak the assistant's Spanish diagnostic replies aloud, with a clear speaker mute/unmute toggle in the chat header and safe graceful fallback if audio is blocked by the browser.
+
+3. SECURITY & PLAYWRIGHT VERIFICATION:
+- Double-check that `.env` remains in `.gitignore` and no API keys are hardcoded in source files.
+- Start the dev server, verify with Playwright on desktop (1440px) and mobile (390px) that opening/closing the chatbot and clicking a quick question chip works cleanly without overlapping core dashboard controls.
+</pasted_content id="bb6f">

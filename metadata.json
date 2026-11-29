@@ -1,0 +1,57 @@
+{
+  "cli_version": "0.13.5",
+  "checkpoint_id": "01M8JAB570TE0MT4QHGBJZ5AZ6",
+  "strategy": "manual-commit",
+  "branch": "feat/frontend-ui",
+  "checkpoints_count": 4,
+  "files_touched": [
+    ".gitignore",
+    "frontend/.env.example",
+    "frontend/.gitignore",
+    "frontend/README.md",
+    "frontend/package-lock.json",
+    "frontend/package.json",
+    "frontend/server/eleven.ts",
+    "frontend/src/components/assistant/AgentBridge.tsx",
+    "frontend/src/components/assistant/AssistantDock.tsx",
+    "frontend/src/components/panel/VehicleDiagram.tsx",
+    "frontend/src/lib/assistant.ts",
+    "frontend/src/lib/motion.ts",
+    "frontend/src/main.tsx",
+    "frontend/src/pages/Panel.tsx",
+    "frontend/src/services/eleven.ts",
+    "frontend/src/styles/assistant.css",
+    "frontend/src/styles/panel.css",
+    "frontend/vite.config.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 126,
+    "cache_creation_tokens": 155813,
+    "cache_read_tokens": 7851653,
+    "output_tokens": 66824,
+    "api_call_count": 60
+  },
+  "redaction": {
+    "replacements": 45,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 45,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
