@@ -46,6 +46,9 @@ const SNAP_SHARE = 0.3;
 /** Needle taming: longest axis ≤ NEEDLE_RATIO × middle axis and ≤ NEEDLE_MAX (m). */
 const NEEDLE_RATIO = 5;
 const NEEDLE_MAX = 0.1;
+/** Needles longer than this AND this many times their width are dropped (streaks). */
+const NEEDLE_DROP_LEN = 0.06;
+const NEEDLE_DROP_RATIO = 8;
 /** ICP: residuals farther than this are ignored; total shift capped (metres). */
 const ICP_MAX = 0.15;
 const ICP_MAX_SHIFT = 0.25;
@@ -366,6 +369,8 @@ export async function cleanSplat(
     const sc = [s0, s1, s2];
     const order3 = [0, 1, 2].sort((a, b) => sc[b] - sc[a]);
     const big = order3[0], mid = order3[1];
+    // Extreme needles (unobserved roof/glass streaks) go; milder ones are shortened.
+    if (sc[big] > NEEDLE_DROP_LEN && sc[big] > NEEDLE_DROP_RATIO * sc[mid]) continue;
     sc[big] = Math.min(sc[big], NEEDLE_RATIO * sc[mid], NEEDLE_MAX);
     const e1 = sc[big], e2 = sc[mid];
     outScale[o3] = sc[0];
