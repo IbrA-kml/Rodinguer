@@ -574,7 +574,6 @@
     width: 136px;
     height: auto;
     filter: drop-shadow(0 18px 18px rgba(17, 18, 20, 0.35));
-    transition: transform 0.35s cubic-bezier(0.34, 1.4, 0.64, 1), filter 0.35s var(--ease);
   }
   .tire-card-head {
     padding-right: 140px;
@@ -1446,17 +1445,6 @@
   }
 }
 
-/* Neumático: sube y gira un poco al pasar el ratón (solo con ratón y escritorio). */
-@media (hover: hover) and (min-width: 768px) {
-  .tire-breakout {
-    pointer-events: auto;
-  }
-  .tire-breakout:hover {
-    transform: translateY(-6px) rotate(-8deg);
-    filter: drop-shadow(0 26px 22px rgba(17, 18, 20, 0.4));
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .diagram .marker-flash {
     display: none;
@@ -1473,9 +1461,6 @@
   }
   .diagram .marker-pulse {
     animation-duration: 1.6s !important;
-  }
-  .tire-breakout:hover {
-    transform: none;
   }
   .viewer-toggle-thumb {
     transition: none;

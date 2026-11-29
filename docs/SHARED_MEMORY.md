@@ -163,6 +163,8 @@ Atenció:
 
 ## 7. Registre de Sessions / Handoff Log (afegir noves entrades a dalt)
 
+- **2026-11-29 · Pneumàtic decoratiu fix a la web:** el PNG ja no gira ni es desplaça en passar-hi el cursor al panell del taller i al garatge buit. Compilació del frontend verificada.
+
 - **2026-11-29 · Branca `rodi-vision-unificat`: tot junt (Claude Code, Jordi)**
   - `[IMPLEMENTAT/PROVAT]` Branca nova des de `demo` amb `lector-rapido`, `ia360-referencia`, `captura-rapida`, `feat/frontend-ui` (web + Auth0 + Tiger Data + Solana + ElevenLabs + portal de client), `render-wow` (visor 3D, reconstrucció, danys 360°) i `mobile/`. Cap altra branca tocada. No hi entra `lector-flanco` (el seu photo_reader v0 només detecta monedes i empitjoraria la captura ràpida).
   - `[IMPLEMENTAT/PROVAT]` Web: «Revisar neumático» = ràfaga del flanc (cada foto s'analitza al moment) i profunditat per solcs amb l'arc; semàfor del repte (<1,6 / 1,6–3 / 3–4 / ≥4 mm) i % de vida útil fins al límit legal (1,6 mm). El visor 3D (`/demo/3d/`) dins del panell. Prova extrem a extrem local: web → IA → Tiger Data (T125/70D17, DOT 2822).

@@ -245,10 +245,6 @@
   width: 200px;
   height: auto;
   flex-shrink: 0;
-  transition: transform 0.4s var(--ease);
-}
-.cl-empty:hover .cl-empty-tire {
-  transform: rotate(-6deg);
 }
 .cl-empty-text {
   display: flex;
