@@ -87,3 +87,46 @@ export const reportUrl = (session: string) => `${RODI_API}/demo/report.pdf?sessi
 /** Base para resolver `frame`/`recorte` ("evidencias/x.jpg") de una ficha del servidor. */
 export const evidenceBaseFor = (session: string, videoId: string) =>
   `${RODI_API}/demo/files/${encodeURIComponent(session)}/${encodeURIComponent(videoId)}/`;
+
+/* ---------- Flanco en ráfaga: cada foto se lee al momento y se vota con las demás ---------- */
+
+export interface BurstField {
+  value: string | null;
+  votes: number;
+  done: boolean;
+  /** Solo DOT: fechas dudosas con su peso (p. ej. [["2125", 1]]). */
+  candidates?: [string, number][];
+}
+
+export interface BurstResult extends TireAnalysis {
+  burst: { photos: number; fields: Record<'size' | 'service' | 'brand' | 'dot', BurstField> };
+  capture: string | null;
+  copied_to: TirePosition[];
+}
+
+export function burstStart(session: string, tire: TirePosition): Promise<{ ok: boolean }> {
+  return call('/demo/burst/start', { method: 'POST', body: form({ session, tire }) });
+}
+
+export function burstPhoto(session: string, tire: TirePosition, image: Blob): Promise<BurstResult> {
+  const fd = form({ session, tire });
+  fd.append('image', image, 'flanco.jpg');
+  return call('/demo/burst/photo', { method: 'POST', body: fd });
+}
+
+export const burstImageUrl = (session: string, tire: TirePosition, name: string) =>
+  `${RODI_API}/demo/burst/image/${encodeURIComponent(session)}/${tire}/${encodeURIComponent(name)}`;
+
+/* ---------- Profundidad: tres surcos en una foto guiada por el arco (experimental) ---------- */
+
+export interface GrooveResult {
+  /** Surcos en coordenadas de la foto: izquierdo = exterior (flanco a la izquierda), derecho = interior. */
+  experimental_mm: { left: number | null; middle: number | null; right: number | null };
+  requires_review: boolean;
+}
+
+export function measureGrooves(session: string, tire: TirePosition, image: Blob): Promise<GrooveResult> {
+  const fd = form({ session, tire });
+  fd.append('image', image, 'surcos.jpg');
+  return call('/demo/grooves', { method: 'POST', body: fd });
+}

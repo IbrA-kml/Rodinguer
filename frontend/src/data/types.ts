@@ -40,7 +40,8 @@ export type TreadMethod =
   | 'manual_gauge'
   | 'interval_classifier'
   | 'calibrated_geometry'
-  | 'coin_reference';
+  | 'coin_reference'
+  | 'groove_reference';
 
 export interface TreadDepthResult {
   inner_mm: number | null;

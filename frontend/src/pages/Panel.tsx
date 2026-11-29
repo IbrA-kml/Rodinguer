@@ -8,12 +8,12 @@ import { AppHeader } from '@/components/panel/AppHeader';
 import { DamageList, type ListItem } from '@/components/panel/DamageList';
 import { ServiceSticker } from '@/components/panel/ServiceSticker';
 import { TireStatusCard } from '@/components/panel/TireStatusCard';
-import { TireReviewSheet, type TireReviewResult } from '@/components/panel/TireReviewSheet';
+import { TireReviewSheet, type TireReviewHandlers } from '@/components/panel/TireReviewSheet';
 import { VehicleDiagram } from '@/components/panel/VehicleDiagram';
 import { ViewerFrame } from '@/components/panel/ViewerFrame';
 import { WorkshopCard } from '@/components/panel/WorkshopCard';
 import { MOCK_VEHICLES } from '@/data/mock';
-import type { JobStatus, TireAnalysis, TirePosition, VehicleRecord } from '@/data/types';
+import type { JobStatus, TirePosition, VehicleRecord } from '@/data/types';
 import { formatKm } from '@/lib/format';
 import { playLoginEntrance, playVehicleSwitch } from '@/lib/motion';
 import { POSITIONS, isUneven, minDepth, tireHealth, LEGAL_MIN_MM } from '@/lib/tires';
@@ -67,7 +67,9 @@ function buildItems(r: VehicleRecord): ListItem[] {
     } else if (min < LEGAL_MIN_MM) {
       items.push({ ...base, key: `t-${p}-legal`, title: 'Dibujo bajo el mínimo legal', severidad: 'alta' });
     } else if (tireHealth(t) === 'warn' && !isUneven(t)) {
-      items.push({ ...base, key: `t-${p}-prev`, title: 'Cambio preventivo de neumático', severidad: 'media' });
+      items.push({ ...base, key: `t-${p}-prev`, title: 'Cambiar neumático (menos de 3 mm)', severidad: 'media' });
+    } else if (tireHealth(t) === 'plan' && !isUneven(t)) {
+      items.push({ ...base, key: `t-${p}-plan`, title: 'Planificar el cambio (3–4 mm)', severidad: 'baja' });
     }
     if (min != null && isUneven(t)) items.push({ ...base, key: `t-${p}-uneven`, title: 'Desgaste irregular', severidad: 'media' });
   }
@@ -213,38 +215,40 @@ export default function Panel() {
 
   /* ---------- + Revisar neumático ---------- */
   /**
-   * Flanco y moneda se guardan por separado: si la moneda falla, la lectura del
-   * flanco ya está guardada y el resultado parcial vuelve con `error`.
+   * Flanco en ráfaga y profundidad por surcos (como la demo del taller). Cada resultado se
+   * guarda en el servidor al momento; aquí solo se pinta en el coche que estaba en pantalla
+   * al abrir la hoja, aunque luego se cambie de coche.
    */
-  const onTireSubmit = async (tire: TirePosition, sidewall: File | null, coin: { zone: 'inner' | 'center' | 'outer'; file: File } | null) => {
-    const p = plate;
-    const session = await ensureSession(p);
-    const result: TireReviewResult = { tire };
-    const setTire = (fn: (prev: TireAnalysis) => TireAnalysis) =>
-      update(p, (r) => ({ ...r, sample: false, tires: { ...r.tires, [tire]: fn(r.tires[tire]) } }));
-
-    if (sidewall) {
-      const read = await api.readSidewall(session, tire, sidewall);
-      result.sidewall = read;
-      // La medida del dibujo no viene en la lectura del flanco: se conserva la que había.
-      setTire((prev) => ({ ...read, tire_id: tire, sidewall: read.sidewall ?? prev.sidewall, tread_depth: prev.tread_depth }));
-    }
-    if (coin) {
-      try {
-        const c = await api.measureCoin(session, tire, coin.zone, coin.file);
-        result.coin = c;
-        setTire((prev) => ({
-          ...prev,
-          tread_depth: { ...prev.tread_depth, [`${c.zone}_mm`]: c.depth_mm, method: 'coin_reference' },
-        }));
-      } catch (e) {
-        if (!result.sidewall) throw e;
-        result.error = `Flanco guardado, pero la moneda no se ha podido medir. ${e instanceof Error ? e.message : ''}`.trim();
-      }
-    }
-    if (alive.current && shownPlate.current === p) setSelectedTire(tire);
-    return result;
-  };
+  const updateRef = useRef(update);
+  updateRef.current = update;
+  const ensureRef = useRef(ensureSession);
+  ensureRef.current = ensureSession;
+  const sheetPlate = useRef(plate);
+  const tireHandlers = useMemo<TireReviewHandlers>(
+    () => ({
+      getSession: () => ensureRef.current(sheetPlate.current),
+      onSidewall: (tire, analysis, copiedTo) => {
+        const p = sheetPlate.current;
+        updateRef.current(p, (r) => {
+          const tires = { ...r.tires };
+          tires[tire] = { ...analysis, tire_id: tire, tread_depth: r.tires[tire].tread_depth };
+          // el servidor copia medida y marca a las ruedas sin lectura propia; el DOT no (cada una el suyo)
+          for (const t of copiedTo) {
+            const sw = analysis.sidewall ? { ...analysis.sidewall, dot: null } : null;
+            tires[t] = { ...r.tires[t], sidewall: sw };
+          }
+          return { ...r, sample: false, tires };
+        });
+        if (alive.current && shownPlate.current === p) setSelectedTire(tire);
+      },
+      onTread: (tire, tread) => {
+        const p = sheetPlate.current;
+        updateRef.current(p, (r) => ({ ...r, sample: false, tires: { ...r.tires, [tire]: { ...r.tires[tire], tread_depth: tread } } }));
+        if (alive.current && shownPlate.current === p) setSelectedTire(tire);
+      },
+    }),
+    [],
+  );
 
   const closeSheet = useCallback(() => setTireSheet(false), []);
   const items = useMemo(() => buildItems(record), [record]);
@@ -270,7 +274,10 @@ export default function Panel() {
     </Button>
   );
   const tireBtn = (block?: boolean) => (
-    <Button size="lg" variant="light" block={block} icon={<CircleDot />} onClick={() => setTireSheet(true)}>
+    <Button size="lg" variant="light" block={block} icon={<CircleDot />} onClick={() => {
+        sheetPlate.current = plate;
+        setTireSheet(true);
+      }}>
       Revisar neumático
     </Button>
   );
@@ -441,7 +448,7 @@ export default function Panel() {
       <AssistantDock record={record} />
       <ChalkDefs />
 
-      {tireSheet && <TireReviewSheet initialTire={selectedTire ?? 'front_left'} onClose={closeSheet} onSubmit={onTireSubmit} />}
+      {tireSheet && <TireReviewSheet initialTire={selectedTire ?? 'front_left'} onClose={closeSheet} handlers={tireHandlers} />}
     </div>
   );
 }

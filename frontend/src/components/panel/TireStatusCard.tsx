@@ -20,6 +20,7 @@ const METHOD: Record<TreadMethod, string> = {
   interval_classifier: 'Clasificador IA',
   calibrated_geometry: 'Geometría calibrada',
   coin_reference: 'Moneda de 1 €',
+  groove_reference: 'Surcos con el arco (experimental)',
 };
 
 /** Avisos del backend (en inglés) traducidos; si llega uno nuevo se muestra tal cual. */
@@ -63,15 +64,18 @@ export function TireStatusCard({
           <ChalkTitle>Estado de neumáticos</ChalkTitle>
         </h2>
         <p className="tire-card-sub">{summary}</p>
-        <p className="tire-legend" aria-label="Umbrales de profundidad">
+        <p className="tire-legend" aria-label="Semáforo de profundidad del dibujo">
           <span>
-            <i className="is-ok" />≥ 3 mm
+            <i className="is-ok" />≥ 4 mm
           </span>
           <span>
-            <i className="is-warn" />1,6–2,9 mm
+            <i className="is-plan" />3–4 mm
           </span>
           <span>
-            <i className="is-critical" />&lt; 1,6 mm
+            <i className="is-warn" />1,6–3 mm
+          </span>
+          <span>
+            <i className="is-critical" />&lt; 1,6 mm ilegal
           </span>
         </p>
       </div>
@@ -104,7 +108,9 @@ export function TireStatusCard({
                   {/* Cambio preventivo: subrayado ondulado, «vigilar» */}
                   {health === 'warn' && <ChalkWave />}
                 </span>
-                <span className="tile-life-unit">{life == null ? 'sin medir' : '% vida útil'}</span>
+                <span className="tile-life-unit" title="Dibujo que queda hasta el mínimo legal en España (1,6 mm), en la zona más gastada; 100 % = nuevo (8 mm)">
+                  {life == null ? 'sin medir' : '% hasta el límite legal'}
+                </span>
               </span>
               <span className="tele" aria-label="Profundidad del dibujo por zona">
                 {ZONES.map(([key, , short]) => {

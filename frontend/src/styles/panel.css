@@ -610,6 +610,9 @@
 .tire-legend i.is-ok {
   background: var(--st-ok);
 }
+.tire-legend i.is-plan {
+  background: var(--yellow);
+}
 .tire-legend i.is-warn {
   background: var(--st-warn);
 }
@@ -670,6 +673,9 @@
 }
 .badge.is-ok {
   background: var(--st-ok);
+}
+.badge.is-plan {
+  background: var(--yellow);
 }
 .badge.is-warn {
   background: var(--st-warn);
@@ -735,6 +741,9 @@
 }
 .tele-col.is-ok .tele-track span {
   background: var(--st-ok);
+}
+.tele-col.is-plan .tele-track span {
+  background: var(--yellow);
 }
 .tele-col.is-warn .tele-track span {
   background: var(--st-warn);
@@ -1328,6 +1337,9 @@
 }
 .diagram .tire.is-ok .tire-body {
   fill: var(--st-ok);
+}
+.diagram .tire.is-plan .tire-body {
+  fill: var(--yellow);
 }
 .diagram .tire.is-warn .tire-body {
   fill: var(--st-warn);

@@ -1,17 +1,17 @@
 import type { TirePosition, TreadDepthResult } from '@/data/types';
 
 /**
- * Umbrales iguales a los del informe PDF del backend (backend/README.md):
- * < 1,6 mm sustitución urgente (mínimo legal), 1,6–2,9 mm cambio preventivo,
- * >= 3,0 mm estado correcto.
+ * Semáforo del reto (presentación de Rodi, nivel 3): < 1,6 mm ilegal (mínimo legal en
+ * España), 1,6–3 mm cambiar, 3–4 mm planificar el cambio, >= 4 mm correcto; nuevo ≈ 8 mm.
  */
 export const NEW_TREAD_MM = 8;
 export const LEGAL_MIN_MM = 1.6;
 export const PREVENTIVE_MM = 3;
+export const PLAN_MM = 4;
 /** Diferencia entre zonas a partir de la cual el desgaste es irregular. */
 export const UNEVEN_MM = 1.5;
 
-export type Health = 'ok' | 'warn' | 'critical' | 'none';
+export type Health = 'ok' | 'plan' | 'warn' | 'critical' | 'none';
 
 export const POSITIONS: TirePosition[] = ['front_left', 'front_right', 'rear_left', 'rear_right'];
 export const POSITION_LABEL: Record<TirePosition, string> = {
@@ -28,8 +28,9 @@ export const POSITION_SHORT: Record<TirePosition, string> = {
 };
 export const HEALTH_LABEL: Record<Health, string> = {
   ok: 'Correcto',
-  warn: 'Cambio preventivo',
-  critical: 'Cambio urgente',
+  plan: 'Planificar cambio',
+  warn: 'Cambiar',
+  critical: 'Ilegal',
   none: 'Sin medir',
 };
 
@@ -43,6 +44,7 @@ export function depthHealth(mm: number | null | undefined): Health {
   if (mm == null) return 'none';
   if (mm < LEGAL_MIN_MM) return 'critical';
   if (mm < PREVENTIVE_MM) return 'warn';
+  if (mm < PLAN_MM) return 'plan';
   return 'ok';
 }
 
@@ -60,7 +62,10 @@ export function isUneven(t: TreadDepthResult): boolean {
   return m.length >= 2 && Math.max(...m) - Math.min(...m) >= UNEVEN_MM;
 }
 
-/** Vida útil restante (0-1) entre el mínimo legal y un neumático nuevo, por la zona más gastada. */
+/**
+ * Vida útil restante (0-1) hasta el límite legal de España (1,6 mm), por la zona más gastada:
+ * 1 = neumático nuevo (8 mm), 0 = en el límite legal o por debajo.
+ */
 export function lifeRatio(t: TreadDepthResult): number | null {
   const min = minDepth(t);
   if (min == null) return null;
@@ -69,7 +74,8 @@ export function lifeRatio(t: TreadDepthResult): number | null {
 
 export function tireHealth(t: TreadDepthResult): Health {
   const h = depthHealth(minDepth(t));
-  return h === 'ok' && isUneven(t) ? 'warn' : h;
+  // desgaste irregular con dibujo de sobra: planificar (revisar alineación/presión)
+  return (h === 'ok' || h === 'plan') && isUneven(t) ? (h === 'ok' ? 'plan' : 'warn') : h;
 }
 
 export const formatDepth = (mm: number) => mm.toFixed(1).replace('.', ',');

@@ -1,44 +1,47 @@
-import { Camera, Check, ImageIcon, Trash2, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Camera, Check, Images, Ruler, ScanLine, X, Zap } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/Button';
-import type { CoinResult, TireAnalysis, TirePosition } from '@/data/types';
-import { cx, formatBytes } from '@/lib/format';
+import type { TireAnalysis, TirePosition, TreadDepthResult } from '@/data/types';
+import { cx } from '@/lib/format';
 import { POSITIONS, POSITION_SHORT, formatDepth } from '@/lib/tires';
+import * as api from '@/services/rodiApi';
 
-type Zone = CoinResult['zone'];
-const ZONE_LABEL: Record<Zone, string> = { inner: 'Interior', center: 'Centro', outer: 'Exterior' };
-
-export interface TireReviewResult {
-  tire: TirePosition;
-  sidewall?: TireAnalysis;
-  coin?: CoinResult;
-  /** Parte del envío ha fallado; lo que sí ha llegado ya está guardado. */
-  error?: string;
+/**
+ * «Revisar neumático», como en la demo del taller:
+ * - Flanco: fotos seguidas con la cámara abierta. Cada foto se lee al momento en el
+ *   servidor mientras el mecánico hace las siguientes; medida, carga/velocidad, marca y
+ *   DOT salen del voto de todas (POST /demo/burst/photo).
+ * - Profundidad: una foto de la banda con el arco amarillo de guía; el servidor estima
+ *   los tres surcos comparándolos con neumáticos medidos con profundímetro
+ *   (POST /demo/grooves). Experimental: siempre «revisar».
+ */
+export interface TireReviewHandlers {
+  getSession: () => Promise<string>;
+  /** Lectura del flanco votada; `copiedTo` = ruedas a las que el servidor copió medida y marca. */
+  onSidewall: (tire: TirePosition, analysis: TireAnalysis, copiedTo: TirePosition[]) => void;
+  onTread: (tire: TirePosition, tread: TreadDepthResult) => void;
 }
 
-/** "+ Revisar neumático": foto del flanco (OCR) y foto de la moneda (profundidad). */
+type Mode = 'menu' | 'burst' | 'grooves';
+
 export function TireReviewSheet({
   initialTire,
   onClose,
-  onSubmit,
+  handlers,
 }: {
   initialTire: TirePosition;
   onClose: () => void;
-  onSubmit: (tire: TirePosition, sidewall: File | null, coin: { zone: Zone; file: File } | null) => Promise<TireReviewResult>;
+  handlers: TireReviewHandlers;
 }) {
   const [tire, setTire] = useState(initialTire);
-  const [sidewall, setSidewall] = useState<File | null>(null);
-  const [coin, setCoin] = useState<File | null>(null);
-  const [zone, setZone] = useState<Zone>('inner');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<TireReviewResult | null>(null);
+  const [mode, setMode] = useState<Mode>('menu');
+  const [last, setLast] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     ref.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !busy && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && mode === 'menu' && onClose();
     document.addEventListener('keydown', onKey);
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -47,30 +50,37 @@ export function TireReviewSheet({
       document.body.style.overflow = overflow;
       prev?.focus();
     };
-  }, [busy, onClose]);
+  }, [mode, onClose]);
 
-  const send = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await onSubmit(tire, sidewall, coin ? { zone, file: coin } : null);
-      setDone(result);
-      if (result.sidewall) setSidewall(null);
-      if (result.coin) setCoin(null);
-      if (result.error) setError(result.error);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se ha podido enviar.');
-    } finally {
-      setBusy(false);
-    }
-  };
+  if (mode === 'burst')
+    return (
+      <BurstCamera
+        tire={tire}
+        handlers={handlers}
+        onDone={(msg) => {
+          setLast(msg);
+          setMode('menu');
+        }}
+      />
+    );
+  if (mode === 'grooves')
+    return (
+      <GrooveCamera
+        tire={tire}
+        handlers={handlers}
+        onDone={(msg) => {
+          setLast(msg);
+          setMode('menu');
+        }}
+      />
+    );
 
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
+    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={ref} className="modal" role="dialog" aria-modal="true" aria-labelledby="tr-title">
         <header className="modal-head">
           <h2 id="tr-title">Revisar neumático</h2>
-          <button type="button" className="icon-btn" aria-label="Cerrar" onClick={onClose} disabled={busy}>
+          <button type="button" className="icon-btn" aria-label="Cerrar" onClick={onClose}>
             <X aria-hidden />
           </button>
         </header>
@@ -88,9 +98,8 @@ export function TireReviewSheet({
                   aria-pressed={tire === p}
                   onClick={() => {
                     setTire(p);
-                    setDone(null);
+                    setLast(null);
                   }}
-                  disabled={busy}
                   {...(i === 0 ? { 'data-autofocus': true } : {})}
                 >
                   {POSITION_SHORT[p]}
@@ -99,46 +108,41 @@ export function TireReviewSheet({
             </div>
           </div>
 
-          <PhotoPick label="Foto del flanco" hint="Lectura OCR de medida, marca y DOT" file={sidewall} onFile={setSidewall} disabled={busy} />
-
-          <div className="field">
-            <span className="field-label" id="tr-zone">
-              Foto de la moneda de 1 € en el surco
+          <button type="button" className="capture-option" onClick={() => setMode('burst')}>
+            <span className="capture-icon" aria-hidden>
+              <ScanLine />
             </span>
-            <div className="seg seg-3" role="group" aria-labelledby="tr-zone">
-              {(Object.keys(ZONE_LABEL) as Zone[]).map((z) => (
-                <button key={z} type="button" aria-pressed={zone === z} onClick={() => setZone(z)} disabled={busy}>
-                  {ZONE_LABEL[z]}
-                </button>
-              ))}
-            </div>
-          </div>
-          <PhotoPick label={`Moneda · ${ZONE_LABEL[zone].toLowerCase()}`} hint="Profundidad del dibujo en mm" file={coin} onFile={setCoin} disabled={busy} />
+            <span className="capture-text">
+              <span className="capture-title">Flanco · fotos seguidas</span>
+              <span className="capture-hint">
+                Haz fotos de cerca alrededor de la rueda sin esperar. Medida, carga, marca y DOT salen de todas juntas.
+              </span>
+            </span>
+          </button>
 
-          {done && (
+          <button type="button" className="capture-option" onClick={() => setMode('grooves')}>
+            <span className="capture-icon" aria-hidden>
+              <Ruler />
+            </span>
+            <span className="capture-text">
+              <span className="capture-title">Profundidad · surcos con el arco</span>
+              <span className="capture-hint">
+                Una foto de la banda encajando la goma en el arco amarillo. Estima interior, centro y exterior.
+              </span>
+            </span>
+          </button>
+
+          {last && (
             <p className="result-ok" role="status">
               <Check aria-hidden />
-              {[
-                done.sidewall && `Flanco: ${done.sidewall.sidewall?.size_text ?? 'sin lectura clara'}`,
-                done.coin && `${ZONE_LABEL[done.coin.zone]}: ${done.coin.depth_mm == null ? 'sin medida' : `${formatDepth(done.coin.depth_mm)} mm`}`,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </p>
-          )}
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
+              {last}
             </p>
           )}
         </div>
 
         <footer className="modal-foot">
-          <Button variant="secondary" onClick={onClose} disabled={busy}>
-            {done ? 'Terminar' : 'Cancelar'}
-          </Button>
-          <Button onClick={send} disabled={!sidewall && !coin} loading={busy}>
-            Enviar fotos
+          <Button variant="secondary" onClick={onClose}>
+            {last ? 'Terminar' : 'Cancelar'}
           </Button>
         </footer>
       </div>
@@ -146,74 +150,383 @@ export function TireReviewSheet({
   );
 }
 
-function PhotoPick({
-  label,
-  hint,
-  file,
-  onFile,
-  disabled,
+/* ------------------------------------------------------------------------------------ */
+
+const FIELD_LABEL = { size: 'Medida', service: 'Carga/vel.', brand: 'Marca', dot: 'DOT' } as const;
+type FieldKey = keyof typeof FIELD_LABEL;
+
+async function openCamera(): Promise<MediaStream> {
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error('NO_CAMERA');
+  return navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } },
+  });
+}
+
+function useTorch(stream: MediaStream | null) {
+  const [available, setAvailable] = useState(false);
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const track = stream?.getVideoTracks()[0];
+    const caps = (track?.getCapabilities?.() ?? {}) as { torch?: boolean };
+    setAvailable(Boolean(caps.torch));
+  }, [stream]);
+  const toggle = () => {
+    const track = stream?.getVideoTracks()[0];
+    if (!track) return;
+    const next = !on;
+    track.applyConstraints({ advanced: [{ torch: next } as MediaTrackConstraintSet] }).then(() => setOn(next)).catch(() => {});
+  };
+  return { available, on, toggle };
+}
+
+function grab(video: HTMLVideoElement, max: number, ratio?: number): Promise<Blob | null> {
+  const W = video.videoWidth;
+  const H = video.videoHeight;
+  if (!W || !H) return Promise.resolve(null);
+  // con `ratio` (ancho/alto) se recorta el centro, como hace la guía del arco (3:4)
+  let sw = W;
+  let sh = H;
+  if (ratio) {
+    sw = Math.min(W, H * ratio);
+    sh = sw / ratio;
+  }
+  const s = Math.min(1, max / Math.max(sw, sh));
+  const c = document.createElement('canvas');
+  c.width = Math.round(sw * s);
+  c.height = Math.round(sh * s);
+  c.getContext('2d')!.drawImage(video, (W - sw) / 2, (H - sh) / 2, sw, sh, 0, 0, c.width, c.height);
+  return new Promise((res) => c.toBlob(res, 'image/jpeg', 0.9));
+}
+
+/** Imagen de galería con la orientación EXIF aplicada (y recortada al centro si hay `ratio`). */
+async function fileToBlob(file: File, max: number, ratio?: number): Promise<Blob> {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  let sw = bmp.width;
+  let sh = bmp.height;
+  if (ratio) {
+    sw = Math.min(bmp.width, bmp.height * ratio);
+    sh = sw / ratio;
+  }
+  const s = Math.min(1, max / Math.max(sw, sh));
+  const c = document.createElement('canvas');
+  c.width = Math.round(sw * s);
+  c.height = Math.round(sh * s);
+  c.getContext('2d')!.drawImage(bmp, (bmp.width - sw) / 2, (bmp.height - sh) / 2, sw, sh, 0, 0, c.width, c.height);
+  return new Promise((res) => c.toBlob((b) => res(b ?? file), 'image/jpeg', 0.9));
+}
+
+function BurstCamera({
+  tire,
+  handlers,
+  onDone,
 }: {
-  label: string;
-  hint: string;
-  file: File | null;
-  onFile: (f: File | null) => void;
-  disabled?: boolean;
+  tire: TirePosition;
+  handlers: TireReviewHandlers;
+  onDone: (msg: string | null) => void;
 }) {
-  const cam = useRef<HTMLInputElement>(null);
-  const gal = useRef<HTMLInputElement>(null);
-  const [preview, setPreview] = useState<string | null>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const gallery = useRef<HTMLInputElement>(null);
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const [camError, setCamError] = useState<string | null>(null);
+  const [flash, setFlash] = useState(false);
+  const [sent, setSent] = useState(0);
+  const [answered, setAnswered] = useState(0);
+  const [failed, setFailed] = useState(0);
+  const [last, setLast] = useState<api.BurstResult | null>(null);
+  const [finishing, setFinishing] = useState(false);
+  const torch = useTorch(stream);
+  const queue = useRef<Blob[]>([]);
+  const busy = useRef(0);
+  const session = useRef<Promise<string> | null>(null);
+  const best = useRef<api.BurstResult | null>(null);
+
+  // abre la cámara y empieza una ráfaga nueva para esta rueda
+  useEffect(() => {
+    let s: MediaStream | null = null;
+    let cancelled = false;
+    session.current = handlers.getSession().then(async (sid) => {
+      await api.burstStart(sid, tire);
+      return sid;
+    });
+    session.current.catch(() => setCamError('No hay conexión con la API de IA de Rodi.'));
+    openCamera()
+      .then((st) => {
+        if (cancelled) return st.getTracks().forEach((t) => t.stop());
+        s = st;
+        setStream(st);
+        if (video.current) {
+          video.current.srcObject = st;
+          video.current.play().catch(() => {});
+        }
+      })
+      .catch((e) =>
+        setCamError(
+          e instanceof Error && e.message === 'NO_CAMERA'
+            ? 'La cámara en directo necesita HTTPS o localhost. Puedes elegir fotos de la galería.'
+            : 'No se ha podido abrir la cámara. Puedes elegir fotos de la galería.',
+        ),
+      );
+    return () => {
+      cancelled = true;
+      s?.getTracks().forEach((t) => t.stop());
+    };
+  }, [handlers, tire]);
+
+  const pump = useCallback(() => {
+    while (busy.current < 2 && queue.current.length) {
+      const blob = queue.current.shift()!;
+      busy.current++;
+      (session.current ?? Promise.reject(new Error('sin sesión')))
+        .then((sid) => api.burstPhoto(sid, tire, blob))
+        .then((r) => {
+          // las respuestas pueden llegar desordenadas: vale la que más fotos ha votado
+          if (!best.current || r.burst.photos >= best.current.burst.photos) {
+            best.current = r;
+            setLast(r);
+          }
+        })
+        .catch(() => setFailed((n) => n + 1))
+        .finally(() => {
+          busy.current--;
+          setAnswered((n) => n + 1);
+          pump();
+        });
+    }
+  }, [tire]);
+
+  const send = useCallback(
+    (blob: Blob) => {
+      setSent((n) => n + 1);
+      queue.current.push(blob);
+      pump();
+    },
+    [pump],
+  );
+
+  const shoot = async () => {
+    if (!video.current) return;
+    const blob = await grab(video.current, 3200);
+    if (!blob) return;
+    setFlash(true);
+    requestAnimationFrame(() => requestAnimationFrame(() => setFlash(false)));
+    navigator.vibrate?.(30);
+    send(blob);
+  };
+
+  const fromGallery = async (files: FileList | null) => {
+    for (const f of Array.from(files ?? [])) {
+      if (f.type.startsWith('image/')) send(await fileToBlob(f, 3200));
+    }
+  };
+
+  // «Hecho»: espera a las últimas respuestas y guarda la lectura votada
+  const finish = async () => {
+    setFinishing(true);
+    stream?.getTracks().forEach((t) => t.stop());
+  };
+  useEffect(() => {
+    if (!finishing || answered < sent) return;
+    const r = best.current;
+    if (r) {
+      handlers.onSidewall(tire, r, r.copied_to ?? []);
+      const f = r.burst.fields;
+      const read = (Object.keys(FIELD_LABEL) as FieldKey[]).filter((k) => f[k].done).map((k) => `${FIELD_LABEL[k]} ${f[k].value}`);
+      const missing = (Object.keys(FIELD_LABEL) as FieldKey[]).filter((k) => !f[k].done).map((k) => FIELD_LABEL[k]);
+      onDone(
+        `${r.burst.photos} fotos · ` +
+          (read.length ? read.join(' · ') : 'nada leído con seguridad') +
+          (missing.length ? ` · falta: ${missing.join(', ')}` : ''),
+      );
+    } else onDone(sent ? 'No se ha podido leer ninguna foto.' : null);
+  }, [finishing, answered, sent, handlers, tire, onDone]);
+
+  const fields = last?.burst.fields;
+  const pending = sent - answered;
+
+  return (
+    <div className="camera" role="dialog" aria-modal="true" aria-label="Fotos del flanco">
+      <video ref={video} playsInline muted autoPlay />
+      <div className={cx('camera-flash', flash && 'on')} aria-hidden />
+      <div className="camera-top">
+        <p className="camera-hint" aria-live="polite">
+          {camError ?? 'Fotos de cerca (20–30 cm) alrededor de la rueda, luz de lado. La medida, la marca y el DOT (una sola cara) salen de todas.'}
+        </p>
+      </div>
+      <div className="camera-bottom">
+        <div className="camera-chips">
+          {(Object.keys(FIELD_LABEL) as FieldKey[]).map((k) => {
+            const f = fields?.[k];
+            const doubt = k === 'dot' && !f?.done && f?.candidates?.length ? `${f.candidates[0][0]} ?` : null;
+            return (
+              <span key={k} className={cx('camera-chip', f?.done && 'done', doubt && 'half')}>
+                {FIELD_LABEL[k]}
+                {f?.done ? ` ✓ ${f.value}` : doubt ? ` ${doubt}` : ''}
+              </span>
+            );
+          })}
+        </div>
+        <p className="camera-count num">
+          {finishing ? `Guardando… ${answered}/${sent}` : `${sent} fotos${pending ? ` · leyendo ${pending}` : ''}${failed ? ` · ${failed} con error` : ''}`}
+        </p>
+        <div className="camera-row">
+          <button type="button" className="btn btn-secondary" onClick={finish} disabled={finishing}>
+            Hecho
+          </button>
+          <button
+            type="button"
+            className="camera-shutter"
+            aria-label="Hacer foto"
+            onClick={shoot}
+            disabled={!stream || finishing}
+          />
+          {torch.available ? (
+            <button type="button" className="btn btn-secondary" aria-pressed={torch.on} onClick={torch.toggle}>
+              <Zap aria-hidden /> Luz
+            </button>
+          ) : (
+            <button type="button" className="btn btn-secondary" onClick={() => gallery.current?.click()} disabled={finishing}>
+              <Images aria-hidden /> Galería
+            </button>
+          )}
+        </div>
+      </div>
+      <input ref={gallery} type="file" accept="image/*" multiple hidden onChange={(e) => fromGallery(e.target.files)} />
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------------------------ */
+
+const GROOVE_RATIO = 3 / 4; // el comparador de surcos solo acepta fotos verticales 3:4
+
+function GrooveCamera({
+  tire,
+  handlers,
+  onDone,
+}: {
+  tire: TirePosition;
+  handlers: TireReviewHandlers;
+  onDone: (msg: string | null) => void;
+}) {
+  const video = useRef<HTMLVideoElement>(null);
+  const gallery = useRef<HTMLInputElement>(null);
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const [camError, setCamError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const torch = useTorch(stream);
 
   useEffect(() => {
-    if (!file) {
-      setPreview(null);
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+    let s: MediaStream | null = null;
+    let cancelled = false;
+    openCamera()
+      .then((st) => {
+        if (cancelled) return st.getTracks().forEach((t) => t.stop());
+        s = st;
+        setStream(st);
+        if (video.current) {
+          video.current.srcObject = st;
+          video.current.play().catch(() => {});
+        }
+      })
+      .catch((e) =>
+        setCamError(
+          e instanceof Error && e.message === 'NO_CAMERA'
+            ? 'La cámara en directo necesita HTTPS o localhost. Puedes elegir una foto de la galería.'
+            : 'No se ha podido abrir la cámara. Puedes elegir una foto de la galería.',
+        ),
+      );
+    return () => {
+      cancelled = true;
+      s?.getTracks().forEach((t) => t.stop());
+    };
+  }, []);
 
-  const take = (f?: File | null) => {
-    if (!f) return;
-    if (!f.type.startsWith('image/')) return setError('Tiene que ser una foto.');
-    if (f.size > 20 * 1024 * 1024) return setError('La foto supera los 20 MB.');
+  const measure = async (blob: Blob | null) => {
+    if (!blob) return;
+    setBusy(true);
     setError(null);
-    onFile(f);
+    try {
+      const sid = await handlers.getSession();
+      const r = await api.measureGrooves(sid, tire, blob);
+      const e = r.experimental_mm;
+      if (e.left == null && e.middle == null && e.right == null) {
+        setError('No hay suficientes neumáticos de referencia para estimar estos surcos. Mídelo con el profundímetro.');
+        return;
+      }
+      const tread: TreadDepthResult = {
+        outer_mm: e.left,
+        center_mm: e.middle,
+        inner_mm: e.right,
+        method: 'groove_reference',
+        notes: ['Estimación experimental: revisar con profundímetro.'],
+      };
+      handlers.onTread(tire, tread);
+      stream?.getTracks().forEach((t) => t.stop());
+      const f = (v: number | null) => (v == null ? '—' : `${formatDepth(v)} mm`);
+      onDone(`Profundidad estimada · exterior ${f(e.left)} · centro ${f(e.middle)} · interior ${f(e.right)} (experimental)`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se ha podido medir.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
-    <div className="field">
-      {file ? (
-        <div className="file-row">
-          <span className="file-thumb">{preview ? <img src={preview} alt="" /> : <ImageIcon aria-hidden />}</span>
-          <span className="file-text">
-            <span className="file-name">{label}</span>
-            <span className="file-size num">
-              {file.name} · {formatBytes(file.size)}
-            </span>
-          </span>
-          <button type="button" className="icon-btn" aria-label={`Quitar ${label.toLowerCase()}`} onClick={() => onFile(null)} disabled={disabled}>
-            <Trash2 aria-hidden />
+    <div className="camera camera-grooves" role="dialog" aria-modal="true" aria-label="Profundidad con el arco">
+      <div className="groove-frame">
+        <video ref={video} playsInline muted autoPlay />
+        {/* Arco de guía: el contorno derecho de la goma tiene que caer encima */}
+        <svg className="groove-arc" viewBox="0 0 300 400" aria-hidden>
+          <path d="M 105 19 C 181 38 222 131 224 205 C 228 286 190 348 121 382" />
+        </svg>
+      </div>
+      <div className="camera-top">
+        <p className="camera-hint" aria-live="polite">
+          {camError ?? 'Móvil vertical, un poco de lado y a media altura de la rueda. Flanco a la izquierda y el borde derecho de la goma sobre el arco amarillo.'}
+        </p>
+      </div>
+      <div className="camera-bottom">
+        {error && (
+          <p className="camera-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="camera-row">
+          <button type="button" className="btn btn-secondary" onClick={() => onDone(null)} disabled={busy}>
+            Cancelar
           </button>
+          <button
+            type="button"
+            className="camera-shutter"
+            aria-label="Capturar la banda"
+            disabled={!stream || busy}
+            onClick={async () => video.current && measure(await grab(video.current, 1600, GROOVE_RATIO))}
+          >
+            {busy && <Camera className="spin" aria-hidden />}
+          </button>
+          {torch.available ? (
+            <button type="button" className="btn btn-secondary" aria-pressed={torch.on} onClick={torch.toggle}>
+              <Zap aria-hidden /> Luz
+            </button>
+          ) : (
+            <button type="button" className="btn btn-secondary" onClick={() => gallery.current?.click()} disabled={busy}>
+              <Images aria-hidden /> Galería
+            </button>
+          )}
         </div>
-      ) : (
-        <div className={cx('pick', error && 'has-error')}>
-          <span className="pick-text">
-            <span className="pick-label">{label}</span>
-            <span className="pick-hint">{hint}</span>
-          </span>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => gal.current?.click()} disabled={disabled}>
-            Galería
-          </button>
-          <button type="button" className="btn btn-dark btn-sm" onClick={() => cam.current?.click()} disabled={disabled}>
-            <Camera aria-hidden /> Cámara
-          </button>
-        </div>
-      )}
-      <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => take(e.target.files?.[0])} />
-      <input ref={gal} type="file" accept="image/*" hidden onChange={(e) => take(e.target.files?.[0])} />
-      {error && <p className="slot-error">{error}</p>}
+      </div>
+      <input
+        ref={gallery}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          if (f) measure(await fileToBlob(f, 1600, GROOVE_RATIO));
+        }}
+      />
     </div>
   );
 }
