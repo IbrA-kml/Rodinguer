@@ -1,5 +1,4 @@
-# ============================================================================
-# Rodi Vision (HackEPS 2026) — Root .gitignore
+# =====================================================================# Rodi Vision (HackEPS 2026) — Root .gitignore
 # Protects Rodi private data, ML artifacts, secrets, and build outputs.
 # ============================================================================
 
@@ -78,3 +77,21 @@ npm-debug.log*
 !backend/models/tread_segmentation.json
 !backend/models/tread_depth_interval.pt
 !backend/models/tread_depth_interval.json
+=======
+# Secretos: nunca subir claves (ElevenLabs, Auth0, etc.)
+.env*.local
+.elevenlabs/
+*elevenlabs*credentials*
+
+# Dependencias
+
+# Clave local de Solana (devnet)
+server/.solana/
+.solana/
+
+# Archivos subidos por la API (vídeos 360° y fotos de ruedas)
+server/uploads/
+
+# Clave local de Solana (devnet)
+.solana/
+server/.solana/

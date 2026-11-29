@@ -1,0 +1,150 @@
+/**
+ * Tipos del panel. Copian los contratos de los backends del equipo:
+ * - Neumáticos (FastAPI de Marc, `backend/app/schemas/tire.py`, rama demo):
+ *   `TireAnalysis`, `SidewallResult`, `DotInfo`, `TreadDepthResult`.
+ * - Daños 360° (IA de Jordi, `ia360/CONTRATO.md`, rama ia-360): `ficha.json`.
+ * Los campos se llaman igual que en el JSON para poder usar las respuestas tal cual.
+ */
+
+export type TirePosition = 'front_left' | 'front_right' | 'rear_left' | 'rear_right';
+
+/* ---------- Neumáticos (backend/app/schemas/tire.py) ---------- */
+
+export interface DotInfo {
+  raw: string;
+  plant_code?: string | null;
+  date_code?: string | null;
+  week?: number | null;
+  year?: number | null;
+  age_years?: number | null;
+}
+
+export interface SidewallResult {
+  raw_text?: string | null;
+  size_text?: string | null;
+  width_mm?: number | null;
+  aspect_ratio?: number | null;
+  rim_inches?: number | null;
+  load_index?: number | null;
+  speed_rating?: string | null;
+  brand?: string | null;
+  model?: string | null;
+  dot?: DotInfo | null;
+  confidence?: number;
+  warnings?: string[];
+  source?: 'ai' | 'manual';
+}
+
+export type TreadMethod =
+  | 'not_measured'
+  | 'manual_gauge'
+  | 'interval_classifier'
+  | 'calibrated_geometry'
+  | 'coin_reference';
+
+export interface TreadDepthResult {
+  inner_mm: number | null;
+  center_mm: number | null;
+  outer_mm: number | null;
+  method: TreadMethod;
+  notes?: string[];
+}
+
+export interface TireAnalysis {
+  tire_id: TirePosition | string | null;
+  sidewall: SidewallResult | null;
+  tread_depth: TreadDepthResult;
+  requires_review: boolean;
+  review_reasons: string[];
+  model_versions?: Record<string, string>;
+  processing_ms?: number | null;
+}
+
+/** Respuesta de POST /demo/coin (una zona medida con la moneda de 1 €). */
+export interface CoinResult {
+  zone: 'inner' | 'center' | 'outer';
+  depth_mm: number | null;
+  confidence: number;
+  warnings: string[];
+}
+
+/* ---------- Daños 360° (ia360/CONTRATO.md · ficha.json) ---------- */
+
+export type Severidad = 'alta' | 'media' | 'baja';
+export type EstadoDano = 'confirmado' | 'pendiente_verificar';
+
+export interface Dano {
+  id: number;
+  zona: string;
+  /** Posición dentro de la pieza, 0-1 (ver CONTRATO.md). */
+  u: number;
+  v: number;
+  tipo: string;
+  descripcion: string;
+  severidad: Severidad;
+  confianza: number;
+  estado: EstadoDano;
+  t_video: [number, number];
+  /** Rutas relativas al ficha.json, p. ej. "evidencias/03_capo_frame.jpg". */
+  frame: string | null;
+  recorte: string | null;
+  bbox?: [number, number, number, number];
+  grupo: string | null;
+  vista?: string;
+  metodo_zona?: string;
+}
+
+export interface Ficha {
+  fuente: string;
+  matricula: string;
+  carroceria: string;
+  zonas_sin_ver: string[];
+  meta?: { keyframes?: number; segundos?: number };
+  danos: Dano[];
+}
+
+/* ---------- Vehículo ---------- */
+
+export interface Vehicle {
+  plate: string;
+  make: string;
+  model: string;
+  year: number | null;
+  odometer_km: number | null;
+}
+
+export interface Intervention {
+  id: string;
+  date: string; // ISO
+  title: string;
+  odometer_km: number | null;
+  workshop: string;
+}
+
+/* ---------- Bolsa de trabajo del taller ---------- */
+
+export type JobStatus = 'en_cola' | 'en_box' | 'listo';
+
+export interface WorkshopJob {
+  mechanic: string | null;
+  bay: number | null;
+  status: JobStatus;
+  /** Hora de entrada en la cola (ISO). */
+  queued_at: string;
+}
+
+export interface VehicleRecord {
+  vehicle: Vehicle;
+  history: Intervention[];
+  /** Sesión del backend FastAPI (/demo/session). null = aún no se ha enviado nada. */
+  session: string | null;
+  /** Una entrada por rueda, tal como la devuelve /demo/sidewall + /demo/coin. */
+  tires: Record<TirePosition, TireAnalysis>;
+  ficha: Ficha | null;
+  /** URL base para resolver `frame`/`recorte` de la ficha. */
+  evidenceBase: string | null;
+  /** Asignación en el taller; null = el vehículo no está en la bolsa de trabajo. */
+  job: WorkshopJob | null;
+  /** true si los datos no vienen del backend (demo). */
+  sample: boolean;
+}

@@ -1,0 +1,138 @@
+/* ---------- Mascota de Rodi (RodiMascot): plana, sin contornos ---------- */
+
+.mascot {
+  display: block;
+  overflow: visible;
+}
+/* fill-box solo en las piezas animadas: en el resto movería el origen de los
+   atributos transform del SVG (el giro de las cejas). */
+.mascot-eyes,
+.mascot-mouth,
+.mascot-badge {
+  transform-box: fill-box;
+}
+
+/* idle: flota 2 px y parpadea cada ~4 s */
+.mascot-idle {
+  animation: gentleFloat 3s ease-in-out infinite;
+}
+@keyframes gentleFloat {
+  50% {
+    transform: translateY(-2px);
+  }
+}
+.mascot-idle .mascot-eyes {
+  transform-origin: center;
+  animation: mascot-blink 4s infinite;
+}
+@keyframes mascot-blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+
+/* alert: la píldora «!» aparece de golpe y late */
+.mascot-badge {
+  transform-origin: center bottom;
+  animation:
+    mascot-pop 0.34s cubic-bezier(0.34, 1.6, 0.64, 1),
+    mascot-pulse 1.4s ease-in-out 0.34s infinite;
+}
+@keyframes mascot-pop {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes mascot-pulse {
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+/* talking: la boca se abre y se cierra mientras suena la voz */
+.mascot-mouth {
+  transform-origin: center top;
+  animation: mascot-talk 0.24s ease-in-out infinite alternate;
+}
+@keyframes mascot-talk {
+  from {
+    transform: scaleY(0.4) scaleX(0.9);
+  }
+}
+
+/* ---------- Rodi dibujado a mano (RodiDoodle) ---------- */
+
+.doodle {
+  display: block;
+  overflow: visible;
+}
+.doodle-body,
+.doodle-eyes,
+.doodle-mouth,
+.doodle-wave,
+.doodle-bang {
+  transform-box: fill-box;
+}
+/* idle: se balancea un poco y parpadea */
+.doodle-idle .doodle-body {
+  animation: doodle-bob 2.4s ease-in-out infinite;
+}
+@keyframes doodle-bob {
+  50% {
+    transform: translateY(-3px) rotate(-1.5deg);
+  }
+}
+.doodle-eyes {
+  transform-origin: center;
+  animation: mascot-blink 4s infinite;
+}
+/* alert: pequeño respingo al aparecer y temblor nervioso */
+.doodle-alert .doodle-body {
+  animation: doodle-jolt 0.4s cubic-bezier(0.34, 1.6, 0.64, 1);
+}
+.doodle-bang {
+  transform-origin: center bottom;
+  animation: doodle-pop 0.35s cubic-bezier(0.34, 1.6, 0.64, 1);
+}
+@keyframes doodle-jolt {
+  40% {
+    transform: translateY(-6px) scale(1.04);
+  }
+}
+@keyframes doodle-pop {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+}
+/* talking: boca que se abre y cierra, brazo que saluda */
+.doodle-mouth {
+  transform-origin: center top;
+  animation: mascot-talk 0.24s ease-in-out infinite alternate;
+}
+.doodle-talking .doodle-body {
+  animation: doodle-bob 1.2s ease-in-out infinite;
+}
+.doodle-wave {
+  transform-origin: 0% 100%;
+  animation: doodle-wave 0.5s ease-in-out infinite alternate;
+}
+@keyframes doodle-wave {
+  from {
+    transform: rotate(-12deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doodle-body,
+  .doodle-wave {
+    animation: none !important;
+  }
+}

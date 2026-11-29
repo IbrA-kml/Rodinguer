@@ -1,0 +1,64 @@
+{
+  "namespace": "https://rodi-view-eps.app",
+  "apiIdentifier": "https://api.rodi-view-eps.app",
+  "roles": {
+    "cliente": {
+      "displayName": "Cliente",
+      "description": "Propietario de vehículo. Consulta estado 3D de sus neumáticos, historial de inspecciones y aprueba acciones propuestas por el Agente IA.",
+      "permissions": [
+        "read:own_vehicles",
+        "read:own_inspections",
+        "read:own_work_orders",
+        "approve:ai_actions",
+        "invoke:ai_agent_client"
+      ],
+      "aiAgentTools": [
+        "get_own_tire_health",
+        "get_own_wear_trend",
+        "approve_tire_replacement"
+      ]
+    },
+    "mecanico": {
+      "displayName": "Mecánico",
+      "description": "Técnico de taller Rodi. Registra inspecciones manuales/calibradas, valida detecciones de IA de flanco/dibujo y gestiona órdenes de trabajo.",
+      "permissions": [
+        "read:vehicles",
+        "read:inspections",
+        "create:inspections",
+        "update:inspections",
+        "review:ai_detections",
+        "update:work_orders",
+        "invoke:ai_agent_mechanic"
+      ],
+      "aiAgentTools": [
+        "get_vehicle_tire_health",
+        "analyze_sidewall_telemetry",
+        "draft_work_order_summary",
+        "flag_critical_tire_alert"
+      ]
+    },
+    "admin": {
+      "displayName": "Administrador",
+      "description": "Administrador global de Rodi View EPS. Gestiona usuarios, roles Auth0, talleres, analítica agregada en TigerData y auditoría de Agentes IA.",
+      "permissions": [
+        "read:vehicles",
+        "read:inspections",
+        "create:inspections",
+        "update:inspections",
+        "review:ai_detections",
+        "update:work_orders",
+        "read:analytics",
+        "manage:users",
+        "manage:workshops",
+        "manage:ai_agents",
+        "invoke:ai_agent_admin"
+      ],
+      "aiAgentTools": [
+        "get_vehicle_tire_health",
+        "analyze_sidewall_telemetry",
+        "query_workshop_analytics",
+        "audit_ai_agent_activity"
+      ]
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "agentName": "rodi-tire-advisor",
+  "auth0AiAgentsPattern": [
+    "User Authentication (Universal Login OIDC)",
+    "Delegated Scoped Authorization (Least-Privilege Tools by Role)",
+    "Asynchronous Authorization / Human-in-the-Loop (CIBA) for High-Risk Actions",
+    "Fine-Grained Data Isolation (TigerData RLS + Auth0 Sub)"
+  ],
+  "tools": {
+    "get_own_tire_health": {
+      "allowedRoles": ["cliente", "mecanico", "admin"],
+      "requiredScopes": ["read:own_inspections"],
+      "requiresCiba": false,
+      "description": "Reads the authenticated client's latest 4-tire tread and DOT inspection data."
+    },
+    "get_own_wear_trend": {
+      "allowedRoles": ["cliente", "mecanico", "admin"],
+      "requiredScopes": ["read:own_inspections"],
+      "requiresCiba": false,
+      "description": "Runs TigerData TimescaleDB Toolkit time_weight() wear trend on owned vehicle."
+    },
+    "approve_tire_replacement": {
+      "allowedRoles": ["cliente", "admin"],
+      "requiredScopes": ["approve:ai_actions"],
+      "requiresCiba": true,
+      "description": "High-impact action: approves a mechanic's tire replacement quote via Human-in-the-Loop CIBA confirmation."
+    },
+    "analyze_sidewall_telemetry": {
+      "allowedRoles": ["mecanico", "admin"],
+      "requiredScopes": ["review:ai_detections"],
+      "requiresCiba": false,
+      "description": "Queries Rodi Vision sidewall OCR anomalies and pending reviews across the workshop."
+    },
+    "query_workshop_analytics": {
+      "allowedRoles": ["admin"],
+      "requiredScopes": ["read:analytics"],
+      "requiresCiba": false,
+      "description": "Queries TigerData continuous aggregates (daily_workshop_inspections & hourly_auth_activity)."
+    }
+  }
+}
