@@ -11,6 +11,38 @@
   }
  },
  {
+  "id": "toyota-verso",
+  "label": "Toyota Verso",
+  "kind": "monovolum",
+  "url": "models/templates/toyota-verso.glb",
+  "attribution": {
+   "text": "\"Toyota Verso\" by iori308408 (CC-BY-4.0)",
+   "url": "https://sketchfab.com/3d-models/toyota-verso-717752a19f954e3284081f1d114260d3"
+  },
+  "partsZones": false,
+  "size_m": [
+   2.056,
+   1.9,
+   4.496
+  ]
+ },
+ {
+  "id": "cupra-leon",
+  "label": "Cupra Leon",
+  "kind": "compacte",
+  "url": "models/templates/cupra-leon.glb",
+  "attribution": {
+   "text": "\"Cupra Leon 2025\" by MattDoesBlender (CC-BY-NC-SA-4.0, només ús no comercial)",
+   "url": "https://sketchfab.com/3d-models/cupra-leon-2025-8c532258633a4236ac37eb8737205c65"
+  },
+  "partsZones": false,
+  "size_m": [
+   2.12,
+   1.502,
+   4.498
+  ]
+ },
+ {
   "id": "quat-car1",
   "label": "Berlina",
   "kind": "berlina",
