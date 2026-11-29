@@ -25,7 +25,10 @@ const ROW_BYTES = 32;
 /** Gaussians fainter than this (0–255) are floaters / fuzz. */
 const MIN_ALPHA = 30;
 /** Below this height (metres) a gaussian is ground under the car. */
-const GROUND_Y = 0.03;
+const GROUND_Y = 0.05;
+/** Below this height (m) the distance limit is LOW_ZONE_DIST: leaves lie around the wheels. */
+const LOW_ZONE_Y = 0.3;
+const LOW_ZONE_DIST = 0.08;
 /** Farther than this from the object's surface (metres): not the car. */
 const MAX_DIST = 0.22; // only far floaters / background go: keep the real skin
 /** Any axis larger than this (metres) in the raw splat: a smear, not worth fixing. */
@@ -269,7 +272,8 @@ export async function cleanSplat(
         bestFace = hit.faceIndex;
       }
     }
-    if (!bestMesh || bestD > MAX_DIST) continue;
+    // Near the ground (leaves, kerb, wheel arches) only what hugs the bodywork stays.
+    if (!bestMesh || bestD > (p.y < LOW_ZONE_Y ? LOW_ZONE_DIST : MAX_DIST)) continue;
 
     // ---- surface normal at that face (vertex normals when present = what the lighting uses) ----
     const sm = bestMesh;
