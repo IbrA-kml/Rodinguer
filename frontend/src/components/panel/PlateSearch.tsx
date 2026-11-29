@@ -1,6 +1,7 @@
 import { ChevronDown } from 'lucide-react';
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { PlateBadge } from '@/components/client/ClientHeader';
 import { cx, normalizePlate } from '@/lib/format';
 
 /** Buscador de matrícula con lista desplegable (patrón combobox). */
@@ -100,7 +101,7 @@ export function PlateSearch({
                 onClick={() => choose(p.plate)}
                 onMouseEnter={() => setActive(i)}
               >
-                <span className="plate-chip">{p.plate}</span>
+                <PlateBadge plate={p.plate} />
                 <span className="plate-label">{p.label}</span>
               </li>
             ))

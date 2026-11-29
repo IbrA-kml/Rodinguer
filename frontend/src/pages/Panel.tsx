@@ -1,6 +1,6 @@
 import { CircleCheck, CircleDot, FileDown, Loader2, Send, Video } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/Button';
 import { AssistantDock } from '@/components/assistant/AssistantDock';
 import { ChalkCircle, ChalkDefs, ChalkDoodle, ChalkTitle } from '@/components/chalk/Chalk';
@@ -26,7 +26,6 @@ const store = new Map(MOCK_VEHICLES.map((r) => [r.vehicle.plate, structuredClone
 const labelOf = (r: VehicleRecord) => ({ plate: r.vehicle.plate, label: `${r.vehicle.make} ${r.vehicle.model}`.trim() });
 /** Coches de demostración; las inspecciones de Tiger Data se añaden delante al cargar el panel. */
 const MOCK_PLATES = MOCK_VEHICLES.map(labelOf);
-const TIGER_DATA_DEMO_PLATE = 'DEMO-BOX';
 
 /** Estado de la subida y el análisis del vídeo 360° de un vehículo. */
 /** Fallos seguidos al consultar el análisis antes de darlo por perdido. */
@@ -83,7 +82,7 @@ function buildItems(r: VehicleRecord): ListItem[] {
 
 export default function Panel() {
   const [params, setParams] = useSearchParams();
-  const { apiFetch, user } = useAuth();
+  const { apiFetch } = useAuth();
   /** Inspecciones reales (Tiger Data) primero; luego los coches de demostración. */
   const [plates, setPlates] = useState(MOCK_PLATES);
   const [loadingVehicles, setLoadingVehicles] = useState(true);
@@ -112,8 +111,7 @@ export default function Panel() {
     };
   }, [apiFetch]);
   const requestedPlate = params.get('m');
-  const demoPlate = user?.isDemo ? plates.find((item) => item.plate === TIGER_DATA_DEMO_PLATE)?.plate : undefined;
-  const plate = plates.find((item) => item.plate === requestedPlate)?.plate ?? demoPlate ?? plates[0]!.plate;
+  const plate = plates.find((item) => item.plate === requestedPlate)?.plate ?? plates[0]!.plate;
   const [showEntryService, setShowEntryService] = useState(true);
   const [record, setRecord] = useState<VehicleRecord>(() => store.get(plate)!);
   /** Elemento "caliente" (hover o foco) compartido por la lista y el esquema: `d-<id>` o `t-<rueda>`. */
@@ -148,6 +146,11 @@ export default function Panel() {
   useEffect(() => {
     shownPlate.current = plate;
   }, [plate]);
+  useEffect(() => {
+    if (!loadingVehicles && requestedPlate === plate) {
+      localStorage.setItem('rodi.lastVehiclePlate', plate);
+    }
+  }, [loadingVehicles, plate, requestedPlate]);
 
   useEffect(() => {
     alive.current = true;
@@ -331,6 +334,9 @@ export default function Panel() {
 
   if (loadingVehicles) {
     return <main className="session-loading" role="status">S’estan carregant els vehicles…</main>;
+  }
+  if (requestedPlate && !plates.some((item) => item.plate === requestedPlate)) {
+    return <Navigate to="/" replace />;
   }
 
   return (

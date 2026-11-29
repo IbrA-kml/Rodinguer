@@ -273,7 +273,7 @@
 .plate-option.is-active {
   background: var(--surface-2);
 }
-.plate-option[aria-selected='true'] .plate-chip {
+.plate-option[aria-selected='true'] .cl-plate {
   background: var(--yellow);
 }
 .plate-chip {
@@ -1447,34 +1447,97 @@
   min-height: 100dvh;
   margin: 0 auto;
   padding: 32px var(--page-pad);
-}
-.plate-page > .btn {
   color: var(--ink);
-  border-color: var(--line-strong);
 }
-.plate-page h1 { margin: 24px 0; }
+.plate-page-header {
+  position: relative;
+  padding: 24px 28px 30px;
+  border-radius: 14px;
+  background: var(--carbon);
+  color: var(--white);
+}
+.plate-page-header > .btn {
+  color: var(--white);
+  border-color: var(--carbon-line);
+}
+.plate-page-header > .btn:hover { border-color: var(--yellow); }
+.plate-page h1 {
+  width: fit-content;
+  margin: 18px 0 24px;
+  font: 700 40px/1 var(--font-cond);
+  text-transform: uppercase;
+}
+.plate-page-header .chalk-underline { color: var(--yellow); }
+.plate-page-header .plate-search { width: min(100%, 360px); }
+.plate-page-header .plate-list { color: var(--ink); }
 .plate-page label { display: block; margin-bottom: 8px; font-weight: 600; }
-.plate-page input {
+.plate-page #plate-page-search {
   width: 100%;
   min-height: 48px;
   padding: 8px 14px;
   border: 1px solid var(--line-strong);
   border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
   font: inherit;
+}
+.plate-page #plate-page-search:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.plate-recent {
+  margin-top: 24px;
+  padding: 22px 24px;
+  border: 2px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.plate-recent h2 {
+  width: fit-content;
+  margin: 0 0 18px;
+  font: 600 28px/1.15 'Caveat', cursive;
+}
+.plate-recent .chalk-underline { color: var(--yellow); }
+.plate-recent a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: fit-content;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.plate-recent a:hover > span:last-child,
+.plate-recent a:focus-visible > span:last-child { text-decoration: underline; }
+.plate-all-link {
+  display: inline-block;
+  margin-top: 20px;
+  color: var(--ink);
+  font: 600 26px/1 'Caveat', cursive;
+  text-decoration-color: var(--yellow);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+.plate-page-list a > span:last-child { font: 600 23px/1.15 'Caveat', cursive; }
+@media (max-width: 720px) {
+  .plate-page-header { padding: 20px 18px 26px; }
+  .plate-page h1 { font-size: 34px; }
 }
 .plate-page-list { list-style: none; padding: 0; margin: 20px 0; }
 .plate-page-list a {
   display: flex;
   align-items: center;
   gap: 16px;
-  min-height: 60px;
-  padding: 10px;
-  border-bottom: 1px solid var(--line);
+  min-height: 68px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--divider);
+  background: var(--surface);
   color: var(--ink);
   text-decoration: none;
 }
 .plate-page-list a:hover,
-.plate-page-list a:focus-visible { background: var(--surface-2); }
+.plate-page-list a:focus-visible { background: var(--surface-2); box-shadow: inset 4px 0 var(--yellow); }
+.plate-page-list li:first-child a { border-radius: 10px 10px 0 0; }
+.plate-page-list li:last-child a { border-radius: 0 0 10px 10px; }
+.plate-page-list .cl-plate { flex-shrink: 0; }
+.plate-page-list a > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 
 /* ---------- Escriptori estret ---------- */
 @media (max-width: 1240px) {
