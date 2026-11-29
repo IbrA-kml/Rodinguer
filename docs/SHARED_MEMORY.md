@@ -126,7 +126,8 @@ Durant l'auditoria s'ha detectat que coexisteixen dues peces complementàries al
 2. **Honestedat científica:** si un camp no s'ha llegit o mesurat, retorna `null` + `requires_review: true` + `review_reasons`. **MAI** convertir un interval (`3-4 mm`) en un valor en mm (`3.5`), ni inventar confidences/MAE.
 3. **Contracte oficial de Rodi:** els nostres JSON interns NO són el format oficial de correcció fins que Rodi el faciliti; mantenir sempre un adaptador separat (`tools/correction/`).
 4. **Orientació `left/right`:** SEMPRE des del punt de vista del conductor assegut mirant cap endavant. En cas de dubte: `side: "unknown"` i `requires_review: true`.
-5. **Entire i memòria viva:** en acabar qualsevol fita o decisió rellevant, afegir una entrada concisa al **Registre de Sessions / Handoff Log** (Secció 7) i fer commits petits amb missatges clars perquè Entire capturi bé cada checkpoint.
+5. **Funcionament correcte abans que perfecció (`[DECISIÓ DE L'EQUIP]`):** prioritzar sempre un flux end-to-end que funcioni, s'integri i es pugui demostrar abans que polir detalls, sobre-enginyerar o buscar la perfecció en una sola peça mentre la resta queda bloquejada.
+6. **Entire i memòria viva:** en acabar qualsevol fita o decisió rellevant, afegir una entrada concisa al **Registre de Sessions / Handoff Log** (Secció 7) i fer commits petits amb missatges clars perquè Entire capturi bé cada checkpoint.
 
 ---
 
