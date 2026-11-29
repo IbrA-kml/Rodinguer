@@ -93,6 +93,38 @@ def decimate(m: trimesh.Trimesh, target_faces: int) -> trimesh.Trimesh:
     return out
 
 
+def exterior_only(m: trimesh.Trimesh, views: int = 96) -> trimesh.Trimesh:
+    """Keep only the faces visible from outside: Sketchfab cars carry a whole interior (seats,
+    dashboard) and double body shells, which would be coloured/classified as if they were the
+    paint. Casts rays from points on a hemisphere around the car to every face centroid (Open3D
+    RaycastingScene) and keeps faces that are the first hit from at least one viewpoint."""
+    import open3d as o3d
+    scene = o3d.t.geometry.RaycastingScene()
+    scene.add_triangles(o3d.core.Tensor(np.asarray(m.vertices, np.float32)), o3d.core.Tensor(np.asarray(m.faces, np.uint32)))
+    cent = m.triangles_center.astype(np.float32)
+    lo, hi = m.bounds
+    c = (lo + hi) / 2
+    r = float(np.linalg.norm(hi - lo)) * 1.2
+    seen = np.zeros(len(m.faces), bool)
+    golden = np.pi * (3 - np.sqrt(5))
+    for k in range(views):
+        y = 0.05 + 0.95 * k / max(views - 1, 1)          # elevation: just above the ground to the top
+        rad = np.sqrt(1 - y * y)
+        eye = c + r * np.array([np.cos(golden * k) * rad, y, np.sin(golden * k) * rad])
+        eye[1] = max(eye[1], lo[1] + 0.3)
+        d = cent - eye
+        dist = np.linalg.norm(d, axis=1, keepdims=True)
+        rays = np.concatenate([np.repeat(eye[None].astype(np.float32), len(cent), 0), (d / dist).astype(np.float32)], 1)
+        ans = scene.cast_rays(o3d.core.Tensor(rays))
+        hit = ans["primitive_ids"].numpy()
+        seen |= hit == np.arange(len(m.faces))
+    keep = np.where(seen)[0]
+    out = m.submesh([keep], append=True, repair=False)
+    out.visual = trimesh.visual.ColorVisuals(out, vertex_colors=np.asarray(out.visual.vertex_colors))
+    print(f"  exterior: kept {len(keep)} / {len(m.faces)} faces")
+    return out
+
+
 def densify(m: trimesh.Trimesh) -> trimesh.Trimesh:
     if len(m.faces) > MAX_FACES:
         return decimate(m, MAX_FACES)
@@ -118,7 +150,12 @@ def main() -> int:
     by_id = {e["id"]: e for e in index}
     for t in cfg:
         src = (cfg_path.parent / t["file"]).resolve()
-        m = densify(orient_and_normalise(load_merged(src), t.get("front", "+z"), t.get("up", "+y")))
+        m = orient_and_normalise(load_merged(src), t.get("front", "+z"), t.get("up", "+y"))
+        if t.get("exterior_only"):
+            if len(m.faces) > 4 * MAX_FACES:
+                m = decimate(m, 4 * MAX_FACES)
+            m = exterior_only(m)
+        m = densify(m)
         _ = m.vertex_normals  # computed -> exported as NORMAL
         m.export(str(out_dir / f"{t['id']}.glb"), include_normals=True)
         lo, hi = m.bounds
