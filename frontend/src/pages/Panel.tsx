@@ -6,6 +6,7 @@ import { AssistantDock } from '@/components/assistant/AssistantDock';
 import { ChalkCircle, ChalkDefs, ChalkDoodle, ChalkTitle } from '@/components/chalk/Chalk';
 import { AppHeader } from '@/components/panel/AppHeader';
 import { DamageList, type ListItem } from '@/components/panel/DamageList';
+import { ServiceSticker } from '@/components/panel/ServiceSticker';
 import { TireStatusCard } from '@/components/panel/TireStatusCard';
 import { TireReviewSheet, type TireReviewResult } from '@/components/panel/TireReviewSheet';
 import { VehicleDiagram } from '@/components/panel/VehicleDiagram';
@@ -272,14 +273,21 @@ export default function Panel() {
         workshop={<WorkshopCard job={record.job} onStatus={setWorkStatus} />}
       >
         <div className="vehicle-bar">
-          <div className="vehicle-id">
-            <h1>
-              {v.make} {v.model}
-            </h1>
-            <p className="vehicle-sub num">
-              {[v.year, v.odometer_km != null ? formatKm(v.odometer_km) : 'km sin registrar'].filter(Boolean).join(' · ')}
-              {record.sample && <span className="tag-sample">Datos de demostración</span>}
-            </p>
+          <div className="vehicle-head">
+            <div className="vehicle-id">
+              <h1>
+                <span className="vehicle-make">{v.make}</span>
+                <span className="vehicle-model">{v.model}</span>
+              </h1>
+              <p className="vehicle-sub num">
+                {/* año y km apuntados a mano, como en la ficha del taller */}
+                <span className="vehicle-hand">
+                  {[v.year, v.odometer_km != null ? formatKm(v.odometer_km) : 'km sin registrar'].filter(Boolean).join(' · ')}
+                </span>
+                {record.sample && <span className="tag-sample">Datos de demostración</span>}
+              </p>
+            </div>
+            <ServiceSticker last={record.history[0]} />
           </div>
           <div className="vehicle-actions">
             <span className="only-desktop">{videoBtn()}</span>
@@ -346,6 +354,7 @@ export default function Panel() {
         <div className="col-right">
           <ViewerFrame
             plate={plate}
+            bay={record.job?.bay ?? null}
             footer={
               <>
                 <span className="vf-stat">

@@ -12,7 +12,18 @@ type Mode = '3d' | '2d';
  * Marco negro del visor del vehículo. Preparado para montar la escena 3D de Marc
  * (iframe con ?matricula=) y, mientras tanto, el esquema técnico 2D con los pines de ficha.json.
  */
-export function ViewerFrame({ plate, footer, children }: { plate: string; footer: ReactNode; children: ReactNode }) {
+export function ViewerFrame({
+  plate,
+  bay = null,
+  footer,
+  children,
+}: {
+  plate: string;
+  /** Box del taller (bolsa de trabajo): se pinta en el suelo del esquema 2D. */
+  bay?: number | null;
+  footer: ReactNode;
+  children: ReactNode;
+}) {
   const [mode, setMode] = useState<Mode>(MARC_3D_URL ? '3d' : '2d');
 
   return (
@@ -45,7 +56,15 @@ export function ViewerFrame({ plate, footer, children }: { plate: string; footer
 
       <div className="viewer-stage" data-viewer-slot="marc-3d">
         {mode === '2d' ? (
-          children
+          <>
+            {/* Suelo del box: líneas amarillas y negras a los lados y el número pintado */}
+            <div className="viewer-floor" aria-hidden>
+              <span className="floor-line is-left" />
+              <span className="floor-line is-right" />
+              {bay != null && <span className="floor-bay">BOX {String(bay).padStart(2, '0')}</span>}
+            </div>
+            {children}
+          </>
         ) : MARC_3D_URL ? (
           <iframe
             className="viewer-iframe"

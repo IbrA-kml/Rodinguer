@@ -183,6 +183,14 @@ export function VehicleDiagram({
       </defs>
 
       {/* Carrocería y zonas clicables */}
+      {/* Huellas del coche al entrar en el box (viene de abajo: el morro mira arriba) */}
+      <g className="tracks" aria-hidden>
+        {(['front_left', 'front_right'] as const).map((p) => {
+          const b = TIRE_BOX[p];
+          const x = b.x + b.w / 2;
+          return <path key={p} d={`M${x} ${b.y + 10} V${H + 400}`} />;
+        })}
+      </g>
       <path d={BODY_PATH} className="body" />
       <path d={BODY_PATH} className="body-glow" filter="url(#neon-edge)" />
       <g clipPath="url(#body-clip)">

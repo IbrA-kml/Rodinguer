@@ -342,13 +342,35 @@
   padding-top: 22px;
   padding-bottom: 26px;
 }
+/* Título como ficha de taller: marca pequeña arriba, modelo en caja normal. */
 .vehicle-id h1 {
-  font-family: var(--font-cond);
-  font-weight: 700;
-  font-size: 40px;
+  display: grid;
+  gap: 4px;
   line-height: 1;
-  letter-spacing: 0.005em;
+}
+.vehicle-make {
+  font: 600 14px/1 var(--font-cond);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
+  color: var(--yellow);
+}
+.vehicle-model {
+  font: 700 38px/1.05 var(--font);
+  letter-spacing: -0.025em;
+}
+.vehicle-hand {
+  font: 600 23px/1 'Caveat', cursive;
+  color: #e9e3d6;
+  transform: rotate(-1.5deg);
+  display: inline-block;
+  letter-spacing: 0.01em;
+}
+.vehicle-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  min-width: 0;
 }
 .vehicle-sub {
   display: flex;
@@ -1039,9 +1061,13 @@
   transform: translateX(100%);
 }
 .viewer-stage {
+  position: relative;
+  overflow: hidden;
   flex: 1;
   min-height: 0;
   display: grid;
+  /* una sola celda del tamaño del escenario: el 100 % de alto del esquema se resuelve contra ella */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   padding: 12px 24px;
   background-image: radial-gradient(circle, #24262a 1px, transparent 1.2px);
@@ -1463,7 +1489,7 @@
     padding-top: 18px;
     padding-bottom: 20px;
   }
-  .vehicle-id h1 {
+  .vehicle-model {
     font-size: 30px;
   }
   .vehicle-actions {
@@ -1731,4 +1757,95 @@
 }
 .vf-after-mark {
   margin-left: 4px;
+}
+
+/* ---------- Pegatina de servicio (parabrisas) ---------- */
+.sticker {
+  display: grid;
+  gap: 2px;
+  width: 172px;
+  padding: 0 12px 9px;
+  border-radius: 7px;
+  background: #f5efe3;
+  color: var(--carbon);
+  transform: rotate(-2.5deg);
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+.sticker-head {
+  margin: 0 -12px 4px;
+  padding: 4px 12px;
+  background: var(--yellow);
+  font: 700 11px/1.2 var(--font-cond);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.sticker-hand {
+  font: 600 22px/1 'Caveat', cursive;
+}
+.sticker-meta {
+  font-size: 11px;
+  color: #5f6266;
+}
+
+/* ---------- Suelo del box en el esquema 2D ---------- */
+.viewer-stage > .diagram {
+  position: relative;
+  z-index: 1;
+  overflow: visible;
+}
+.viewer-floor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.floor-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  background: repeating-linear-gradient(-45deg, rgba(255, 209, 0, 0.32) 0 9px, transparent 9px 18px);
+}
+.floor-line.is-left {
+  left: 14px;
+}
+.floor-line.is-right {
+  right: 14px;
+}
+.floor-bay {
+  position: absolute;
+  left: 34px;
+  bottom: 18px;
+  /* en vertical junto a la línea del box, leyéndose de abajo arriba */
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font: 700 52px/1 var(--font-cond);
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  color: rgba(255, 209, 0, 0.16);
+  /* aspecto de plantilla pintada: cortes horizontales en las letras */
+  -webkit-mask: repeating-linear-gradient(0deg, #000 0 9px, transparent 9px 11px);
+  mask: repeating-linear-gradient(0deg, #000 0 9px, transparent 9px 11px);
+}
+.diagram .tracks path {
+  fill: none;
+  stroke: var(--chalk-on-dark);
+  stroke-opacity: 0.08;
+  stroke-width: 18;
+  stroke-dasharray: 5 4;
+}
+@media (max-width: 720px) {
+  .floor-bay {
+    left: 22px;
+    font-size: 34px;
+  }
+  .floor-line.is-left {
+    left: 8px;
+  }
+  .floor-line.is-right {
+    right: 8px;
+  }
+  .sticker {
+    width: 156px;
+  }
 }

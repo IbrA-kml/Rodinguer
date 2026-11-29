@@ -52,6 +52,8 @@ export function playLoginEntrance(root: HTMLElement) {
   play(q('.plate-field'), from('translateY(8px) scale(0.95)'), 100, 380, SNAP);
   play(q('.vehicle-id'), from('translateY(8px) scale(0.95)'), 100, 380);
   play(q('.vehicle-actions'), from('translateY(8px)'), 160, 380);
+  // La pegatina de servicio «se pega» con un pequeño giro (su reposo es rotate(-2.5deg)).
+  play(q('.sticker'), [{ opacity: 0, transform: 'translateY(-6px) rotate(-9deg) scale(1.08)' }, { opacity: 1, transform: 'rotate(-2.5deg)' }], 220, 420, SNAP);
   // Móvil: la barra fija de acciones sube desde el borde inferior (en escritorio está oculta).
   play(q('.cta-mobile'), from('translateY(24px)'), 200, 420);
 
