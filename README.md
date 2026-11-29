@@ -1,8 +1,19 @@
+<p align="center"><img src="docs/media/rodinguer-thumbnail.png" alt="Rödinguer" width="720"></p>
+
 # Rodi Vision — `rodi-view-eps` (HackEPS 2026)
 
 Sistema d'inspecció digital assistida per IA per al repte **Rodi Motor Services — Rodi Vision (HackEPS 2026)**: lectura de pneumàtics (codi, OCR de flanc, experiment calibrat de dibuix), detecció de danys en vídeo 360°, Digital Twin 3D interactiu (**Timamfaya**), checklist de taller, informe PDF i script autònom de correcció JSON.
 
 > **Privacitat obligatòria:** les dades privades facilitades per Rodi (fotos, vídeos 360°, informes de mostra i matrícules) **NO es poden pujar a Git ni enviar a serveis externs**. Comproveu sempre `.gitignore`.
+
+## Captures
+
+<table>
+<tr><td width="50%"><img src="docs/media/app-vehicle.png" alt="Vehicle i pneumàtics"><br><sub>Panell del mecànic: estat dels pneumàtics i vehicle</sub></td>
+<td width="50%"><img src="docs/media/app-vehicle-list.png" alt="Llista de vehicles"><br><sub>Llista de vehicles i ordres</sub></td></tr>
+<tr><td><img src="docs/media/el-teu-cotxe-cupra.png" alt="Reconstrucció 3D"><br><sub>"El teu cotxe": reconstrucció 3D (Gaussian Splatting) des del vídeo 360°</sub></td>
+<td><img src="docs/media/el-teu-cotxe-modes.png" alt="Modes del visor 3D"><br><sub>Modes Combinat / Només real / Només model</sub></td></tr>
+</table>
 
 ## Equip
 
