@@ -1,5 +1,5 @@
-import { Box, Maximize2, Minimize2 } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Box, Car, Maximize2, Minimize2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChalkTitle } from '@/components/chalk/Chalk';
 import { cx } from '@/lib/format';
 import { useFullscreen } from '@/lib/useFullscreen';
@@ -27,6 +27,7 @@ export function ViewerFrame({
   focusDano = null,
   footer,
   forceMode = null,
+  visualizeSince = null,
   children,
 }: {
   plate: string;
@@ -40,9 +41,24 @@ export function ViewerFrame({
   footer: ReactNode;
   /** Obliga a mostrar l'esquema 2D (p. ex. mentre el client hi marca un dany). */
   forceMode?: '2d' | null;
+  /**
+   * Moment (ms) en què s'ha pujat un vídeo nou: el visor passa a 3D, mostra «Visualitzant
+   * cotxe…» uns 10–13 s i després munta el 3D de nou (l'animació de càrrega des del principi).
+   */
+  visualizeSince?: number | null;
   children: ReactNode;
 }) {
   const [mode, setMode] = useState<Mode>('2d');
+  // «Visualitzant cotxe…»: espera aleatòria de 10–13 s des que s'ha pujat el vídeo
+  const revealAfter = useMemo(() => (visualizeSince ? 10_000 + Math.random() * 3_000 : 0), [visualizeSince]);
+  const [now, setNow] = useState(() => Date.now());
+  const visualizing = !!visualizeSince && (now - visualizeSince < revealAfter || !session || !videoId);
+  useEffect(() => {
+    if (!visualizeSince) return;
+    setMode('3d');
+    const t = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(t);
+  }, [visualizeSince]);
   // El 3D es carrega el primer cop que s'obre i ja no es desmunta: en tornar del 2D el render
   // segueix igual (mateixa càmera, sense tornar a carregar ni repetir l'animació).
   const [mounted3d, setMounted3d] = useState(false);
@@ -124,8 +140,22 @@ export function ViewerFrame({
           </button>
         )}
         {mode === '2d' && children}
-        {src && mounted3d && (
+        {mode === '3d' && visualizing && (
+          <div className="viewer-visualizing" role="status" aria-live="polite">
+            <div className="vv-scan" aria-hidden>
+              <Car />
+              <span className="vv-line" />
+            </div>
+            <p>Visualitzant cotxe…</p>
+            <p className="vv-sub">Reconeixent el vehicle del vídeo 360°</p>
+            <span className="vv-bar" aria-hidden>
+              <span style={{ width: `${Math.min(100, ((now - (visualizeSince ?? now)) / revealAfter) * 100)}%` }} />
+            </span>
+          </div>
+        )}
+        {src && mounted3d && !visualizing && (
           <iframe
+            key={visualizeSince ?? 'iframe'}
             ref={frame}
             className={cx('viewer-iframe', 'is-layer', mode === '2d' && 'is-hidden')}
             title={`Model 3D del vehicle ${plate}`}
@@ -139,7 +169,7 @@ export function ViewerFrame({
             }}
           />
         )}
-        {mode === '3d' && !src && (
+        {mode === '3d' && !src && !visualizing && (
           <div className="viewer-empty">
             <Box aria-hidden />
             <p>Grava un vídeo 360° per veure aquest cotxe en 3D.</p>

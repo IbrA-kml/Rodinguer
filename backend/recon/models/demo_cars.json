@@ -1,0 +1,63 @@
+{
+ "_doc": "Demo cars of the HackEPS demo: any uploaded 360 video is shown with the nearest of these precomputed 3D models (exact sha256 first, else mean pHash distance). Fingerprints only, never the videos. RECON_DEMO_CARS=0 turns it off.",
+ "angel": {
+  "model": "angel",
+  "label": "Renault Clio (\u00c0ngel)",
+  "prints": [
+   {
+    "sha256": "aacbcb7d19cfc3ea01a3a8f41f64d28b131ef169aeb64ed95a3147069321b4ee",
+    "duration": 30.52,
+    "aspect": 0.558,
+    "phash": [
+     8148986142997475809,
+     8817518368529170881,
+     16126898555284999107,
+     4706773404686198703,
+     1144894086763260173,
+     18084404254501962017,
+     11872850613049484673,
+     438668841687914289,
+     9621162896034859935
+    ]
+   }
+  ]
+ },
+ "jordi": {
+  "model": "sha256-f2f72581928ccf8cf635ff278f4055e57fd71d7b50e214200cef0f8aa598ca87",
+  "label": "Cupra Le\u00f3n (Jordi)",
+  "prints": [
+   {
+    "sha256": "f2f72581928ccf8cf635ff278f4055e57fd71d7b50e214200cef0f8aa598ca87",
+    "duration": 25.55,
+    "aspect": 0.562,
+    "phash": [
+     14688160997220953381,
+     8748003572647512045,
+     5068918544997423179,
+     1866702274877994627,
+     14498805663471681761,
+     16424758927935825013,
+     11940298350602380961,
+     17979159990631142179,
+     13304821144790664621
+    ]
+   },
+   {
+    "sha256": "0a08f6ad928a441bbd68b558f357641265c03ec0397f56be0536c12b22feab9c",
+    "duration": 25.53,
+    "aspect": 0.562,
+    "phash": [
+     14688020276912465205,
+     8746876949038688253,
+     5068918546069067883,
+     1871100458811274755,
+     14498805663335367137,
+     16424758927943689841,
+     11940307146695403137,
+     17997174114262717219,
+     13377019474169464233
+    ]
+   }
+  ]
+ }
+}

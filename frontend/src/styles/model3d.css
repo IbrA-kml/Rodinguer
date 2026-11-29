@@ -335,3 +335,25 @@ html.fs-lock, html.fs-lock body { overflow: hidden; }
 /* El 3D queda muntat en passar a 2D (no es torna a carregar): capa a sobre, amagada */
 .viewer-iframe.is-layer { position: absolute; inset: 0; width: 100%; height: 100%; }
 .viewer-iframe.is-hidden { visibility: hidden; pointer-events: none; }
+
+/* «Visualitzant cotxe…» després de pujar un vídeo 360° */
+.viewer-visualizing {
+  position: absolute; inset: 0; z-index: 2;
+  display: grid; place-content: center; justify-items: center; gap: 10px; padding: 24px; text-align: center;
+  color: #eef0ee;
+  background: radial-gradient(ellipse at 50% 55%, #23272c 0%, var(--carbon) 70%);
+}
+.viewer-visualizing p { margin: 0; font-family: var(--font-cond); font-size: 26px; font-weight: 700; letter-spacing: 0.01em; }
+.viewer-visualizing .vv-sub { font-family: var(--font); font-size: var(--fs-sm); font-weight: 400; color: #9a9da2; }
+.vv-scan { position: relative; width: 120px; height: 72px; display: grid; place-items: center; overflow: hidden; border-radius: 14px; }
+.vv-scan svg { width: 64px; height: 64px; color: var(--yellow); opacity: 0.9; filter: drop-shadow(0 0 12px rgba(255, 209, 0, 0.45)); }
+.vv-line {
+  position: absolute; left: 6px; right: 6px; height: 2px; top: 0;
+  background: linear-gradient(90deg, transparent, var(--yellow), transparent);
+  box-shadow: 0 0 12px var(--yellow);
+  animation: vv-scan 1.6s ease-in-out infinite;
+}
+@keyframes vv-scan { 0%, 100% { top: 6px; } 50% { top: calc(100% - 8px); } }
+.vv-bar { width: min(260px, 70%); height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); overflow: hidden; margin-top: 4px; }
+.vv-bar > span { display: block; height: 100%; background: var(--yellow); transition: width 0.25s linear; }
+@media (prefers-reduced-motion: reduce) { .vv-line { animation: none; top: 50%; } }

@@ -77,6 +77,8 @@ export default function VehicleDetail() {
   const [feedback, setFeedback] = useState<DamageFeedback>(EMPTY_FEEDBACK);
   const [draft, setDraft] = useState<DraftPoint | null>(null);
   const [placing, setPlacing] = useState(false);
+  // vídeo acabat de pujar: «Visualitzant cotxe…» i després l'animació del 3D
+  const [visualizeSince, setVisualizeSince] = useState<number | null>(null);
   useEffect(() => {
     if (!id) return;
     const ctrl = new AbortController();
@@ -98,9 +100,12 @@ export default function VehicleDetail() {
     (quiet = false) => {
       if (!quiet) setLoad({ state: 'loading' });
       return getVehicle(apiFetch, id)
-        .then((data) => alive.current && setLoad({ state: 'ok', data }))
+        .then((data) => {
+          if (alive.current) setLoad({ state: 'ok', data });
+          return data;
+        })
         .catch((e) => {
-          if (quiet || !alive.current) return;
+          if (quiet || !alive.current) return undefined;
           setLoad({
             state: 'error',
             message: e instanceof Error ? e.message : 'No s’ha pogut carregar el vehicle.',
@@ -130,8 +135,16 @@ export default function VehicleDetail() {
       const headers = await getAuthHeaders();
       await uploadVideo360(headers, id, file, mode, (r) => alive.current && setVideo({ phase: 'uploading', progress: r }));
       if (!alive.current) return;
-      setVideo({ phase: 'done', message: 'Vídeo rebut. Quan la IA de Rodi l’analitzi, hi veuràs els danys.' });
+      setVideo({ phase: 'done', message: 'Vídeo rebut. Ara el veuràs en 3D; els danys arriben en un minut.' });
+      setVisualizeSince(Date.now());
       await refresh(true);
+      // fins que el servidor l'ha passat a la IA (uns segons) i després fins als danys
+      for (let i = 0; i < 40 && alive.current; i++) {
+        await new Promise((r) => setTimeout(r, 3000));
+        const fresh = await refresh(true);
+        const job = fresh?.videos?.[0];
+        if (job && ['completed', 'failed'].includes(job.status ?? '')) break;
+      }
     } catch (e) {
       if (alive.current) setVideo({ phase: 'error', message: e instanceof Error ? e.message : 'No s’ha pogut pujar el vídeo.' });
     }
@@ -162,6 +175,15 @@ export default function VehicleDetail() {
   };
 
   const data = load.state === 'ok' ? load.data : null;
+  // el 3D del vídeo més nou: el que s'acaba de passar a la IA (ai_ref) o el de l'informe
+  const view3d = useMemo(() => {
+    const ref = data?.videos[0]?.ai_ref;
+    if (ref && ref.includes('/')) {
+      const [session, videoId] = ref.split('/');
+      return { session, videoId };
+    }
+    return { session: data?.ai?.session ?? null, videoId: data?.ai?.videoId ?? null };
+  }, [data]);
   const danos = useMemo(() => {
     // la sesión de la IA del coche manda (informe Rodi + IA en modo referencia); si no, el último vídeo
     if (data?.ai?.ficha) {
@@ -293,8 +315,9 @@ export default function VehicleDetail() {
             <ViewerFrame
               forceMode={placing || draft ? '2d' : null}
               plate={data.vehicle.license_plate}
-              session={data.ai?.session ?? null}
-              videoId={data.ai?.videoId ?? null}
+              session={view3d.session}
+              videoId={view3d.videoId}
+              visualizeSince={visualizeSince}
               footer={
                 <>
                   <span className="vf-stat">

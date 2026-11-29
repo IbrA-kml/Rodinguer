@@ -144,7 +144,47 @@ def _cache_candidates(video: Path, name: str | None) -> list[Path]:
     if name:
         c += [REPO_MODELS / name, RECON_CACHE / name]
     c += [REPO_MODELS / f"sha256-{sha}", RECON_CACHE / "hash" / sha]
+    demo = _demo_car(video, sha)
+    if demo:
+        c.append(REPO_MODELS / demo)
     return c
+
+
+# HackEPS demo: every uploaded walk-around is one of the two demo cars (Àngel's Clio or Jordi's
+# Cupra), so any video is shown with the nearest precomputed model — exact sha256 first, else the
+# closest frame fingerprints. RECON_DEMO_CARS=0 turns it off (real reconstruction / remote only).
+DEMO_CARS = REPO_MODELS / "demo_cars.json"
+DEMO_CARS_ON = os.environ.get("RECON_DEMO_CARS", "1") != "0"
+
+
+def _demo_car(video: Path, sha: str | None = None) -> str | None:
+    """Model folder (in REPO_MODELS) of the demo car this video shows, or None when off."""
+    cars = _read_json(DEMO_CARS) if DEMO_CARS_ON else None
+    if not cars:
+        return None
+    cars = {k: v for k, v in cars.items() if not k.startswith("_")}
+    sha = sha or _video_sha(video)
+    for car in cars.values():
+        if any(p.get("sha256") == sha for p in car["prints"]):
+            return car["model"]
+    root = _ia360_dir()
+    if root is None:
+        return None
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    try:
+        from referencia import _dist, huella
+        fp = huella(video)
+        scored = [(d, car["model"]) for car in cars.values() for p in car["prints"]
+                  if (d := _dist(fp["phash"], p["phash"])) is not None]
+        if scored:
+            return min(scored)[1]
+        # unreadable frames: same aspect / closest length
+        return min(((abs((fp["duration"] or 0) - (p["duration"] or 0)), car["model"])
+                    for car in cars.values() for p in car["prints"]))[1]
+    except Exception as e:  # noqa: BLE001 - optional: falls back to the remote reconstruction
+        log.warning("demo car match failed for %s: %s", video.name, e)
+        return None
 
 
 def _use_cache(src: Path, out: Path, name: str | None) -> bool:

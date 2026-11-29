@@ -254,7 +254,8 @@ clientRouter.get('/vehicles/:id', requireAuth, async (req, res) => {
       ),
       pool.query(
         `SELECT job_id, created_at, status, capture_mode, original_filename, file_size_bytes,
-                duration_seconds, ai_ficha, ai_error, completed_at
+                duration_seconds, ai_ficha, ai_error, completed_at,
+                ai_evidences_dir AS ai_ref
            FROM video_360_jobs WHERE vehicle_id = $1 ORDER BY created_at DESC LIMIT 10`,
         [access.id]
       ),

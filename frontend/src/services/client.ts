@@ -40,6 +40,8 @@ export interface VideoJob {
   file_size_bytes: string | number;
   ai_ficha: Ficha | null;
   ai_error: string | null;
+  /** «<sessió>/<vídeo>» a la IA en cuanto se le envía (antes de acabar el análisis). */
+  ai_ref?: string | null;
   completed_at: string | null;
   streamUrl: string;
 }

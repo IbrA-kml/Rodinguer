@@ -180,6 +180,7 @@ export default function Panel() {
   const plate = plates.find((item) => item.plate === requestedPlate)?.plate ?? CHOOSER_PLATE;
   const [showEntryService, setShowEntryService] = useState(true);
   const [record, setRecord] = useState<VehicleRecord>(() => store.get(plate)!);
+  const [visualize, setVisualize] = useState<{ plate: string; since: number } | null>(null);
   /** Elemento "caliente" (hover o foco) compartido por la lista y el esquema: `d-<id>` o `t-<rueda>`. */
   const [hot, setHot] = useState<string | null>(null);
   const [selectedTire, setSelectedTire] = useState<TirePosition | null>(null);
@@ -262,6 +263,9 @@ export default function Panel() {
         throw new Error(up.damage.status === 'unavailable' ? 'La IA de danys 360° no està instal·lada al servidor.' : 'El servidor no ha pogut llegir el vídeo.');
       }
       setJob({ phase: 'analyzing' });
+      // el 3D del vídeo nou ja: «Visualitzant cotxe…» i l'animació mentre la IA busca danys
+      update(p, (r) => ({ ...r, session, videoId: up.id }));
+      if (alive.current && shownPlate.current === p) setVisualize({ plate: p, since: Date.now() });
       const started = Date.now();
       let failures = 0;
       while (alive.current && Date.now() - started < 15 * 60_000) {
@@ -619,6 +623,7 @@ export default function Panel() {
             videoId={record.videoId ?? null}
             onDano={openDano}
             focusDano={selectedDano}
+            visualizeSince={visualize?.plate === plate ? visualize.since : null}
             footer={
               <>
                 <span className="vf-stat">

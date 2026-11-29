@@ -33,6 +33,8 @@ const UploadPage = lazy(() => import('@/live/UploadPage'));
 const LivePage = lazy(() => import('@/live/LivePage'));
 
 const MAX_PAINT_SAMPLES = 6;
+/** Damage analysis still running: the car without pins yet. */
+const PENDING_FICHA: Ficha = { danos: [] };
 
 /** Routes on the query string: ?nou → upload, ?s&v&live=1 → live reconstruction, else viewer. */
 export default function App() {
@@ -77,6 +79,22 @@ function ViewerApp({ params }: { params: Params }) {
   );
 
   // "El teu cotxe" does not need the damage ficha: don't block it behind the damage AI.
+  // Inside the Rodi web the car is shown (fitted, with its appear animation) while the damage AI
+  // still runs; its pins are added in place when the ficha arrives (same component: no replay).
+  if (hosted && params.mode === 'recon' && params.session && params.videoId && state.kind !== 'ready' && state.kind !== 'error') {
+    return (
+      <Workspace
+        ficha={PENDING_FICHA}
+        video={null}
+        session={params.session}
+        videoId={params.videoId}
+        backHref={backHref}
+        initialMode="recon"
+        embed={params.embed}
+        hosted={hosted}
+      />
+    );
+  }
   if (params.mode === 'recon' && params.session && params.videoId && state.kind !== 'ready') {
     return <ReconOnly session={params.session} videoId={params.videoId} backHref={backHref} damagePending={state.kind !== 'error'} embed={params.embed} hosted={hosted} />;
   }
