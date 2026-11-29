@@ -13,7 +13,9 @@ Vehicle frame (world space, car root at the origin): **+X = driver's LEFT, +Y up
 | `scene/materials.ts` | Per-mesh material clone with a "not reviewed" hatch uniform; paint colour. |
 | `scene/CarModel.tsx` | Car primitive under `<Bvh>`: paint, unseen tint, tap → zone. |
 | `scene/Scene.tsx`, `Controls.tsx`, `StudioLights.tsx` | Scene graph, camera-controls (touch), Lightformer studio lighting. |
-| `useZoneBoxes.ts` | Body-type scale + host/zone boxes (zCrop zones from vertices). |
+| `scene/RealSplat.tsx` | `realCar`: the customer's reconstruction (DropInViewer) in the same scene, moved by `align.splat_transform`, on layer 1 (no contact shadow, no raycast). |
+| `scene/bakeColors.ts`, `scene/useSplatBake.ts` | One-shot, time-sliced bake of the splat colours onto the body-paint vertices (grid search, alpha/distance weights, median body colour for empty vertices). |
+| `useZoneBoxes.ts` | Body scale (preset, `bodyScale`, or fitted from `fitBox`) + host/zone boxes (zCrop zones from vertices). |
 | `usePlacements.ts` | `zoneAnchor` → raycast onto the host meshes → surface point + normal (memoised). |
 | `zonePick.ts` | Tapped mesh + point → AI zone (bumper thirds, sills, rear window). |
 | `markers/` | Marker meshes (billboard discs, solid/dashed ring, stalk, pulse, card) + group link. |

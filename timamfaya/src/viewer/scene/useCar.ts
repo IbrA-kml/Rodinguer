@@ -17,6 +17,8 @@ export interface LoadedCar {
   /** Meshes of every zone host (`part__<GlbPart>` nodes, wheels, glass). */
   hosts: Map<ZoneHost, THREE.Mesh[]>;
   meshes: THREE.Mesh[];
+  /** Box of the normalised GLB before any body scale (metres, x = width, y = height, z = length). */
+  size: { width: number; height: number; length: number };
 }
 
 /**
@@ -36,6 +38,7 @@ export function useCar(): LoadedCar {
     model.scale.setScalar(CAR_LENGTH / Math.max(size.x, size.z));
     const scaled = new THREE.Box3().setFromObject(model);
     const center = scaled.getCenter(new THREE.Vector3());
+    const dims = scaled.getSize(new THREE.Vector3());
     model.position.sub(new THREE.Vector3(center.x, scaled.min.y, center.z));
     root.updateMatrixWorld(true);
 
@@ -71,7 +74,7 @@ export function useCar(): LoadedCar {
       }
     });
 
-    return { root, hosts, meshes };
+    return { root, hosts, meshes, size: { width: dims.x, height: dims.y, length: dims.z } };
   }, [gltf]);
 }
 

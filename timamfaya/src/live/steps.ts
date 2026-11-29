@@ -21,7 +21,7 @@ export function activeStep(st: LiveStatus | null): number {
   switch (st.stage) {
     case 'frames': case 'starting': return 0;
     case 'sfm': return 1;
-    case 'splat': case 'export': return 2;
+    case 'splat': case 'export': case 'align': return 2;
     case 'done': return 4;
     default: return 0;
   }
@@ -54,8 +54,8 @@ export function buildSteps(st: LiveStatus | null): StepView[] {
   const step = n(st?.step) ?? last?.step ?? null;
   const iters = n(st?.iters);
   const gauss = idx === 4 ? n(st?.model?.gaussians) ?? last?.gaussians : last?.gaussians;
-  const splatStat = idx === 2 && st?.stage === 'export'
-    ? 'Desant el model…'
+  const splatStat = idx === 2 && (st?.stage === 'export' || st?.stage === 'align')
+    ? (st?.stage === 'align' ? 'Encaixant el model net al teu cotxe…' : 'Desant el model…')
     : step != null || gauss != null
       ? [step != null && iters ? `pas ${step.toLocaleString('ca')}/${iters.toLocaleString('ca')}` : null,
          gauss != null ? `${fmtK(gauss)} gaussianes` : null].filter(Boolean).join(' · ') || null

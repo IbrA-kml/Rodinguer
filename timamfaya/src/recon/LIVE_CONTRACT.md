@@ -44,3 +44,24 @@
 - `splat_NNNNN.splat` — antimatter15 .splat (32 B/gaussian) of the training checkpoint at that step, same car frame (z up), cropped to the car. Load with `@mkkellogg/gaussian-splats-3d` like `SplatView.tsx` (rotation −90° about X to make it y-up).
 
 Final model: `GET /demo/recon/{s}/{v}/model.splat` (cropped) / `full.splat`.
+
+## Alignment of the clean generic car to the reconstruction (`status.align`, when done)
+Present only when the reconstruction is done and the car box could be measured. Viewer frame (same
+as `src/viewer`): +X = driver's LEFT, +Y = up, +Z = FRONT, metres, ground at y = 0, car centred on x = z = 0.
+```jsonc
+"align": {
+  "ok": true,                      // false → don't overlay; show the raw splat view as before
+  "sign": 1,                       // which end of the camera loop's long axis is the FRONT
+  "sign_confidence": 0.8,          // 0..1 from the view classifier votes (front/back/left/right frames)
+  "sign_votes": { "used": 31, "for": 28, "against": 3 },
+  "scale": 1.27,                   // SfM units → metres, assuming the measured car length = 4.5 m
+  "box_m": { "length": 4.5, "width": 1.83, "height": 1.47 },   // measured car box in metres
+  "splat_transform": {             // recon .splat (z-up car frame) → viewer frame; pass straight to
+    "position": [0, 0, 0],         //   DropInViewer.addSplatScene(url, { position, rotation: quaternion, scale: [s,s,s] })
+    "quaternion": [0, 0, 0, 1],    //   (x, y, z, w) — REPLACES the −90° X rotation used by SplatView
+    "scale": 1.27
+  }
+}
+```
+The generic GLB is normalised by the viewer to 4.5 m long on the ground; scale it per axis so its box
+matches `box_m` (width/height relative to the GLB's own normalised box; length stays 4.5).

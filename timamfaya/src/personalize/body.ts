@@ -21,3 +21,22 @@ export function bodyTypeFromFicha(carroceria: string | undefined | null): BodyTy
   if (/(sedan|berlina|turismo)/.test(c)) return 'sedan';
   return null;
 }
+
+/** Sane range of the per-axis fit: a bad measurement must not produce a crazy shape. */
+const FIT_MIN = 0.85;
+const FIT_MAX = 1.25;
+
+/**
+ * Per-axis scale that makes the normalised generic car (`glb`, metres) match the measured box
+ * of the real car. Width/height are ratios (clamped); length stays 1 (both are 4.5 m by contract).
+ */
+export function fitBodyScale(
+  measured: { width: number; height: number },
+  glb: { width: number; height: number },
+): [number, number, number] {
+  const ratio = (m: number, g: number) => {
+    const r = m / g;
+    return Number.isFinite(r) && r > 0 ? Math.min(FIT_MAX, Math.max(FIT_MIN, r)) : 1;
+  };
+  return [ratio(measured.width, glb.width), ratio(measured.height, glb.height), 1];
+}

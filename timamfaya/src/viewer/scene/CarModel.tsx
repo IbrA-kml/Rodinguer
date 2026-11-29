@@ -6,7 +6,8 @@ import type { Zona } from '@/ficha/types';
 import { ZONE_SPECS, type ZoneHost } from '@/ficha/zones';
 import type { ZoneBoxes } from '../useZoneBoxes';
 import { pickZone, zonesOfHost } from '../zonePick';
-import { applyPaint, carMaterialData } from './materials';
+import type { BakeResult } from './bakeColors';
+import { applyLook, applyPaint, carMaterialData, setBakedColors, type CarLook } from './materials';
 import { hostOfMesh, type LoadedCar } from './useCar';
 
 const TAP_SLOP_PX = 6;
@@ -16,6 +17,10 @@ interface CarModelProps {
   boxes: ZoneBoxes;
   paintColor?: string;
   unseenZones: Zona[];
+  /** Reconstruction colours for the body paint (null = paint colour). */
+  baked?: BakeResult | null;
+  /** How the car is drawn next to the reconstruction splat. */
+  look?: CarLook;
   onZoneSelect?: (zona: Zona | null) => void;
 }
 
@@ -34,10 +39,17 @@ function unseenHosts(car: LoadedCar, unseen: Zona[]): Set<ZoneHost> {
 }
 
 /** The car itself: paint, "not reviewed" hatch, BVH-accelerated picking of zones. */
-export function CarModel({ car, boxes, paintColor, unseenZones, onZoneSelect }: CarModelProps) {
+export function CarModel({ car, boxes, paintColor, unseenZones, baked = null, look = 'solid', onZoneSelect }: CarModelProps) {
   useEffect(() => {
-    for (const mesh of car.meshes) applyPaint(mesh.material as THREE.Material, paintColor);
-  }, [car, paintColor]);
+    for (const mesh of car.meshes) {
+      setBakedColors(mesh, baked?.colors.get(mesh) ?? null);
+      applyPaint(mesh.material as THREE.Material, paintColor);
+    }
+  }, [car, paintColor, baked]);
+
+  useEffect(() => {
+    for (const mesh of car.meshes) applyLook(mesh, look);
+  }, [car, look]);
 
   const unseenKey = [...unseenZones].sort().join(',');
   const tinted = useMemo(() => unseenHosts(car, unseenKey ? (unseenKey.split(',') as Zona[]) : []), [car, unseenKey]);

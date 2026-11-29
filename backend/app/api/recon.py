@@ -10,7 +10,7 @@ The 5 official example videos are recognised (ia360 `referencia.reconocer`) and 
 from precomputed results in $RECON_CACHE/<name>/ (instant in the demo; outside git).
 
 Config (env): RECON_PYTHON (python with pycolmap+cv2), OPENSPLAT_BIN, RECON_CACHE,
-RECON_ITERS (default 2500; 240 frames, global SfM, half-res training ≈ 2.5 min on the Mac Mini CPU).
+RECON_ITERS (default 4000; 240 frames, global SfM, 1/3-res training ≈ 3 min on the Mac Mini CPU).
 """
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ _HOME = Path.home()
 RECON_PYTHON = Path(os.environ.get("RECON_PYTHON", _HOME / "rodi/splat-spike/.venv/bin/python"))
 OPENSPLAT_BIN = Path(os.environ.get("OPENSPLAT_BIN", _HOME / "rodi/splat-spike/src/OpenSplat/build/opensplat"))
 RECON_CACHE = Path(os.environ.get("RECON_CACHE", _HOME / "rodi/recon-cache"))
-RECON_ITERS = int(os.environ.get("RECON_ITERS", "2500"))
+RECON_ITERS = int(os.environ.get("RECON_ITERS", "4000"))
 SCRIPT = Path(__file__).resolve().parents[2] / "recon" / "reconstruct.py"
 FILES = ("model.splat", "full.splat")
 

@@ -39,9 +39,9 @@ function pickView(st: LiveStatus | null, hasSfm: boolean): View {
     default: break;
   }
   const stage = st.stage ?? 'starting';
-  if ((stage === 'splat' || stage === 'export') && (hasSfm || cps.length)) return { kind: 'scene', phase: 'splat' };
+  if ((stage === 'splat' || stage === 'export' || stage === 'align') && (hasSfm || cps.length)) return { kind: 'scene', phase: 'splat' };
   if (hasSfm) return { kind: 'scene', phase: cps.length ? 'splat' : 'sfm' };
-  if (stage === 'sfm' || stage === 'splat' || stage === 'export') return { kind: 'frames', mode: 'sfm' };
+  if (stage === 'sfm' || stage === 'splat' || stage === 'export' || stage === 'align') return { kind: 'frames', mode: 'sfm' };
   if (stage === 'starting' && !(st.preview?.frames?.length)) {
     return { kind: 'waiting', title: 'Obrint el vídeo…', sub: 'Ara triarem els fotogrames més nítids.', canStart: false };
   }

@@ -78,7 +78,7 @@ export function ReconStage({ session, videoId, status, onRequest, onShowDamages,
           <div className="recon-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((status?.progress ?? 0) * 100)}>
             <i style={{ width: `${Math.round((status?.progress ?? 0) * 100)}%` }} />
           </div>
-          <span>{Math.round((status?.progress ?? 0) * 100)} % · {fmtMin(status?.elapsed_s)} · sol trigar 2–3 min</span>
+          <span>{Math.round((status?.progress ?? 0) * 100)} % · {fmtMin(status?.elapsed_s)} · sol trigar uns 3 min</span>
           {status?.quality && status.quality !== 'bona' && <span className="recon-warn">Avís: {(status.notes ?? []).join('; ')}</span>}
           <a className="btn primary" href={liveHref}><Clapperboard size={16} aria-hidden="true" /> Mira-ho en directe</a>
         </>
@@ -104,7 +104,7 @@ export function ReconStage({ session, videoId, status, onRequest, onShowDamages,
         <>
           <Box size={30} className="accent" aria-hidden="true" />
           <strong>Encara no s'ha reconstruït aquest vídeo</strong>
-          <button type="button" className="btn primary" onClick={onRequest}>Reconstrueix el cotxe (2–3 min)</button>
+          <button type="button" className="btn primary" onClick={onRequest}>Reconstrueix el cotxe (uns 3 min)</button>
         </>
       )}
       <button type="button" className="btn ghost" onClick={onShowDamages}>{damagesLabel ?? 'Veure els danys al model genèric'}</button>

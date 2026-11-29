@@ -14,6 +14,10 @@ export interface CarMaterialData {
   /** Shader uniform: 0 = normal, 1 = "not reviewed" hatch. */
   hatch: { value: number };
   isPaint: boolean;
+  /** Vertex colours baked from the reconstruction are active (paint colour is ignored). */
+  baked: boolean;
+  /** GLB values restored by the 'solid' look. */
+  orig: { transparent: boolean; opacity: number; depthWrite: boolean };
 }
 
 export const carMaterialData = (m: THREE.Material) => m.userData as CarMaterialData;
@@ -31,6 +35,8 @@ export function cloneCarMaterial(source: THREE.Material, isPaint: boolean): THRE
     baseMap: std.map ?? null,
     hatch: { value: 0 },
     isPaint,
+    baked: false,
+    orig: { transparent: material.transparent, opacity: material.opacity, depthWrite: material.depthWrite },
   };
   Object.assign(material.userData, data);
   material.onBeforeCompile = (shader) => {
@@ -68,7 +74,7 @@ const mapMeanCache = new WeakMap<THREE.Texture, THREE.Color>();
  * `colour × map`, so dividing the wanted colour by the map mean keeps the texture detail
  * while the panel averages to the requested paint. Falls back to white if unreadable.
  */
-function mapMean(map: THREE.Texture): THREE.Color {
+export function mapMean(map: THREE.Texture): THREE.Color {
   const cached = mapMeanCache.get(map);
   if (cached) return cached;
   const mean = new THREE.Color(1, 1, 1);
@@ -103,6 +109,13 @@ export function applyPaint(material: THREE.Material, hex: string | undefined) {
   const std = material as THREE.MeshStandardMaterial;
   const data = carMaterialData(material);
   if (!data.isPaint || !std.color) return;
+  if (data.baked) {
+    // Vertex colours carry the real colour: the map keeps its detail but must average to 1.
+    const mean = data.baseMap ? mapMean(data.baseMap) : null;
+    if (mean) std.color.setRGB(1 / mean.r, 1 / mean.g, 1 / mean.b);
+    else std.color.setRGB(1, 1, 1);
+    return;
+  }
   const valid = typeof hex === 'string' && /^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(hex.trim());
   if (!valid) {
     std.color.copy(data.baseColor);
@@ -114,4 +127,64 @@ export function applyPaint(material: THREE.Material, hex: string | undefined) {
     wanted.setRGB(wanted.r / mean.r, wanted.g / mean.g, wanted.b / mean.b);
   }
   std.color.copy(wanted);
+}
+
+/* ---------- Reconstruction overlay ---------- */
+
+/**
+ * Turns the baked reconstruction colours of one mesh on (`colors`) or off (null).
+ * The geometry is cloned once per mesh so the colour attribute never lands in the GLTF cache.
+ */
+export function setBakedColors(mesh: THREE.Mesh, colors: Float32Array | null) {
+  const material = mesh.material as THREE.MeshStandardMaterial;
+  const data = carMaterialData(material);
+  if (!data.isPaint) return;
+  if (colors) {
+    if (!mesh.userData.ownGeometry) {
+      const shared = mesh.geometry as THREE.BufferGeometry & { boundsTree?: unknown };
+      const own = shared.clone() as THREE.BufferGeometry & { boundsTree?: unknown };
+      // Same positions + index: the <Bvh> tree built for the shared geometry stays valid.
+      own.boundsTree = shared.boundsTree;
+      mesh.geometry = own;
+      mesh.userData.ownGeometry = true;
+    }
+    const attr = mesh.geometry.getAttribute('color') as THREE.BufferAttribute | undefined;
+    if (attr?.array !== colors) mesh.geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  }
+  const on = !!colors;
+  if (material.vertexColors !== on || data.baked !== on) {
+    material.vertexColors = on;
+    data.baked = on;
+    material.needsUpdate = true;
+  }
+}
+
+/** How the generic car is drawn next to the reconstruction splat. */
+export type CarLook = 'solid' | 'ghost' | 'occluder';
+
+/** Opacity of the generic car over the reconstruction in "Mixt". */
+const GHOST_OPACITY = 0.25;
+/**
+ * Render order of the generic car when the splat is shown. The splat is a transparent,
+ * depth-tested, non-depth-writing mesh (renderOrder 0): drawing the car AFTER it means the
+ * car never punches holes in the splat, while it still writes depth so the damage markers
+ * (renderOrder ≥ 10, depth-tested) on the far side stay hidden.
+ */
+const OVERLAY_ORDER = 5;
+
+/**
+ * - solid: the GLB as loaded (opaque paint, transparent glass).
+ * - ghost: translucent (Mixt) — still writes depth so far-side pins are hidden.
+ * - occluder: draws no colour at all (Real) but keeps raycasts, zone taps and pin occlusion.
+ */
+export function applyLook(mesh: THREE.Mesh, look: CarLook) {
+  const material = mesh.material as THREE.Material;
+  const { orig } = carMaterialData(material);
+  const transparent = look === 'solid' ? orig.transparent : true;
+  if (material.transparent !== transparent) material.needsUpdate = true;
+  material.transparent = transparent;
+  material.opacity = look === 'ghost' ? orig.opacity * GHOST_OPACITY : orig.opacity;
+  material.depthWrite = look === 'solid' ? orig.depthWrite : true;
+  material.colorWrite = look !== 'occluder';
+  mesh.renderOrder = look === 'solid' ? 0 : OVERLAY_ORDER;
 }

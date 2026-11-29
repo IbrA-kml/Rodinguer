@@ -9,6 +9,8 @@ import type { LoadedCar } from './scene/useCar';
 
 export interface ZoneBoxes {
   bodyType: BodyType;
+  /** Per-axis scale applied to the car root (preset or custom fit). */
+  scale: [number, number, number];
   /** World-space (= vehicle frame) box of each host, after normalisation and body scaling. */
   hosts: Map<ZoneHost, THREE.Box3>;
   /** Union of the zone's host boxes, or null if none of its hosts exists in the GLB. */
@@ -17,17 +19,23 @@ export interface ZoneBoxes {
 
 export const toBoxLike = (b: THREE.Box3): BoxLike => ({ min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z] });
 
+/** Scale of the car root: custom fit when given, else the body-type preset. */
+export function resolveBodyScale(bodyType: BodyType, custom?: [number, number, number] | null): [number, number, number] {
+  if (custom && custom.length === 3 && custom.every((v) => Number.isFinite(v) && v > 0)) return custom;
+  return (BODY_PRESETS[bodyType] ?? BODY_PRESETS.sedan).scale;
+}
+
 /**
- * Applies the body-type scale to the car root and measures every host / zone box.
+ * Applies the body scale (preset or custom) to the car root and measures every host / zone box.
  *
  * The car root sits at the scene origin under identity parents, so world space IS the
  * vehicle frame (+X driver's left, +Y up, +Z front). The scale is a (deterministic,
  * idempotent) mutation of the viewer-owned root, done here so boxes and raycasts below
  * always see the same transform.
  */
-export function useZoneBoxes(car: LoadedCar, bodyType: BodyType): ZoneBoxes {
+export function useZoneBoxes(car: LoadedCar, bodyType: BodyType, customScale?: [number, number, number] | null): ZoneBoxes {
+  const [sx, sy, sz] = resolveBodyScale(bodyType, customScale);
   return useMemo(() => {
-    const [sx, sy, sz] = (BODY_PRESETS[bodyType] ?? BODY_PRESETS.sedan).scale;
     car.root.scale.set(sx, sy, sz);
     car.root.updateMatrixWorld(true);
 
@@ -61,8 +69,8 @@ export function useZoneBoxes(car: LoadedCar, bodyType: BodyType): ZoneBoxes {
         zones[zona] = toBoxLike(union);
       }
     }
-    return { bodyType, hosts, zones };
-  }, [car, bodyType]);
+    return { bodyType, scale: [sx, sy, sz], hosts, zones };
+  }, [car, bodyType, sx, sy, sz]);
 }
 
 const tmpV = new THREE.Vector3();

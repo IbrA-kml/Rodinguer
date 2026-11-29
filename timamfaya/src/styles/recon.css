@@ -54,3 +54,22 @@
 }
 .recon-live-link:hover { text-decoration: underline; }
 .stage.stage-full { height: 100%; }
+
+/* "El teu cotxe" on the fitted generic car: Net · Mixt · Real + badges, above the legend. */
+.realcar-bar {
+  position: absolute; z-index: 1; left: max(12px, env(safe-area-inset-left)); right: 12px; bottom: 52px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none;
+  font-size: 11.5px; color: var(--muted); text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+}
+.realcar-bar > .mode-switch, .realcar-bar > a { pointer-events: auto; }
+.realcar-modes button { min-width: 52px; justify-content: center; }
+.realcar-note { display: inline-flex; align-items: center; gap: 4px; max-width: 46ch; }
+.realcar-note.warn { color: var(--warn); }
+/* Phones: one compact row so the car stays visible (details live in the sheet / live page). */
+@media (max-width: 600px) {
+  .realcar-bar { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; bottom: 46px; }
+  .realcar-bar .recon-badge { font-size: 11px; padding: 3px 8px; max-width: calc(100vw - 210px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-block; }
+  .realcar-bar .realcar-note:not(.warn), .realcar-bar .recon-live-link { display: none; }
+  .realcar-bar .realcar-note.warn { flex-basis: 100%; }
+  .realcar-modes button { min-width: 44px; padding: 6px 9px; }
+}

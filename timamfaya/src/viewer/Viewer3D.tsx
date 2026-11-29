@@ -35,6 +35,9 @@ export default function Viewer3D(props: Viewer3DProps) {
     focusZone = null,
     paintColor,
     bodyType = 'sedan',
+    bodyScale,
+    fitBox,
+    realCar,
     onSelect,
     onZoneSelect,
     className,
@@ -89,6 +92,9 @@ export default function Viewer3D(props: Viewer3DProps) {
                   focusZone={focusZone}
                   paintColor={paintColor}
                   bodyType={bodyType}
+                  bodyScale={bodyScale}
+                  fitBox={fitBox}
+                  realCar={realCar}
                   onSelect={select}
                   onZoneSelect={onZoneSelect}
                   controlsRef={controlsRef}

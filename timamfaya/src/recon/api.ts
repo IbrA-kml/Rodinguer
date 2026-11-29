@@ -6,7 +6,7 @@ export type ReconQuality = 'bona' | 'parcial' | 'dubtosa';
 
 export interface ReconStatus {
   status: 'none' | 'queued' | 'running' | 'done' | 'error' | 'unavailable';
-  stage?: 'starting' | 'frames' | 'sfm' | 'splat' | 'export' | 'done';
+  stage?: 'starting' | 'frames' | 'sfm' | 'splat' | 'export' | 'align' | 'done';
   progress?: number;
   elapsed_s?: number;
   queue_position?: number | null;
@@ -19,6 +19,28 @@ export interface ReconStatus {
   full?: { gaussians: number; bytes: number };
   source?: 'precalculada';
   reference?: string;
+  /** Fit of the clean generic car to the reconstruction (when done and the box could be measured). */
+  align?: ReconAlign;
+}
+
+/**
+ * Alignment of the generic car to the reconstruction (LIVE_CONTRACT.md, `status.align`).
+ * Viewer frame: +X driver's left, +Y up, +Z front, metres, ground at y = 0.
+ */
+export interface ReconAlign {
+  /** false → don't overlay; show the raw splat view. */
+  ok: boolean;
+  /** Which end of the camera loop's long axis is the front. */
+  sign: 1 | -1;
+  /** 0..1 from the view classifier votes. */
+  sign_confidence: number;
+  sign_votes?: { used: number; for: number; against: number };
+  /** SfM units → metres, assuming the measured car length = 4.5 m. */
+  scale: number;
+  /** Measured car box (metres). */
+  box_m: { length: number; width: number; height: number };
+  /** Recon .splat (z-up car frame) → viewer frame. Quaternion is (x, y, z, w). */
+  splat_transform: { position: [number, number, number]; quaternion: [number, number, number, number]; scale: number };
 }
 
 const base = (s: string, v: string) => `/demo/recon/${encodeURIComponent(s)}/${encodeURIComponent(v)}`;
@@ -45,4 +67,5 @@ export const STAGE_LABEL: Record<string, string> = {
   sfm: 'Situant la càmera a cada fotograma',
   splat: 'Construint el cotxe en 3D',
   export: 'Desant el model',
+  align: 'Encaixant el model net al teu cotxe',
 };

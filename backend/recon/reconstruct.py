@@ -401,10 +401,10 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("video", type=Path)
     ap.add_argument("out", type=Path)
-    ap.add_argument("--iters", type=int, default=2500)
+    ap.add_argument("--iters", type=int, default=4000)
     ap.add_argument("--frames", type=int, default=240)
     ap.add_argument("--threads", type=int, default=8)
-    ap.add_argument("--downscale", type=int, default=0, help="OpenSplat image downscale (0 = auto: 2 if long side > 900 px)")
+    ap.add_argument("--downscale", type=int, default=0, help="OpenSplat image downscale (0 = auto: 3 above 900 px, 2 above 600 px)")
     ap.add_argument("--opensplat", default=os.environ.get("OPENSPLAT_BIN", "opensplat"))
     ap.add_argument("--keep-work", action="store_true", help="keep frames/database (debug)")
     ap.add_argument("--defer-done", action="store_true",
@@ -425,7 +425,9 @@ def main() -> int:
             st.data["preview"]["sfm"] = "sfm.json"
         q, notes = quality(sfm)
         stage(st, "splat", sfm=sfm, quality=q, notes=notes)
-        ds = a.downscale or (2 if max(fr.get("width") or 0, fr.get("height") or 0) > 900 else 1)
+        long_side = max(fr.get("width") or 0, fr.get("height") or 0)
+        # Measured on a real 720p walk-around: 1/3 res × 4000 iters trains faster than 1/2 × 2500 and smoother.
+        ds = a.downscale or (3 if long_side > 900 else 2 if long_side > 600 else 1)
         ply = run_opensplat(work, a.opensplat, a.iters, st, preview, ds)
         stage(st, "export")
         import pycolmap

@@ -21,6 +21,9 @@ import { ZoneCard } from '@/ui/ZoneCard';
 import { ModeSwitch, type StageMode } from '@/recon/ModeSwitch';
 import { ReconStage } from '@/recon/ReconStage';
 import { useRecon } from '@/recon/useRecon';
+import { reconFileUrl } from '@/recon/api';
+import { RealCarBar, type RealCarState } from '@/recon/RealCarBar';
+import type { RealCarMode, RealCarProps } from '@/viewer/contract';
 
 const Viewer3D = lazy(() => import('@/viewer/Viewer3D'));
 const UploadPage = lazy(() => import('@/live/UploadPage'));
@@ -164,6 +167,24 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
   const [mode, setMode] = useState<StageMode>(initialMode);
   const recon = useRecon(real ? session : null, real ? videoId : null);
 
+  // ---- "El teu cotxe" on the clean generic car fitted to the reconstruction ----
+  const fit = recon.status?.status === 'done' && recon.status.align?.ok ? recon.status.align : null;
+  const fitted = mode === 'recon' && !!fit && !!session && !!videoId;
+  const [carModePick, setCarModePick] = useState<RealCarMode | null>(null);
+  const carMode: RealCarMode = carModePick ?? 'net'; // the clean car is the default; Mixt/Real show the raw reconstruction
+  const [realState, setRealState] = useState<RealCarState>({ splat: 'loading', bake: 'loading' });
+  const onRealStatus = useCallback<NonNullable<RealCarProps['onStatus']>>((part, st) => {
+    setRealState(prev => (prev[part] === st ? prev : { ...prev, [part]: st }));
+  }, []);
+  const realCar = useMemo<RealCarProps | undefined>(
+    () => (fitted && fit && session && videoId
+      ? { splatUrl: reconFileUrl(session, videoId, 'model.splat'), transform: fit.splat_transform, mode: carMode, bakeColors: true, onStatus: onRealStatus }
+      : undefined),
+    [fitted, fit, session, videoId, carMode, onRealStatus],
+  );
+  const fitBox = fitted && fit ? fit.box_m : undefined;
+  const liveHref = session && videoId ? `?s=${encodeURIComponent(session)}&v=${encodeURIComponent(videoId)}&live=1` : '';
+
   const visible = useMemo(() => items.filter(i => matchesFilter(i, filter)), [items, filter]);
   const visibleIds = useMemo(() => new Set(visible.map(i => i.id)), [visible]);
   const viewerMarkers = useMemo(() => markers.filter(m => visibleIds.has(m.id)), [markers, visibleIds]);
@@ -190,7 +211,8 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
   const scrollPanelTop = () => bodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
 
   const select = useCallback((id: string | null) => {
-    if (id) setMode('generic');
+    // With the fitted car the pins live in "El teu cotxe" too: keep the current view.
+    if (id && !fitted) setMode('generic');
     setSelectedId(id);
     setSelectedZone(null);
     if (id) {
@@ -202,7 +224,7 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
       setSheetOpen(false); // phones: keep the 3D (now framing the damage) visible above the card
       requestAnimationFrame(scrollPanelTop);
     }
-  }, [items, highlightGroup]);
+  }, [items, highlightGroup, fitted]);
 
   const onViewerSelect = useCallback((id: string | null) => {
     if (id === null) { setSelectedId(null); return; }
@@ -244,7 +266,7 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
   return (
     <div className="app">
       <div className="stage">
-        {mode === 'recon' && session && videoId ? (
+        {mode === 'recon' && session && videoId && !fitted ? (
           <ErrorBoundary fallback={<div className="viewer-fallback">No s'ha pogut mostrar la reconstrucció en aquest dispositiu.</div>}>
             <ReconStage session={session} videoId={videoId} status={recon.status} onRequest={recon.request} onShowDamages={() => setMode('generic')} />
           </ErrorBoundary>
@@ -260,6 +282,8 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
               focusZone={focusZone}
               paintColor={paintColor}
               bodyType={prefs.body}
+              fitBox={fitBox}
+              realCar={realCar}
               onSelect={onViewerSelect}
               onZoneSelect={onZoneSelect}
             />
@@ -279,7 +303,11 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
           {real && <span className="topbar-right"><ModeSwitch mode={mode} onChange={setMode} status={recon.status} /></span>}
         </header>
 
-        {mode === 'generic' && <>
+        {fitted && recon.status && (
+          <RealCarBar mode={carMode} onMode={setCarModePick} status={recon.status} state={realState} liveHref={liveHref} />
+        )}
+
+        {(mode === 'generic' || fitted) && <>
         <div className="legend" aria-hidden="true">
           <span><i className="lg alta" />Alta</span>
           <span><i className="lg media" />Mitjana</span>
