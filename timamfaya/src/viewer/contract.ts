@@ -24,8 +24,12 @@ export interface DamageMarker {
 
 export type BodyType = 'sedan' | 'familiar' | 'compacte' | 'suv';
 
-/** "Net" = clean generic car only, "Mixt" = reconstruction + translucent generic ghost, "Real" = reconstruction only. */
-export type RealCarMode = 'net' | 'mixt' | 'real';
+/**
+ * "combinat" = the cleaned reconstruction snapped onto the coloured car object (the object fills
+ * the holes), "model" = the coloured car object only, "real" = the raw reconstruction only
+ * (kept as a code path, not offered in the UI).
+ */
+export type RealCarMode = 'combinat' | 'model' | 'real';
 
 /** Splat (recon frame) → viewer frame: translate · rotate (x, y, z, w) · uniform scale. */
 export interface SplatTransform {
@@ -51,10 +55,15 @@ export interface RealCarProps {
   sfmUrl?: string;
   /** URL prefix the sfm.json `tex/fNNNN.jpg` paths are appended to (the preview folder). */
   texBase?: string;
-  /** Optional progress of the splat load / colour baking (keep it referentially stable). */
-  onStatus?: (part: 'splat' | 'bake', status: RealCarStatus, message?: string) => void;
+  /**
+   * Optional progress of the splat load / colour baking / splat clean + snap (keep it
+   * referentially stable).
+   */
+  onStatus?: (part: 'splat' | 'bake' | 'clean', status: RealCarStatus, message?: string) => void;
   /** Colour-bake progress 0–1 (frame bake only; keep it referentially stable). */
   onProgress?: (fraction: number) => void;
+  /** Splat clean + snap progress 0–1 (keep it referentially stable). */
+  onCleanProgress?: (fraction: number) => void;
 }
 
 /** Clean car template shown as the visible car (see src/viewer/templates.ts). */

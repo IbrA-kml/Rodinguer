@@ -6,17 +6,21 @@ import '@/styles/recon.css';
 /** Below this the front/back of the reconstruction may be swapped. */
 export const SIGN_CONFIDENCE_OK = 0.6;
 
+/** "Real" (raw reconstruction only) is still a code path in the viewer but not offered here. */
 const MODES: Array<{ id: RealCarMode; label: string; title: string }> = [
-  { id: 'net', label: 'Net', title: 'Només el model net, pintat amb els colors del vídeo' },
-  { id: 'mixt', label: 'Mixt', title: 'Reconstrucció del vídeo amb el model net translúcid' },
-  { id: 'real', label: 'Real', title: 'Només la reconstrucció del vídeo' },
+  { id: 'combinat', label: 'Combinat', title: 'La reconstrucció del teu vídeo sobre el model 3D, que omple els forats' },
+  { id: 'model', label: 'Només model', title: 'Només el model 3D, pintat amb els colors del teu vídeo' },
 ];
 
 export interface RealCarState {
   splat: RealCarStatus;
   bake: RealCarStatus;
+  /** Clean + snap of the reconstruction onto the model ("Combinat"). */
+  clean: RealCarStatus;
   /** Colour-bake progress (0–100) while painting from the video frames. */
   bakePct?: number;
+  /** Clean + snap progress (0–100). */
+  cleanPct?: number;
 }
 
 interface Props {
@@ -27,24 +31,29 @@ interface Props {
   liveHref: string;
 }
 
-/** "El teu cotxe" with the fitted generic car: Net · Mixt · Real + honest badges. */
+/** "El teu cotxe" with the fitted car: Combinat · Només model + honest badges. */
 export function RealCarBar({ mode, onMode, status, state, liveHref }: Props) {
   const conf = status.align?.sign_confidence ?? 0;
   const baked = state.bake === 'ready';
+  const combined = mode === 'combinat';
+  // The combined badge only once the cleaned reconstruction is actually on screen.
+  const showingSplat = mode === 'real' || (combined && state.clean === 'ready' && state.splat === 'ready');
   const badge =
     mode === 'real'
       ? 'Reconstrucció del vídeo · danys situats amb el model ajustat'
-      : mode === 'mixt'
-        ? 'Reconstrucció del vídeo + model net ajustat'
+      : showingSplat
+        ? 'El teu cotxe: vídeo real + model 3D'
         : baked
-          ? 'Model net ajustat al teu cotxe · colors del vídeo'
-          : 'Model net ajustat al teu cotxe';
+          ? 'Model 3D amb els colors del teu vídeo'
+          : 'Model 3D ajustat al teu cotxe';
   const busy =
-    mode !== 'net' && state.splat === 'loading'
-      ? 'Carregant la reconstrucció…'
-      : mode !== 'real' && state.bake === 'loading'
-        ? `Pintant el model amb el teu vídeo…${state.bakePct ? ` ${state.bakePct} %` : ''}`
-        : null;
+    combined && state.clean === 'loading'
+      ? `Netejant la reconstrucció…${state.cleanPct ? ` ${state.cleanPct} %` : ''}`
+      : (combined && state.clean === 'ready' && state.splat === 'loading') || (mode === 'real' && state.splat === 'loading')
+        ? 'Carregant la reconstrucció…'
+        : mode !== 'real' && state.bake === 'loading'
+          ? `Pintant el model amb el teu vídeo…${state.bakePct ? ` ${state.bakePct} %` : ''}`
+          : null;
   const q = status.quality;
   return (
     <div className="realcar-bar">
@@ -66,7 +75,12 @@ export function RealCarBar({ mode, onMode, status, state, liveHref }: Props) {
         </span>
       )}
       {state.bake === 'error' && mode !== 'real' && <span className="realcar-note">No s'han pogut treure els colors del vídeo.</span>}
-      {state.splat === 'error' && mode !== 'net' && <span className="realcar-note warn">No s'ha pogut carregar la reconstrucció.</span>}
+      {combined && state.clean === 'error' && (
+        <span className="realcar-note warn">No s'ha pogut encaixar la reconstrucció al model: es mostra només el model.</span>
+      )}
+      {state.splat === 'error' && (mode === 'real' || (combined && state.clean === 'ready')) && (
+        <span className="realcar-note warn">No s'ha pogut carregar la reconstrucció.</span>
+      )}
       {conf < SIGN_CONFIDENCE_OK && (
         <span className="realcar-note warn">
           <AlertTriangle size={12} aria-hidden="true" /> Orientació dubtosa: pot ser que davant i darrere estiguin girats

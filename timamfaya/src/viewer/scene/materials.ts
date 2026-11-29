@@ -160,31 +160,34 @@ export function setBakedColors(mesh: THREE.Mesh, colors: Float32Array | null) {
 }
 
 /** How the generic car is drawn next to the reconstruction splat. */
-export type CarLook = 'solid' | 'ghost' | 'occluder';
+export type CarLook = 'solid' | 'opaque' | 'ghost' | 'occluder';
 
-/** Opacity of the generic car over the reconstruction in "Mixt". */
+/** Opacity of the generic car over the reconstruction in "ghost". */
 const GHOST_OPACITY = 0.25;
 /**
- * Render order of the generic car when the splat is shown. The splat is a transparent,
+ * Render order of the generic car when the raw splat is shown. The splat is a transparent,
  * depth-tested, non-depth-writing mesh (renderOrder 0): drawing the car AFTER it means the
  * car never punches holes in the splat, while it still writes depth so the damage markers
- * (renderOrder ≥ 10, depth-tested) on the far side stay hidden.
+ * (renderOrder ≥ 9) on the far side stay hidden.
  */
 const OVERLAY_ORDER = 5;
 
 /**
  * - solid: the GLB as loaded (opaque paint, transparent glass).
- * - ghost: translucent (Mixt) — still writes depth so far-side pins are hidden.
- * - occluder: draws no colour at all (Real) but keeps raycasts, zone taps and pin occlusion.
+ * - opaque: everything opaque and depth-writing, glass included ("Combinat"): drawn in three's
+ *   opaque pass, i.e. BEFORE the (transparent) cleaned splat, so the splat is depth-tested
+ *   against it — the far side is hidden, holes show the car, never the background.
+ * - ghost: translucent — still writes depth so far-side pins are hidden.
+ * - occluder: draws no colour at all (raw "Real") but keeps raycasts, zone taps and pin occlusion.
  */
 export function applyLook(mesh: THREE.Mesh, look: CarLook) {
   const material = mesh.material as THREE.Material;
   const { orig } = carMaterialData(material);
-  const transparent = look === 'solid' ? orig.transparent : true;
+  const transparent = look === 'solid' ? orig.transparent : look !== 'opaque';
   if (material.transparent !== transparent) material.needsUpdate = true;
   material.transparent = transparent;
-  material.opacity = look === 'ghost' ? orig.opacity * GHOST_OPACITY : orig.opacity;
+  material.opacity = look === 'ghost' ? orig.opacity * GHOST_OPACITY : look === 'opaque' ? 1 : orig.opacity;
   material.depthWrite = look === 'solid' ? orig.depthWrite : true;
   material.colorWrite = look !== 'occluder';
-  mesh.renderOrder = look === 'solid' ? 0 : OVERLAY_ORDER;
+  mesh.renderOrder = look === 'solid' || look === 'opaque' ? 0 : OVERLAY_ORDER;
 }

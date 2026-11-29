@@ -68,7 +68,7 @@
 /* Phones: one compact row so the car stays visible (details live in the sheet / live page). */
 @media (max-width: 600px) {
   .realcar-bar { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; bottom: 46px; }
-  .realcar-bar .recon-badge { font-size: 11px; padding: 3px 8px; max-width: calc(100vw - 210px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-block; }
+  .realcar-bar .recon-badge { font-size: 11px; padding: 3px 8px; max-width: calc(100vw - 240px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-block; }
   .realcar-bar .realcar-note:not(.warn), .realcar-bar .recon-live-link { display: none; }
   .realcar-bar .realcar-note.warn { flex-basis: 100%; }
   .realcar-bar .realcar-note.is-progress { display: inline-flex; flex-basis: 100%; }

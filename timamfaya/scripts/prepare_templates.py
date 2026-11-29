@@ -76,7 +76,25 @@ def orient_and_normalise(m: trimesh.Trimesh, front: str, up: str) -> trimesh.Tri
     return m
 
 
+def decimate(m: trimesh.Trimesh, target_faces: int) -> trimesh.Trimesh:
+    """Dense Sketchfab models -> phone-friendly, keeping per-vertex colours (averaged over the
+    original vertices collapsed into each kept one). Needs `fast-simplification`."""
+    import fast_simplification as fs
+    v, f = np.asarray(m.vertices, dtype=np.float32), np.asarray(m.faces, dtype=np.int64)
+    col = np.asarray(m.visual.vertex_colors, dtype=float)
+    reduction = 1 - target_faces / len(f)
+    _, _, collapses = fs.simplify(v, f, target_reduction=reduction, return_collapses=True)
+    v2, f2, mapping = fs.replay_simplification(v, f, collapses)
+    sums = np.zeros((len(v2), 4)); cnt = np.zeros(len(v2))
+    np.add.at(sums, mapping, col); np.add.at(cnt, mapping, 1)
+    out = trimesh.Trimesh(v2, f2, process=False)
+    out.visual = trimesh.visual.ColorVisuals(out, vertex_colors=np.clip(sums / np.maximum(cnt, 1)[:, None], 0, 255).astype(np.uint8))
+    return out
+
+
 def densify(m: trimesh.Trimesh) -> trimesh.Trimesh:
+    if len(m.faces) > MAX_FACES:
+        return decimate(m, MAX_FACES)
     v, f = m.vertices, m.faces
     col = np.asarray(m.visual.vertex_colors, dtype=float)
     while len(f) * 4 <= MAX_FACES:

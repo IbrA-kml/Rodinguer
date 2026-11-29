@@ -173,14 +173,19 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
   const fit = recon.status?.status === 'done' && recon.status.align?.ok ? recon.status.align : null;
   const fitted = mode === 'recon' && !!fit && !!session && !!videoId;
   const [carModePick, setCarModePick] = useState<RealCarMode | null>(null);
-  const carMode: RealCarMode = carModePick ?? 'net'; // the clean car is the default; Mixt/Real show the raw reconstruction
-  const [realState, setRealState] = useState<RealCarState>({ splat: 'loading', bake: 'loading' });
+  // Default: the cleaned reconstruction snapped onto the coloured model ("Combinat").
+  const carMode: RealCarMode = carModePick ?? 'combinat';
+  const [realState, setRealState] = useState<RealCarState>({ splat: 'loading', bake: 'loading', clean: 'loading' });
   const onRealStatus = useCallback<NonNullable<RealCarProps['onStatus']>>((part, st) => {
     setRealState(prev => (prev[part] === st ? prev : { ...prev, [part]: st }));
   }, []);
   const onBakeProgress = useCallback((f: number) => {
     const pct = Math.round(f * 100);
     setRealState(prev => (prev.bakePct === pct ? prev : { ...prev, bakePct: pct }));
+  }, []);
+  const onCleanProgress = useCallback((f: number) => {
+    const pct = Math.round(f * 100);
+    setRealState(prev => (prev.cleanPct === pct ? prev : { ...prev, cleanPct: pct }));
   }, []);
   const realCar = useMemo<RealCarProps | undefined>(
     () => (fitted && fit && session && videoId
@@ -193,9 +198,10 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
           texBase: `/demo/recon/${encodeURIComponent(session)}/${encodeURIComponent(videoId)}/preview`,
           onStatus: onRealStatus,
           onProgress: onBakeProgress,
+          onCleanProgress,
         }
       : undefined),
-    [fitted, fit, session, videoId, carMode, onRealStatus, onBakeProgress],
+    [fitted, fit, session, videoId, carMode, onRealStatus, onBakeProgress, onCleanProgress],
   );
   const fitBox = fitted && fit ? fit.box_m : undefined;
   const liveHref = session && videoId ? `?s=${encodeURIComponent(session)}&v=${encodeURIComponent(videoId)}&live=1` : '';
