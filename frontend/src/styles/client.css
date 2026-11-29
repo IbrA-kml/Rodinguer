@@ -716,7 +716,10 @@
 }
 .cl-report-pos { font-weight: 700; }
 .cl-report-danos li { display: flex; gap: 10px; align-items: baseline; font-size: var(--fs-sm); }
-.cl-report .btn { justify-self: start; }
+.cl-report-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cl-report-actions .tag-sample { color: var(--ink); }
+.cl-report-actions .tag-solana.ok { color: var(--ok); }
+.cl-report-actions .tag-solana.warn, .cl-report-actions .tag-solana-error { color: var(--warn-ink); }
 @media (max-width: 640px) {
   .cl-report-tires li { grid-template-columns: 1fr auto; }
   .cl-report-tires li > :nth-child(2), .cl-report-tires li > :nth-child(3) { grid-column: 1 / -1; }

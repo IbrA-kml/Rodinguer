@@ -1,6 +1,7 @@
 import { CircleCheck, FileDown, Hourglass } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/auth/AuthContext';
+import { SolanaSeal } from '@/components/panel/SolanaSeal';
 import type { Ficha, TireAnalysis, TirePosition } from '@/data/types';
 import { cx } from '@/lib/format';
 import { HEALTH_LABEL, POSITIONS, POSITION_LABEL, formatDepth, lifeRatio, minDepth, tireHealth } from '@/lib/tires';
@@ -102,9 +103,12 @@ export function ClientReportCard({ plate }: { plate: string }) {
         <p className="cl-report-empty">Sin daños en la carrocería.</p>
       )}
 
-      <a className="btn btn-dark btn-md" href={reportUrl(rep.session_id)} target="_blank" rel="noreferrer">
-        <FileDown aria-hidden /> Descargar el informe (PDF)
-      </a>
+      <div className="cl-report-actions">
+        <a className="btn btn-dark btn-md" href={reportUrl(rep.session_id)} target="_blank" rel="noreferrer">
+          <FileDown aria-hidden /> Descargar el informe (PDF)
+        </a>
+        <SolanaSeal key={rep.session_id} session={rep.session_id} />
+      </div>
     </section>
   );
 }

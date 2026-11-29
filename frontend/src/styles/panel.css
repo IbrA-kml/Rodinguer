@@ -441,12 +441,11 @@
   font-size: var(--fs-xs);
   color: #d3d5d8;
 }
-/* Sello de Solana junto a la etiqueta de Tiger Data */
+/* Sello de Solana del informe aprobado */
 .tag-solana {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-left: 6px;
   text-decoration: none;
   font: inherit;
   font-size: var(--fs-xs);
@@ -470,8 +469,8 @@
 .vehicle-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
-  flex-shrink: 0;
 }
 .only-desktop {
   display: contents;
@@ -1668,8 +1667,7 @@
     padding: 12px var(--page-pad) calc(12px + env(safe-area-inset-bottom));
     background: var(--carbon);
   }
-  .cta-mobile .btn-lg {
-    --btn-h: 52px;
+  .cta-mobile .btn {
     padding: 0 10px;
     font-size: 14px;
   }

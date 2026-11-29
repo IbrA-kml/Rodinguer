@@ -87,7 +87,6 @@ export default function Panel() {
   const { apiFetch } = useAuth();
   /** Inspecciones reales (Tiger Data) primero; luego los coches de demostración. */
   const [plates, setPlates] = useState(MOCK_PLATES);
-  const [dbState, setDbState] = useState<'loading' | 'ok' | 'error'>('loading');
   useEffect(() => {
     let cancelled = false;
     fetchWorkshopRecords(apiFetch)
@@ -96,10 +95,9 @@ export default function Panel() {
         for (const r of records) store.set(r.vehicle.plate, r);
         const real = records.map(labelOf);
         setPlates([...real, ...MOCK_PLATES.filter((m) => !real.some((x) => x.plate === m.plate))]);
-        setDbState('ok');
         if (real.length && !params.get('m')) setParams({ m: real[0]!.plate }, { replace: true });
       })
-      .catch(() => !cancelled && setDbState('error'));
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -277,12 +275,12 @@ export default function Panel() {
   const setWorkStatus = (status: JobStatus) => update(plate, (r) => (r.job ? { ...r, job: { ...r.job, status } } : r));
 
   const videoBtn = (block?: boolean) => (
-    <Button size="lg" block={block} icon={<Video />} onClick={() => videoInput.current?.click()} loading={busy}>
+    <Button block={block} icon={<Video />} onClick={() => videoInput.current?.click()} loading={busy}>
       Grabar vídeo 360°
     </Button>
   );
   const tireBtn = (block?: boolean) => (
-    <Button size="lg" variant="light" block={block} icon={<CircleDot />} onClick={() => {
+    <Button variant="light" block={block} icon={<CircleDot />} onClick={() => {
         sheetPlate.current = plate;
         setTireSheet(true);
       }}>
@@ -302,15 +300,16 @@ export default function Panel() {
         : null;
   const pdfBtn = record.approval && record.session ? (
     <span className="approve-done">
-      <a className="btn btn-outline btn-lg" href={api.reportUrl(record.session)} target="_blank" rel="noreferrer">
+      <a className="btn btn-outline" href={api.reportUrl(record.session)} target="_blank" rel="noreferrer">
         <FileDown aria-hidden /> Informe del cliente (PDF)
       </a>
       <span className="tag-sample approve-tag" title={`OK de ${record.approval.by ?? 'el mecánico'} · ${new Date(record.approval.at).toLocaleString('es-ES')}`}>
         <CircleCheck aria-hidden /> Enviado al cliente
       </span>
+      <SolanaSeal key={record.session} session={record.session} />
     </span>
   ) : (
-    <Button size="lg" variant="outline" icon={<Send />} disabled={!!approveBlock} title={approveBlock ?? 'Revisado todo: genera el informe del cliente'} onClick={() => setApproveSheet(true)}>
+    <Button variant="outline" icon={<Send />} disabled={!!approveBlock} title={approveBlock ?? 'Revisado todo: genera el informe del cliente'} onClick={() => setApproveSheet(true)}>
       Dar el OK al informe
     </Button>
   );
@@ -352,17 +351,6 @@ export default function Panel() {
                   {[v.year, v.odometer_km != null ? formatKm(v.odometer_km) : 'km sin registrar'].filter(Boolean).join(' · ')}
                 </span>
                 {record.sample && <span className="tag-sample">Datos de demostración</span>}
-                {!record.sample && record.session && dbState === 'ok' && (
-                  <span className="tag-sample" title={`Sesión ${record.session} · guardada por la IA en Tiger Data`}>
-                    Tiger Data
-                  </span>
-                )}
-                {!record.sample && record.session && dbState === 'ok' && <SolanaSeal session={record.session} />}
-                {dbState === 'error' && record.sample && (
-                  <span className="tag-sample" title="No se han podido leer las inspecciones de Tiger Data (API en :4000)">
-                    Sin conexión con Tiger Data
-                  </span>
-                )}
               </p>
             </div>
             <ServiceSticker last={record.history[0]} />
