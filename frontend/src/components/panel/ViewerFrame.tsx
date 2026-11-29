@@ -74,6 +74,21 @@ export function ViewerFrame({
         <h2 id="viewer-title">
           <ChalkTitle>Vehicle</ChalkTitle>
         </h2>
+        <div className="viewer-head-right">
+        {mode === '3d' && src && (
+          <div className="viewer-tools">
+            {fullHref && (
+              <Link className="viewer-tool" to={fullHref} title="Obre la secció Model 3D">
+                <Expand aria-hidden />
+                <span>Vista completa</span>
+              </Link>
+            )}
+            <button type="button" className="viewer-tool" onClick={fs.enter} title="Pantalla completa">
+              <Maximize2 aria-hidden />
+              <span className="sr-only">Pantalla completa</span>
+            </button>
+          </div>
+        )}
         <div className={cx('viewer-toggle', mode === '2d' && 'is-2d')} role="radiogroup" aria-label="Vista del vehicle">
           <span className="viewer-toggle-thumb" aria-hidden />
           {(
@@ -94,22 +109,15 @@ export function ViewerFrame({
             </button>
           ))}
         </div>
+        </div>
       </div>
 
       <div ref={stage} className={cx('viewer-stage', fs.pseudo && 'is-pseudo-fs', fs.active && 'is-fs')} data-viewer-slot="marc-3d">
-        {mode === '3d' && src && (
-          <div className="viewer-tools">
-            {fullHref && !fs.active && (
-              <Link className="viewer-tool" to={fullHref} title="Obre la secció Model 3D">
-                <Expand aria-hidden />
-                <span>Vista completa</span>
-              </Link>
-            )}
-            <button type="button" className="viewer-tool" onClick={fs.toggle} aria-pressed={fs.active}>
-              {fs.active ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
-              <span>{fs.active ? 'Surt' : 'Pantalla completa'}</span>
-            </button>
-          </div>
+        {fs.active && (
+          <button type="button" className="viewer-tool viewer-fs-exit" onClick={fs.exit}>
+            <Minimize2 aria-hidden />
+            <span>Surt</span>
+          </button>
         )}
         {mode === '2d' ? (
           <>
