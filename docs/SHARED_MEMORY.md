@@ -163,6 +163,11 @@ Atenció:
 
 ## 7. Registre de Sessions / Handoff Log (afegir noves entrades a dalt)
 
+- **2026-11-29 · Branca `rodi-vision-unificat`: tot junt (Claude Code, Jordi)**
+  - `[IMPLEMENTAT/PROVAT]` Branca nova des de `demo` amb `lector-rapido`, `ia360-referencia`, `captura-rapida`, `feat/frontend-ui` (web + Auth0 + Tiger Data + Solana + ElevenLabs + portal de client), `render-wow` (visor 3D, reconstrucció, danys 360°) i `mobile/`. Cap altra branca tocada. No hi entra `lector-flanco` (el seu photo_reader v0 només detecta monedes i empitjoraria la captura ràpida).
+  - `[IMPLEMENTAT/PROVAT]` Web: «Revisar neumático» = ràfaga del flanc (cada foto s'analitza al moment) i profunditat per solcs amb l'arc; semàfor del repte (<1,6 / 1,6–3 / 3–4 / ≥4 mm) i % de vida útil fins al límit legal (1,6 mm). El visor 3D (`/demo/3d/`) dins del panell. Prova extrem a extrem local: web → IA → Tiger Data (T125/70D17, DOT 2822).
+  - `[IMPLEMENTAT/PROVAT]` `/demo/grooves` desa l'estimació a la roda (`grooves.json`, mètode `groove_reference`, solc esquerre = exterior). `grade_cli parse` (nivell 1) i `grade_cli tread --image` (nivell 3 des de foto). 119 proves de backend superades.
+  - `[PENDENT]` Precisió del nivell 3 contra profundímetre en pneumàtics no vistos; posar `TIGERDATA_DATABASE_URL` al Mac Mini; esborrar de Tiger Data les inspeccions «PRUEBA … (borrar)».
 - **2026-11-29 · Demo de profunditat per solc**
   - Prova d’ús reportada per l’usuari: l’estimació automàtica de la demo funciona bé. Pendent de quantificar l’error amb profundímetre en pneumàtics nous.
   - `[IMPLEMENTAT/PROVAT]` En capturar, la demo mostra automàticament tres estimacions en mm, una per retall. Amb dos pneumàtics de referència i lectures diferents, pondera per semblança. Desplegat al Mac Mini (`0d22da5`), amb 20 proves de demo superades. L'API en servei torna 5/5/5 i 6,5/6,5/6,5 per a les dues fotos del dataset. Precisió en pneumàtics nous pendent de validar.
