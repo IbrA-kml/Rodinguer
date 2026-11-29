@@ -164,6 +164,7 @@ Atenció:
 ## 7. Registre de Sessions / Handoff Log (afegir noves entrades a dalt)
 
 - **2026-11-29 · Demo de profunditat per solc**
+  - `[IMPLEMENTAT/PROVAT]` Segon pneumàtic privat importat al Mac Mini amb 6,5 mm als tres solcs. Foto reflectida i reenquadrada per alinear els tres retalls amb el protocol. S'han verificat les dues referències.
   - `[IMPLEMENTAT/PROVAT]` El visor mostra un arc seguint el contorn dret de la goma i la guia prèvia n’il·lustra l’encaix. La captura continua en format 3:4.
   - `[IMPLEMENTAT/PROVAT]` `/demo` incorpora una guia de posa obliqua abans d'obrir la càmera i tres marques sobre la previsualització 3:4. `POST /demo/grooves` desa exemples etiquetats o compara tres retalls separats (esquerra, centre i dreta de la imatge) per veïns més propers. Exclou el pneumàtic consultat i necessita almenys tres altres pneumàtics i dues profunditats diferents per a cada solc. Resultat experimental amb revisió obligatòria.
   - `[IMPLEMENTAT/PROVAT]` Primer exemple privat `roda-001` importat localment amb tres lectures corregides a 5 mm segons la indicació de l'usuari. Dataset ignorat per Git. Les proves de l'API cobreixen l'abstenció i les etiquetes independents. El flux de càmera queda pendent de prova en un mòbil físic. Suite de backend: 109 proves superades. La prova del CLI de flanc amb pesos absents també falla a la base `96e2e80`.
