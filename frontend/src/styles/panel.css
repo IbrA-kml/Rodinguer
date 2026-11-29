@@ -366,6 +366,32 @@
   font-size: var(--fs-xs);
   color: #d3d5d8;
 }
+/* Sello de Solana junto a la etiqueta de Tiger Data */
+.tag-solana {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  text-decoration: none;
+  font: inherit;
+  font-size: var(--fs-xs);
+  background: none;
+  cursor: pointer;
+}
+.tag-solana svg { width: 12px; height: 12px; }
+.tag-solana.ok { color: #7ee2a8; border-color: #3f8f63; }
+.tag-solana.warn { color: #f0c36a; border-color: #9a7a35; }
+.tag-solana.action { color: #f4f4f5; border-color: #8a8d93; }
+.tag-solana.action:hover:not(:disabled), .tag-solana.ok:hover { border-color: #d3d5d8; }
+.tag-solana:focus-visible { outline: 2px solid var(--accent, #f2d14b); outline-offset: 2px; }
+.tag-solana:disabled { opacity: 0.6; cursor: progress; }
+.tag-solana-error {
+  display: block;
+  margin-top: 6px;
+  font-size: var(--fs-xs);
+  color: #f0c36a;
+  overflow-wrap: anywhere;
+}
 .vehicle-actions {
   display: flex;
   align-items: center;

@@ -5,3 +5,13 @@
 .env.*.local
 .elevenlabs/
 *elevenlabs*credentials*
+
+# Dependencias
+node_modules/
+
+# Clave local de Solana (devnet)
+server/.solana/
+.solana/
+
+# Archivos subidos por la API (vídeos 360° y fotos de ruedas)
+server/uploads/

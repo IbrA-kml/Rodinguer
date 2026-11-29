@@ -17,10 +17,15 @@ import { formatKm } from '@/lib/format';
 import { playLoginEntrance, playVehicleSwitch } from '@/lib/motion';
 import { POSITIONS, isUneven, minDepth, tireHealth, LEGAL_MIN_MM } from '@/lib/tires';
 import * as api from '@/services/rodiApi';
+import { fetchInspections } from '@/services/inspections';
+import { SolanaSeal } from '@/components/panel/SolanaSeal';
+import { useAuth } from '@/auth/AuthContext';
 
 /** Registros de la sesión del navegador (los cambios se pierden al recargar). */
 const store = new Map(MOCK_VEHICLES.map((r) => [r.vehicle.plate, structuredClone(r)]));
-const PLATES = MOCK_VEHICLES.map((r) => ({ plate: r.vehicle.plate, label: `${r.vehicle.make} ${r.vehicle.model}` }));
+const labelOf = (r: VehicleRecord) => ({ plate: r.vehicle.plate, label: `${r.vehicle.make} ${r.vehicle.model}`.trim() });
+/** Coches de demostración; las inspecciones de Tiger Data se añaden delante al cargar el panel. */
+const MOCK_PLATES = MOCK_VEHICLES.map(labelOf);
 
 /** Estado de la subida y el análisis del vídeo 360° de un vehículo. */
 /** Fallos seguidos al consultar el análisis antes de darlo por perdido. */
@@ -75,7 +80,29 @@ function buildItems(r: VehicleRecord): ListItem[] {
 
 export default function Panel() {
   const [params, setParams] = useSearchParams();
-  const plate = params.get('m') && store.has(params.get('m')!) ? params.get('m')! : PLATES[0]!.plate;
+  const { apiFetch } = useAuth();
+  /** Inspecciones reales (Tiger Data) primero; luego los coches de demostración. */
+  const [plates, setPlates] = useState(MOCK_PLATES);
+  const [dbState, setDbState] = useState<'loading' | 'ok' | 'error'>('loading');
+  useEffect(() => {
+    let cancelled = false;
+    fetchInspections(apiFetch)
+      .then((records) => {
+        if (cancelled) return;
+        for (const r of records) store.set(r.vehicle.plate, r);
+        const real = records.map(labelOf);
+        setPlates([...real, ...MOCK_PLATES.filter((m) => !real.some((x) => x.plate === m.plate))]);
+        setDbState('ok');
+        if (real.length && !params.get('m')) setParams({ m: real[0]!.plate }, { replace: true });
+      })
+      .catch(() => !cancelled && setDbState('error'));
+    return () => {
+      cancelled = true;
+    };
+    // una carga al entrar al panel
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const plate = params.get('m') && store.has(params.get('m')!) ? params.get('m')! : plates[0]!.plate;
   const [record, setRecord] = useState<VehicleRecord>(() => store.get(plate)!);
   /** Elemento "caliente" (hover o foco) compartido por la lista y el esquema: `d-<id>` o `t-<rueda>`. */
   const [hot, setHot] = useState<string | null>(null);
@@ -265,7 +292,7 @@ export default function Panel() {
   return (
     <div className="app" ref={rootRef}>
       <AppHeader
-        plates={PLATES}
+        plates={plates}
         current={plate}
         onSelect={(p) => setParams({ m: p })}
         history={record.history}
@@ -279,6 +306,17 @@ export default function Panel() {
             <p className="vehicle-sub num">
               {[v.year, v.odometer_km != null ? formatKm(v.odometer_km) : 'km sin registrar'].filter(Boolean).join(' · ')}
               {record.sample && <span className="tag-sample">Datos de demostración</span>}
+              {!record.sample && record.session && dbState === 'ok' && (
+                <span className="tag-sample" title={`Sesión ${record.session} · guardada por la IA en Tiger Data`}>
+                  Tiger Data
+                </span>
+              )}
+              {!record.sample && record.session && dbState === 'ok' && <SolanaSeal session={record.session} />}
+              {dbState === 'error' && record.sample && (
+                <span className="tag-sample" title="No se han podido leer las inspecciones de Tiger Data (API en :4000)">
+                  Sin conexión con Tiger Data
+                </span>
+              )}
             </p>
           </div>
           <div className="vehicle-actions">
