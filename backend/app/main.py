@@ -30,7 +30,17 @@ if (_DEMO_3D / "index.html").is_file():
         q = request.url.query
         return RedirectResponse("/demo/3d/" + (f"?{q}" if q else ""))
 
-    app.mount("/demo/3d", StaticFiles(directory=_DEMO_3D, html=True), name="demo-3d")
+    class _Demo3DFiles(StaticFiles):
+        """index.html must be revalidated on every load (hashed assets can be cached): without
+        it phones kept showing the previous deploy."""
+
+        async def get_response(self, path, scope):
+            response = await super().get_response(path, scope)
+            if path in ("", ".", "index.html") or path.endswith(".html") or path.endswith(".json"):
+                response.headers["Cache-Control"] = "no-cache"
+            return response
+
+    app.mount("/demo/3d", _Demo3DFiles(directory=_DEMO_3D, html=True), name="demo-3d")
 
 
 @app.get("/health")
