@@ -56,7 +56,10 @@ const VEHICLE_COLUMNS = `
   v.id, v.license_plate, v.vin, v.make, v.model, v.year, v.vehicle_type, v.odometer_km, v.created_at,
   (SELECT row_to_json(j) FROM (
      SELECT job_id, status, created_at, completed_at,
-            COALESCE(jsonb_array_length(ai_ficha->'danos'), 0) AS damage_count
+            -- mateix criteri que la demo: «danys» = confiança ≥ 50 % o informe de Rodi; la resta, possibles
+            (SELECT COUNT(*)::int FROM jsonb_array_elements(COALESCE(ai_ficha->'danos', '[]'::jsonb)) d
+              WHERE d->>'metodo_zona' = 'referencia' OR COALESCE((d->>'confianza')::float, 0) >= 0.5) AS damage_count,
+            COALESCE(jsonb_array_length(ai_ficha->'danos'), 0) AS detection_count
        FROM video_360_jobs WHERE vehicle_id = v.id ORDER BY created_at DESC LIMIT 1
    ) j) AS last_video,
   (SELECT COUNT(*)::int FROM tire_photo_jobs WHERE vehicle_id = v.id) AS photo_count,

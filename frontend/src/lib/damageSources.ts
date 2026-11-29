@@ -42,3 +42,32 @@ export function allDamages(ficha: Ficha | null, fichaIa: Ficha | null | undefine
     ...(main === 'rodi' ? fichaIa?.danos ?? [] : []).map((d) => ({ ...d, source: 'ia' as const })),
   ];
 }
+
+/**
+ * Mismo criterio que la demo (backend/app/demo/index.html, `SURE`): por debajo del 50 % el propio
+ * modelo duda, así que es un «posible» que se enseña plegado para revisarlo a ojo; quitaba
+ * muchísimos falsos positivos. Los daños del informe de Rodi siempre cuentan.
+ */
+export const SURE_CONFIDENCE = 0.5;
+
+export const isSure = (d: Pick<Dano, 'confianza' | 'metodo_zona'>) =>
+  d.metodo_zona === 'referencia' || d.confianza >= SURE_CONFIDENCE;
+
+/** Confianza de la IA en texto: «55 %». */
+export const pct = (c: number) => `${Math.round(c * 100)} %`;
+
+/** Tipus de dany de la IA en català (mateixa llista que el visor 3D, timamfaya/src/ficha/labels.ts). */
+const TIPO_LABEL: Record<string, string> = {
+  rayada: 'Ratllada',
+  abolladura: 'Bony',
+  grieta: 'Fissura',
+  picotazo: 'Cop de pedra',
+  pintura_deteriorada: 'Pintura deteriorada',
+  pieza_faltante: 'Peça que falta',
+  optica_deteriorada: 'Òptica deteriorada',
+  cristal_roto: 'Vidre trencat',
+  llanta_rascada: 'Llanta rascada',
+};
+
+/** Títol d'un dany: el tipus en català; si no és conegut, la descripció tal qual. */
+export const damageTitle = (d: Pick<Dano, 'tipo' | 'descripcion'>) => TIPO_LABEL[(d.tipo ?? '').toLowerCase()] ?? d.descripcion;

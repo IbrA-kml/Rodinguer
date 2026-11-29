@@ -1,5 +1,4 @@
-import { Box, Expand, Maximize2, Minimize2 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Box, Maximize2, Minimize2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChalkTitle } from '@/components/chalk/Chalk';
 import { cx } from '@/lib/format';
@@ -27,7 +26,6 @@ export function ViewerFrame({
   onDano,
   focusDano = null,
   footer,
-  fullHref = null,
   children,
 }: {
   plate: string;
@@ -39,8 +37,6 @@ export function ViewerFrame({
   /** Daño elegido en la lista del panel: el 3D lo enfoca. */
   focusDano?: number | null;
   footer: ReactNode;
-  /** Secció «Model 3D» de la web (visor sencer, amb pantalla completa). */
-  fullHref?: string | null;
   children: ReactNode;
 }) {
   const [mode, setMode] = useState<Mode>('2d');
@@ -53,6 +49,9 @@ export function ViewerFrame({
   const stage = useRef<HTMLDivElement>(null);
   const fs = useFullscreen(stage);
   const viewerOrigin = new URL(MARC_3D_URL, window.location.href).origin;
+  // petit = cotxe + «Model real / Model 3D»; a pantalla completa, el «Combinat» sencer
+  const postUi = () => frame.current?.contentWindow?.postMessage({ type: 'rodi:ui', full: fs.active }, viewerOrigin);
+  useEffect(postUi, [fs.active, viewerOrigin]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!onDano) return;
@@ -76,18 +75,10 @@ export function ViewerFrame({
         </h2>
         <div className="viewer-head-right">
         {mode === '3d' && src && (
-          <div className="viewer-tools">
-            {fullHref && (
-              <Link className="viewer-tool" to={fullHref} title="Obre la secció Model 3D">
-                <Expand aria-hidden />
-                <span>Vista completa</span>
-              </Link>
-            )}
-            <button type="button" className="viewer-tool" onClick={fs.enter} title="Pantalla completa">
-              <Maximize2 aria-hidden />
-              <span className="sr-only">Pantalla completa</span>
-            </button>
-          </div>
+          <button type="button" className="viewer-tool is-icon" onClick={fs.enter} title="Pantalla completa (Combinat)">
+            <Maximize2 aria-hidden />
+            <span className="sr-only">Pantalla completa</span>
+          </button>
         )}
         <div className={cx('viewer-toggle', mode === '2d' && 'is-2d')} role="radiogroup" aria-label="Vista del vehicle">
           <span className="viewer-toggle-thumb" aria-hidden />
@@ -130,7 +121,10 @@ export function ViewerFrame({
             title={`Model 3D del vehicle ${plate}`}
             src={src}
             allow="fullscreen; xr-spatial-tracking"
-            onLoad={() => frame.current?.contentWindow?.postMessage({ type: 'rodi:focus', id: focusDano }, viewerOrigin)}
+            onLoad={() => {
+              frame.current?.contentWindow?.postMessage({ type: 'rodi:focus', id: focusDano }, viewerOrigin);
+              postUi();
+            }}
           />
         ) : (
           <div className="viewer-empty">

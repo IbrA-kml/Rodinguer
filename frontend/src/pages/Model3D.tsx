@@ -1,11 +1,11 @@
-import { AlertTriangle, ArrowLeft, Box, Loader2, Maximize2, Minimize2, RotateCw } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Box, ChevronDown, Loader2, Maximize2, Minimize2, RotateCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import { PlateBadge } from '@/components/client/ClientHeader';
 import { zoneName } from '@/components/panel/VehicleDiagram';
 import type { Ficha, Severidad } from '@/data/types';
-import { SOURCE_META, fromViewerId, isReference, mainSource, viewerId, type DamageSource } from '@/lib/damageSources';
+import { SOURCE_META, damageTitle, fromViewerId, isReference, isSure, mainSource, pct, viewerId, type DamageSource } from '@/lib/damageSources';
 import { cx } from '@/lib/format';
 import { useFullscreen } from '@/lib/useFullscreen';
 import { getVehicle } from '@/services/client';
@@ -44,6 +44,7 @@ interface Row {
   zona: string;
   severidad: Severidad;
   confianza: number;
+  sure: boolean;
   image: string | null;
 }
 
@@ -57,10 +58,11 @@ function rowsFor(car: Car): Row[] {
       return {
         key: shift ? viewerId('ia', d.id) : d.id,
         source,
-        title: d.descripcion,
+        title: damageTitle(d),
         zona: d.zona,
         severidad: d.severidad,
         confianza: d.confianza,
+        sure: isSure(d),
         image: img && car.evidenceBase ? car.evidenceBase + img : null,
       };
     });
@@ -171,6 +173,10 @@ function Model3DView({ car }: { car: Car }) {
     : null;
 
   const post = useCallback((msg: unknown) => frame.current?.contentWindow?.postMessage(msg, viewerOrigin), [viewerOrigin]);
+  // a pantalla completa el visor torna al «Combinat» sencer; si no, compacte
+  useEffect(() => {
+    post({ type: 'rodi:ui', full: fs.active });
+  }, [fs.active, post]);
 
   // el visor avisa del dany tocat → es ressalta a la llista
   useEffect(() => {
@@ -182,12 +188,13 @@ function Model3DView({ car }: { car: Car }) {
       if (id != null) {
         const { source } = fromViewerId(id);
         if (twoSources && filter !== 'tot' && filter !== source) setFilter('tot');
+        if (rows.some((r) => r.key === id && !r.sure)) setShowMaybe(true);
         requestAnimationFrame(() => document.getElementById(`m3d-row-${id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
       }
     };
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
-  }, [viewerOrigin, twoSources, filter]);
+  }, [viewerOrigin, twoSources, filter, rows]);
 
   const pickFilter = (f: Filter) => {
     setFilter(f);
@@ -199,11 +206,37 @@ function Model3DView({ car }: { car: Car }) {
     post({ type: 'rodi:focus', id: next });
   };
 
-  const counts = { tot: rows.length, rodi: rows.filter((r) => r.source === 'rodi').length, ia: rows.filter((r) => r.source === 'ia').length };
   const shown = filter === 'tot' ? rows : rows.filter((r) => r.source === filter);
   const groups = (['rodi', 'ia'] as const)
-    .map((s) => ({ source: s, rows: shown.filter((r) => r.source === s) }))
+    .map((s) => ({ source: s, rows: shown.filter((r) => r.source === s && r.sure) }))
     .filter((g) => g.rows.length > 0);
+  const maybe = shown.filter((r) => !r.sure);
+  const [showMaybe, setShowMaybe] = useState(false);
+  const sureCount = rows.filter((r) => r.sure).length;
+
+  const rowView = (r: Row) => {
+    const on = active === r.key;
+    return (
+      <li key={r.key} id={`m3d-row-${r.key}`}>
+        <button type="button" className={cx('m3d-row', on && 'is-active')} aria-pressed={on} onClick={() => pickRow(r.key)}>
+          {r.image ? <img src={r.image} alt="" loading="lazy" /> : <span className="m3d-noimg" aria-hidden />}
+          <span className="m3d-row-text">
+            <strong>{r.title}</strong>
+            <span>{zoneName(r.zona)}</span>
+          </span>
+          <span className="m3d-row-end">
+            <span className={cx('pill', `sev-${r.severidad}`)}>{SEV[r.severidad]}</span>
+            {r.source === 'ia' && <span className="m3d-conf num" title="Confiança de la IA">{pct(r.confianza)}</span>}
+          </span>
+        </button>
+        {on && r.image && (
+          <a className="m3d-evidence" href={r.image} target="_blank" rel="noreferrer">
+            <img src={r.image} alt={`Evidència: ${r.title} a ${zoneName(r.zona)}`} />
+          </a>
+        )}
+      </li>
+    );
+  };
 
   return (
     <div className="m3d">
@@ -238,6 +271,7 @@ function Model3DView({ car }: { car: Car }) {
                 allow="fullscreen; xr-spatial-tracking"
                 allowFullScreen
                 onLoad={() => {
+                  post({ type: 'rodi:ui', full: fs.active });
                   if (filter !== 'tot') post({ type: 'rodi:source', source: filter });
                   if (active != null) post({ type: 'rodi:focus', id: active });
                 }}
@@ -259,14 +293,17 @@ function Model3DView({ car }: { car: Car }) {
 
         <aside className="m3d-side" aria-labelledby="m3d-dmg-title">
           <div className="m3d-side-head">
-            <h2 id="m3d-dmg-title">Danys detectats</h2>
-            <span className="num m3d-total">{rows.length}</span>
+            <h2 id="m3d-dmg-title">Danys</h2>
+            <span className="m3d-total">
+              <span className="num">{sureCount}</span>
+              {rows.length > sureCount && <span className="m3d-total-sub"> + {rows.length - sureCount} possibles</span>}
+            </span>
           </div>
           {twoSources && (
             <div className="m3d-filter" role="radiogroup" aria-label="Origen dels danys">
               {(['tot', 'rodi', 'ia'] as const).map((f) => (
                 <button key={f} type="button" role="radio" aria-checked={filter === f} className={cx(filter === f && 'is-on')} onClick={() => pickFilter(f)}>
-                  {f === 'tot' ? 'Tot' : SOURCE_META[f].label} <span className="num">{counts[f]}</span>
+                  {f === 'tot' ? 'Tot' : SOURCE_META[f].label}
                 </button>
               ))}
             </div>
@@ -274,35 +311,36 @@ function Model3DView({ car }: { car: Car }) {
           {rows.length === 0 ? (
             <p className="m3d-none">{car.ficha ? 'Cap dany detectat en el vídeo.' : 'Encara no hi ha cap anàlisi de danys.'}</p>
           ) : (
-            groups.map((g) => (
-              <section key={g.source} className="m3d-group">
-                <h3 className={cx('m3d-group-head', `is-${g.source}`)}>
-                  <span className="m3d-src-dot" aria-hidden />
-                  {SOURCE_META[g.source].label}
-                  <span className="num">{g.rows.length}</span>
-                </h3>
-                <p className="m3d-group-hint">{SOURCE_META[g.source].hint}</p>
-                <ul>
-                  {g.rows.map((r) => (
-                    <li key={r.key} id={`m3d-row-${r.key}`}>
-                      <button type="button" className={cx('m3d-row', active === r.key && 'is-active')} aria-pressed={active === r.key} onClick={() => pickRow(r.key)}>
-                        {r.image ? <img src={r.image} alt="" loading="lazy" /> : <span className="m3d-noimg" aria-hidden />}
-                        <span className="m3d-row-text">
-                          <strong>{r.title}</strong>
-                          <span>
-                            {zoneName(r.zona)}
-                            {r.source === 'ia' && <> · <span className="num">{Math.round(r.confianza * 100)} %</span></>}
-                          </span>
-                        </span>
-                        <span className={cx('pill', `sev-${r.severidad}`)}>{SEV[r.severidad]}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))
+            <>
+              {groups.length === 0 && <p className="m3d-none">Cap dany clar: només possibles amb confiança baixa.</p>}
+              {groups.map((g) => (
+                <section key={g.source} className="m3d-group">
+                  {(twoSources || g.source === 'rodi') && (
+                    <h3 className={cx('m3d-group-head', `is-${g.source}`)}>
+                      <span className="m3d-src-dot" aria-hidden />
+                      {SOURCE_META[g.source].label}
+                      <span className="num">{g.rows.length}</span>
+                    </h3>
+                  )}
+                  <ul>{g.rows.map((r) => rowView(r))}</ul>
+                </section>
+              ))}
+              {maybe.length > 0 && (
+                <section className="m3d-group m3d-maybe">
+                  <button type="button" className="m3d-maybe-head" aria-expanded={showMaybe} onClick={() => setShowMaybe((v) => !v)}>
+                    <span>
+                      <strong>
+                        Possibles <span className="num">{maybe.length}</span>
+                      </strong>
+                      <span>Confiança &lt; 50 %: el model en dubta. Revisa-ho a ull.</span>
+                    </span>
+                    <ChevronDown aria-hidden />
+                  </button>
+                  {showMaybe && <ul>{maybe.map((r) => rowView(r))}</ul>}
+                </section>
+              )}
+            </>
           )}
-          {src && <p className="m3d-tip">Toca un dany per enfocar-lo al model. Al 3D pots canviar entre la reconstrucció i el model del cotxe.</p>}
         </aside>
       </main>
     </div>

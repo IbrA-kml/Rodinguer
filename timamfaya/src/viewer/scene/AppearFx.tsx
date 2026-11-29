@@ -11,6 +11,14 @@ import * as THREE from 'three';
 const FAST = { gather: 2.4, settle: 0.4, fade: 0.8, arrive: 0.9, swirl: 1.4, points: 40_000 };
 /** Precomputed demo cars: ~5 s, epic. */
 const EPIC = { gather: 3.4, settle: 0.35, fade: 1.2, arrive: 1.25, swirl: 2.6, points: 90_000 };
+/**
+ * Small viewer inside the Rodi web: ~2.3 s and louder — a tighter, faster vortex (more turns),
+ * bigger sparks, and a second shockwave + flash when the car lands.
+ */
+const QUICK = { gather: 1.55, settle: 0.15, fade: 0.55, arrive: 0.6, swirl: 4.2, points: 60_000 };
+
+export type AppearVariant = 'fast' | 'epic' | 'quick';
+const VARIANTS = { fast: FAST, epic: EPIC, quick: QUICK };
 
 const vertex = /* glsl */ `
   attribute vec3 color;
@@ -66,12 +74,18 @@ export interface AppearFxProps {
   onDone: () => void;
   /** Epic ~5 s composition (precomputed reconstructions). */
   slow?: boolean;
+  /** Overrides `slow`: 'quick' = the short, louder one of the small viewer. */
+  variant?: AppearVariant;
 }
 
 const RING_COUNT = 3;
 
-export function AppearFx({ centers, colors, onReveal, onDone, slow = false }: AppearFxProps) {
-  const T = slow ? EPIC : FAST;
+export function AppearFx({ centers, colors, onReveal, onDone, slow = false, variant }: AppearFxProps) {
+  const kind: AppearVariant = variant ?? (slow ? 'epic' : 'fast');
+  const T = VARIANTS[kind];
+  const quick = kind === 'quick';
+  // the storm (scatter) of the epic ones; the quick one starts wider and lands harder
+  slow = kind !== 'fast';
   const reduced = useMemo(() => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, []);
   const { geometry, material, top, bottom } = useMemo(() => {
     const n = Math.min(centers.length / 3, T.points);
@@ -105,17 +119,19 @@ export function AppearFx({ centers, colors, onReveal, onDone, slow = false }: Ap
       blending: THREE.AdditiveBlending,
       uniforms: {
         uTime: { value: 0 }, uFade: { value: 1 }, uArrive: { value: T.arrive }, uSwirl: { value: T.swirl },
-        uSize: { value: (slow ? 22 : 26) * Math.min(window.devicePixelRatio || 1, 2) },
+        uSize: { value: (quick ? 30 : slow ? 22 : 26) * Math.min(window.devicePixelRatio || 1, 2) },
       },
     });
     return { geometry: g, material: m, top: hi, bottom: lo };
-  }, [centers, colors, slow, T]);
+  }, [centers, colors, slow, quick, T]);
 
   const t0 = useRef<number | null>(null);
   const revealed = useRef(false);
   const done = useRef(false);
   const rings = useRef<Array<THREE.Mesh | null>>([]);
   const wave = useRef<THREE.Mesh>(null);
+  const landing = useRef<THREE.Mesh>(null);
+  const flash = useRef<THREE.Mesh>(null);
 
   useEffect(() => () => { geometry.dispose(); material.dispose(); }, [geometry, material]);
   useEffect(() => {
@@ -144,6 +160,16 @@ export function AppearFx({ centers, colors, onReveal, onDone, slow = false }: Ap
       (wave.current.material as THREE.MeshBasicMaterial).opacity = 0.7 * (1 - k);
     }
     const end = T.gather + T.settle;
+    // quick: the car "lands" — a second, wider shockwave and a white flash around the body
+    if (quick && landing.current && flash.current) {
+      const k = Math.min(1, Math.max(0, (t - (end - 0.12)) / 0.7));
+      const s = 0.6 + 4.2 * (1 - Math.pow(1 - k, 3));
+      landing.current.scale.set(s, s, s);
+      (landing.current.material as THREE.MeshBasicMaterial).opacity = k > 0 ? 0.9 * (1 - k) : 0;
+      const f = Math.max(0, 1 - Math.abs(t - end) / 0.22);
+      (flash.current.material as THREE.MeshBasicMaterial).opacity = 0.55 * f;
+      flash.current.scale.setScalar(1 + 0.25 * (1 - f));
+    }
     if (!revealed.current && t > end) { revealed.current = true; onReveal(); }
     if (t > end) material.uniforms.uFade.value = Math.max(0, 1 - (t - end) / T.fade);
     if (t > end + T.fade) { done.current = true; onDone(); }
@@ -159,6 +185,18 @@ export function AppearFx({ centers, colors, onReveal, onDone, slow = false }: Ap
           <meshBasicMaterial color={i === 0 ? '#ffd27a' : '#f0ad25'} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
         </mesh>
       ))}
+      {quick && (
+        <>
+          <mesh ref={landing} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} renderOrder={19}>
+            <ringGeometry args={[0.95, 1.0, 128]} />
+            <meshBasicMaterial color="#fff1c9" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh ref={flash} position={[0, (top + bottom) / 2, 0]} renderOrder={22}>
+            <sphereGeometry args={[2.6, 32, 16]} />
+            <meshBasicMaterial color="#ffe7b0" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.BackSide} />
+          </mesh>
+        </>
+      )}
       <mesh ref={wave} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} renderOrder={19}>
         <ringGeometry args={[0.9, 1.0, 128]} />
         <meshBasicMaterial color="#ffe2a0" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />

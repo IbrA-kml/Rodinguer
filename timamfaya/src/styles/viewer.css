@@ -281,3 +281,24 @@
 }
 
 .v3d .v3d-error-detail { position: absolute; left: 12px; right: 12px; top: 62%; font-size: 11px; opacity: .6; text-align: center; word-break: break-word; }
+
+/* Inside the Rodi web (?embed / ?inapp): just the car and its damages, one recentre button. */
+.v3d-recentre {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: #eef0ee;
+  background: rgba(17, 20, 23, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  cursor: pointer;
+}
+.v3d-recentre:hover { border-color: #f0ad25; }
+.v3d-recentre:focus-visible { outline: 2px solid #f0ad25; outline-offset: 2px; }

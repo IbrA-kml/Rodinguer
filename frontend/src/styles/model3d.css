@@ -206,3 +206,40 @@ html.fs-lock, html.fs-lock body { overflow: hidden; }
   font-size: 11px; font-weight: 700; background: var(--yellow-soft); color: var(--ink);
 }
 .src-tag.is-ia { background: #dff3ff; color: #0b4a6b; }
+
+/* ---------- Criteri de la demo: ≥ 50 % = dany; < 50 % = possible, plegat ---------- */
+.viewer-tool.is-icon { width: 36px; padding: 0; justify-content: center; }
+.dmg-conf, .m3d-conf, .cl-damage-conf {
+  font-size: 12px; font-weight: 600; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.dmg-conf::before { content: '·'; margin: 0 4px 0 2px; }
+.dmg-fold { display: grid; gap: 8px; }
+.dmg-fold-head, .m3d-maybe-head {
+  width: 100%;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 12px;
+  border: 1px dashed var(--line-strong); border-radius: 12px; background: transparent;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.dmg-fold-head > span, .m3d-maybe-head > span { display: grid; gap: 2px; }
+.dmg-fold-head strong, .m3d-maybe-head strong { font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: 0.06em; }
+.dmg-fold-head strong .num, .m3d-maybe-head strong .num { color: var(--muted); margin-left: 4px; }
+.dmg-fold-hint, .m3d-maybe-head > span > span { font-size: var(--fs-xs); color: var(--muted); }
+.dmg-fold-head .chev, .m3d-maybe-head svg { width: 18px; height: 18px; color: var(--muted); transition: transform 0.2s var(--ease); flex: none; }
+.dmg-fold-head[aria-expanded='true'] .chev, .m3d-maybe-head[aria-expanded='true'] svg { transform: rotate(180deg); }
+.dmg-fold-head:focus-visible, .m3d-maybe-head:focus-visible { outline: none; box-shadow: var(--focus); }
+.dmg-fold-action { justify-self: start; }
+.dmg-group.is-folded ul { opacity: 0.85; }
+
+.m3d-total { display: inline-flex; align-items: baseline; gap: 2px; font-family: var(--font-cond); font-size: 22px; font-weight: 700; }
+.m3d-total-sub { font-family: var(--font); font-size: var(--fs-xs); font-weight: 600; color: var(--muted); }
+.m3d-row-end { display: grid; justify-items: end; gap: 3px; }
+.m3d-evidence { display: block; margin: 6px 0 4px; border-radius: 12px; overflow: hidden; background: var(--carbon); }
+.m3d-evidence img { display: block; width: 100%; max-height: 220px; object-fit: contain; }
+.m3d-maybe ul { margin-top: 6px; }
+.m3d-maybe .m3d-row { opacity: 0.9; }
+
+.cl-maybe { margin-top: 10px; }
+.cl-maybe summary { cursor: pointer; font-size: var(--fs-sm); color: var(--muted); }
+.cl-maybe ul { margin-top: 8px; }

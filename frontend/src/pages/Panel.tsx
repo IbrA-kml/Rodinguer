@@ -6,7 +6,7 @@ import { AssistantDock } from '@/components/assistant/AssistantDock';
 import { ChalkCircle, ChalkDefs, ChalkDoodle, ChalkTitle, ChalkStrike } from '@/components/chalk/Chalk';
 import { AppHeader } from '@/components/panel/AppHeader';
 import { PlateBadge } from '@/components/client/ClientHeader';
-import { DamageList, type ListItem } from '@/components/panel/DamageList';
+import { DamageList, type FoldedGroup, type ListItem } from '@/components/panel/DamageList';
 import { TireStatusCard } from '@/components/panel/TireStatusCard';
 import { TireReviewSheet, type TireReviewHandlers } from '@/components/panel/TireReviewSheet';
 import { VehicleDiagram } from '@/components/panel/VehicleDiagram';
@@ -15,7 +15,7 @@ import { ApproveSheet } from '@/components/panel/ApproveSheet';
 import { ServiceSticker } from '@/components/panel/ServiceSticker';
 import type { TireAnalysis, TirePosition, VehicleRecord } from '@/data/types';
 import { formatKm } from '@/lib/format';
-import { SOURCE_META, isReference, mainSource, viewerId } from '@/lib/damageSources';
+import { SOURCE_META, damageTitle, isReference, isSure, mainSource, viewerId } from '@/lib/damageSources';
 import { POSITIONS, isUneven, minDepth, tireHealth, LEGAL_MIN_MM } from '@/lib/tires';
 import * as api from '@/services/rodiApi';
 import { fetchWorkshopRecords } from '@/services/inspections';
@@ -57,12 +57,15 @@ function iaExtra(r: VehicleRecord) {
   return isReference(r.ficha) ? (r.fichaIa?.danos ?? []).map((d) => ({ ...d, id: viewerId('ia', d.id) })) : [];
 }
 
+/** Bloque plegado de la lista: lo que el modelo detecta con < 50 % (criterio de la demo). */
+const POSSIBLES = 'Possibles';
+
 function buildItems(r: VehicleRecord): ListItem[] {
   const items: ListItem[] = [];
   const main = mainSource(r.ficha);
   const extra = iaExtra(r);
-  // dos orígens (informe Rodi + IA): la llista va per blocs; si no, cada dany porta la seva etiqueta
-  const grouped = extra.length > 0;
+  // dos orígens (informe Rodi + IA) o possibles < 50 %: la llista va per blocs
+  const grouped = extra.length > 0 || (r.ficha?.danos ?? []).some((d) => !isSure(d));
   const danoItem = (d: (typeof extra)[number], source: 'rodi' | 'ia', reviewable: boolean): ListItem => {
     const img = d.frame ?? d.recorte;
     return {
@@ -71,9 +74,9 @@ function buildItems(r: VehicleRecord): ListItem[] {
       danoId: d.id,
       source,
       reviewable,
-      group: grouped ? SOURCE_META[source].label : undefined,
+      group: grouped ? (isSure(d) ? SOURCE_META[source].label : POSSIBLES) : undefined,
       zona: d.zona,
-      title: d.descripcion,
+      title: damageTitle(d),
       severidad: d.severidad,
       estado: d.estado,
       confianza: d.confianza,
@@ -102,7 +105,8 @@ function buildItems(r: VehicleRecord): ListItem[] {
     if (min != null && isUneven(t)) items.push({ ...base, key: `t-${p}-uneven`, title: 'Desgast irregular', severidad: 'media' });
   }
   const order = { alta: 0, media: 1, baja: 2 };
-  const groupOrder = (i: ListItem) => (!grouped ? 0 : i.kind === 'neumatico' ? 2 : i.source === 'ia' ? 1 : 0);
+  const groupOrder = (i: ListItem) =>
+    !grouped ? 0 : i.kind === 'neumatico' ? 3 : i.group === POSSIBLES ? 2 : i.source === 'ia' && extra.length ? 1 : 0;
   return items.sort((a, b) => groupOrder(a) - groupOrder(b) || order[a.severidad] - order[b.severidad]);
 
   function f(v: number | null) {
@@ -242,7 +246,7 @@ export default function Panel() {
         if (st.damage.status === 'done' && st.ficha) {
           const ficha = st.ficha;
           update(p, (r) => ({ ...r, ficha, evidenceBase: api.evidenceBaseFor(session, up.id), videoId: up.id, approval: null, sample: false }));
-          setJob({ phase: 'done', count: ficha.danos.length });
+          setJob({ phase: 'done', count: ficha.danos.filter(isSure).length });
           return;
         }
       }
@@ -292,10 +296,13 @@ export default function Panel() {
   const closeSheet = useCallback(() => setTireSheet(false), []);
   const closeApproval = useCallback(() => setApproveSheet(false), []);
   const items = useMemo(() => buildItems(record), [record]);
-  const danos = record.ficha?.danos ?? [];
-  // al esquema 2D: los del informe/IA principal y, en modo referencia, también los de la IA
-  const diagramDanos = useMemo(() => [...(record.ficha?.danos ?? []), ...iaExtra(record)], [record]);
-  const pending = danos.filter((d) => d.estado === 'pendiente_verificar').length;
+  const allDanos = record.ficha?.danos ?? [];
+  // «danys» = lo que la IA ve claro (≥ 50 %) o el informe de Rodi; el resto son posibles plegados
+  const danos = allDanos.filter(isSure);
+  const possibles = allDanos.length - danos.length;
+  // al esquema 2D: solo los claros, de la ficha principal y (modo referencia) de la IA
+  const diagramDanos = useMemo(() => [...(record.ficha?.danos ?? []), ...iaExtra(record)].filter(isSure), [record]);
+  const pending = allDanos.filter((d) => d.estado === 'pendiente_verificar').length;
   const tiresToCheck = POSITIONS.filter((p) => ['warn', 'critical'].includes(tireHealth(record.tires[p].tread_depth))).length;
   const selectedDano = openKey?.startsWith('d-') ? Number(openKey.slice(2)) : null;
   const v = record.vehicle;
@@ -363,6 +370,27 @@ export default function Panel() {
       // cambiar la revisión después del OK obliga a darlo otra vez
       return { ...r, approval: null, ficha: { ...r.ficha, danos, descartados } };
     });
+
+  /** Descarta de cop tots els possibles (< 50 %) que encara estan per verificar. */
+  const discardPossibles = () =>
+    update(plate, (r) => {
+      if (!r.ficha) return r;
+      const drop = r.ficha.danos.filter((d) => !isSure(d) && d.estado === 'pendiente_verificar');
+      if (!drop.length) return r;
+      const ids = new Set(drop.map((d) => d.id));
+      return {
+        ...r,
+        approval: null,
+        ficha: { ...r.ficha, danos: r.ficha.danos.filter((d) => !ids.has(d.id)), descartados: [...(r.ficha.descartados ?? []), ...drop] },
+      };
+    });
+  const pendingPossibles = allDanos.filter((d) => !isSure(d) && d.estado === 'pendiente_verificar').length;
+  const folded: Record<string, FoldedGroup> = {
+    [POSSIBLES]: {
+      hint: 'Confiança < 50 %: el model en dubta. Revisa-ho a ull.',
+      action: !record.sample && pendingPossibles > 0 ? { label: `Descarta’ls (${pendingPossibles})`, onClick: discardPossibles } : undefined,
+    },
+  };
 
   if (loadingVehicles && requestedPlate) {
     return <main className="session-loading" role="status">S’estan carregant els vehicles…</main>;
@@ -470,7 +498,8 @@ export default function Panel() {
                 <ChalkTitle>Danys 360°</ChalkTitle>
               </h2>
               <span className="dmg-count num">
-                {danos.length} {danos.length === 1 ? 'dany' : 'danys'} · {pending} per verificar
+                {danos.length} {danos.length === 1 ? 'dany' : 'danys'}
+                {possibles > 0 && ` + ${possibles} ${possibles === 1 ? 'possible' : 'possibles'}`} · {pending} per verificar
               </span>
             </div>
             {items.length === 0 && !record.ficha ? (
@@ -489,6 +518,7 @@ export default function Panel() {
                 hot={hot}
                 onHot={setHot}
                 onReview={record.sample ? undefined : reviewDano}
+                folded={folded}
               />
             )}
           </section>
@@ -505,7 +535,6 @@ export default function Panel() {
             videoId={record.videoId ?? null}
             onDano={openDano}
             focusDano={selectedDano}
-            fullHref={isChoosing ? null : `/model-3d?m=${encodeURIComponent(plate)}`}
             footer={
               <>
                 <span className="vf-stat">

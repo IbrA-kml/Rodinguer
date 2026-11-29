@@ -134,7 +134,7 @@ function ReconOnly({ session, videoId, backHref, damagePending, embed = false, h
     return `?${q.toString()}`;
   })();
   return (
-    <div className={embed ? 'app embed' : 'app'}>
+    <div className={hosted ? 'app embed hosted' : 'app'}>
       <div className="stage stage-full">
         <ErrorBoundary fallback={<div className="viewer-fallback">No s'ha pogut mostrar la reconstrucció en aquest dispositiu.</div>}>
           <ReconStage
@@ -146,6 +146,7 @@ function ReconOnly({ session, videoId, backHref, damagePending, embed = false, h
             damagesLabel={damagePending ? 'Veure els danys (encara analitzant…)' : 'Veure els danys'}
           />
         </ErrorBoundary>
+        {!hosted && (
         <header className="topbar">
           {!embed && !hosted && (
             <a className="btn glass" href={backHref} aria-label="Tornar a la demo">
@@ -157,6 +158,7 @@ function ReconOnly({ session, videoId, backHref, damagePending, embed = false, h
             <span className="brand-sub">El teu cotxe</span>
           </div>
         </header>
+        )}
       </div>
     </div>
   );
@@ -219,8 +221,23 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode, embe
   const fitted = mode === 'recon' && !!fit && !!session && !!videoId;
   const [carModePick, setCarModePick] = useState<RealCarMode | null>(null);
   // Default: the cleaned reconstruction snapped onto the coloured model ("Combinat").
-  const carMode: RealCarMode = carModePick ?? 'combinat';
-  const [modelOverlay, setModelOverlay] = useState(0); // Combinat slider: 3D model over the reconstruction
+  // Inside the Rodi web the small viewer is compact (car + pins + «Model real / Model 3D»);
+  // in fullscreen the parent says so and the whole "Combinat" comes back, as in the demo.
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    if (!hosted) return;
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin === window.location.origin && e.data?.type === 'rodi:ui') setFull(!!e.data.full);
+    };
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+  }, [hosted]);
+  const compact = hosted && !full;
+  const [compactPick, setCompactPick] = useState<'real' | 'model'>('real');
+  // compact «Model real» = the cleaned reconstruction (Combinat at 0 %: model only in the holes)
+  const carMode: RealCarMode = compact ? (compactPick === 'model' ? 'model' : 'combinat') : carModePick ?? 'combinat';
+  const [overlayPick, setModelOverlay] = useState(0); // Combinat slider: 3D model over the reconstruction
+  const modelOverlay = compact ? 0 : overlayPick;
   const [realState, setRealState] = useState<RealCarState>({ splat: 'loading', bake: 'loading', clean: 'loading' });
   const onRealStatus = useCallback<NonNullable<RealCarProps['onStatus']>>((part, st) => {
     setRealState(prev => (prev[part] === st ? prev : { ...prev, [part]: st }));
@@ -240,6 +257,7 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode, embe
           transform: fit.splat_transform,
           mode: carMode,
           overlay: modelOverlay,
+          appear: compact ? 'quick' : 'epic',
           bakeColors: carMode === 'model' || modelOverlay > 0, // paint the model only once it is shown
           slowReveal: recon.status?.source === 'precalculada',
           sfmUrl: previewUrl(session, videoId, 'sfm.json'),
@@ -249,14 +267,20 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode, embe
           onCleanProgress,
         }
       : undefined),
-    [fitted, fit, session, videoId, carMode, modelOverlay, recon.status?.source, onRealStatus, onBakeProgress, onCleanProgress],
+    [fitted, fit, session, videoId, carMode, modelOverlay, compact, recon.status?.source, onRealStatus, onBakeProgress, onCleanProgress],
   );
   const fitBox = fitted && fit ? fit.box_m : undefined;
   const liveHref = session && videoId ? `?s=${encodeURIComponent(session)}&v=${encodeURIComponent(videoId)}&live=1` : '';
 
   const visible = useMemo(() => items.filter(i => matchesFilter(i, filter)), [items, filter]);
   const visibleIds = useMemo(() => new Set(visible.map(i => i.id)), [visible]);
-  const viewerMarkers = useMemo(() => markers.filter(m => visibleIds.has(m.id)), [markers, visibleIds]);
+  // Inside the Rodi web only what the model is sure about (≥ 50 %) is pinned, like its lists;
+  // a "possible" shows only while it is selected from the web.
+  const possibleIds = useMemo(() => new Set(items.filter(i => i.possible).map(i => i.id)), [items]);
+  const viewerMarkers = useMemo(
+    () => markers.filter(m => visibleIds.has(m.id) && (!hosted || !possibleIds.has(m.id) || m.id === selectedId)),
+    [markers, visibleIds, hosted, possibleIds, selectedId],
+  );
   // Navigation order = what the list shows (sure first, then possibles when "Tots").
   const order = useMemo(
     () => (filter === 'all' ? [...visible.filter(i => !i.possible), ...visible.filter(i => i.possible)] : visible),
@@ -358,7 +382,7 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode, embe
     : items.length ? plural(items.length, 'possible dany', 'possibles danys') : 'Cap dany detectat';
 
   return (
-    <div className={embed ? 'app embed' : 'app'}>
+    <div className={compact ? 'app embed hosted' : 'app'}>
       <div className="stage">
         {mode === 'recon' && session && videoId && !fitted ? (
           <ErrorBoundary fallback={<div className="viewer-fallback">No s'ha pogut mostrar la reconstrucció en aquest dispositiu.</div>}>
@@ -381,11 +405,13 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode, embe
               template={viewerTemplate}
               onSelect={onViewerSelect}
               onZoneSelect={onZoneSelect}
+              minimal={compact}
             />
           </Suspense>
         </ErrorBoundary>
         )}
 
+        {!compact && (
         <header className="topbar">
           {!embed && !hosted && (
             <a className="btn glass" href={backHref} aria-label="Tornar a la demo">
@@ -409,12 +435,22 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode, embe
           )}
           {real && <span className="topbar-right"><ModeSwitch mode={mode} onChange={setMode} status={recon.status} /></span>}
         </header>
+        )}
 
-        {fitted && recon.status && (
+        {fitted && recon.status && !compact && (
           <RealCarBar mode={carMode} onMode={setCarModePick} overlay={modelOverlay} onOverlay={setModelOverlay} status={recon.status} state={realState} liveHref={liveHref} />
         )}
 
-        {(mode === 'generic' || fitted) && <>
+        {fitted && compact && (
+          <div className="compact-modes" role="radiogroup" aria-label="Com es veu el cotxe">
+            {([['real', 'Model real'], ['model', 'Model 3D']] as const).map(([k, label]) => (
+              <button key={k} type="button" role="radio" aria-checked={compactPick === k} className={compactPick === k ? 'is-on' : undefined} onClick={() => setCompactPick(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        {(mode === 'generic' || fitted) && !compact && <>
         <div className="legend" aria-hidden="true">
           <span><i className="lg alta" />Alta</span>
           <span><i className="lg media" />Mitjana</span>
@@ -426,7 +462,7 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode, embe
         </>}
       </div>
 
-      {!embed && (
+      {!compact && (
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen} peek={peek} bodyRef={bodyRef}>
         {selected ? (
           <DamageCard

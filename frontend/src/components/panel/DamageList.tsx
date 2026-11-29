@@ -1,7 +1,8 @@
 import { Check, ChevronDown, CircleDot, Trash2, Video, X } from 'lucide-react';
+import { useState } from 'react';
 import type { Severidad } from '@/data/types';
 import { cx } from '@/lib/format';
-import { SOURCE_META, type DamageSource } from '@/lib/damageSources';
+import { SOURCE_META, pct, type DamageSource } from '@/lib/damageSources';
 import { ChalkDoodle } from '@/components/chalk/Chalk';
 import { zoneName } from './VehicleDiagram';
 
@@ -22,8 +23,14 @@ export interface ListItem {
   source?: DamageSource;
   /** El mecánico puede confirmarlo o descartarlo (solo la ficha principal). */
   reviewable?: boolean;
-  /** Bloque de la lista cuando hay dos orígenes: «Informe Rodi», «IA 360°», «Pneumàtics». */
+  /** Bloque de la lista: «Informe Rodi», «IA 360°», «Possibles», «Pneumàtics». */
   group?: string;
+}
+
+/** Bloque plegado al principio (p. ej. los posibles < 50 %), con su explicación y una acción. */
+export interface FoldedGroup {
+  hint: string;
+  action?: { label: string; onClick: () => void };
 }
 
 const SEV: Record<Severidad, string> = { alta: 'Alta', media: 'Mitjana', baja: 'Baixa' };
@@ -40,6 +47,7 @@ export function DamageList({
   hot,
   onHot,
   onReview,
+  folded = {},
 }: {
   items: ListItem[];
   openKey: string | null;
@@ -50,7 +58,17 @@ export function DamageList({
   onHot: (key: string | null) => void;
   /** Revisión del mecánico de un daño de la IA: confirmarlo o descartarlo. */
   onReview?: (danoId: number, decision: 'confirmado' | 'descartado') => void;
+  /** Bloques que salen plegados (nombre → explicación y acción opcional). */
+  folded?: Record<string, FoldedGroup>;
 }) {
+  const [unfolded, setUnfolded] = useState<Set<string>>(new Set());
+  const toggleGroup = (g: string) =>
+    setUnfolded((cur) => {
+      const next = new Set(cur);
+      if (next.has(g)) next.delete(g);
+      else next.add(g);
+      return next;
+    });
   const shown = zoneFilter ? items.filter((i) => i.zona === zoneFilter) : items;
   // con dos orígenes, la lista va por bloques (en el orden en que llegan) con su recuento
   const groups = shown.some((i) => i.group)
@@ -71,12 +89,31 @@ export function DamageList({
         </div>
       ) : (
         groups.map((g) => (
-        <section key={g.name || 'all'} className={cx('dmg-group', g.name && 'has-head')} aria-label={g.name || undefined}>
-          {g.name && (
+        <section key={g.name || 'all'} className={cx('dmg-group', g.name && 'has-head', folded[g.name] && 'is-folded')} aria-label={g.name || undefined}>
+          {g.name && !folded[g.name] && (
             <h3 className="dmg-group-head">
               {g.name} <span className="num">{g.items.length}</span>
             </h3>
           )}
+          {g.name && folded[g.name] && (
+            <div className="dmg-fold">
+              <button type="button" className="dmg-fold-head" aria-expanded={unfolded.has(g.name) || !!zoneFilter} onClick={() => toggleGroup(g.name)}>
+                <span>
+                  <strong>
+                    {g.name} <span className="num">{g.items.length}</span>
+                  </strong>
+                  <span className="dmg-fold-hint">{folded[g.name].hint}</span>
+                </span>
+                <ChevronDown className="chev" aria-hidden />
+              </button>
+              {folded[g.name].action && (unfolded.has(g.name) || zoneFilter) && (
+                <button type="button" className="btn btn-secondary btn-sm dmg-fold-action" onClick={folded[g.name].action!.onClick}>
+                  <Trash2 aria-hidden /> {folded[g.name].action!.label}
+                </button>
+              )}
+            </div>
+          )}
+        {(!folded[g.name] || unfolded.has(g.name) || zoneFilter) && (
         <ul>
           {g.items.map((i) => {
             const open = openKey === i.key;
@@ -100,6 +137,11 @@ export function DamageList({
                     <span className="dmg-meta">
                       {i.kind === 'dano' ? <Video aria-hidden /> : <CircleDot aria-hidden />}
                       {zoneName(i.zona)}
+                      {i.kind === 'dano' && i.confianza != null && i.source !== 'rodi' && (
+                        <span className="dmg-conf num" title="Confiança de la IA">
+                          {pct(i.confianza)}
+                        </span>
+                      )}
                       {i.source && !i.group && <span className={cx('src-tag', `is-${i.source}`)}>{SOURCE_META[i.source].short}</span>}
                     </span>
                   </span>
@@ -163,6 +205,7 @@ export function DamageList({
             );
           })}
         </ul>
+        )}
         </section>
         ))
       )}

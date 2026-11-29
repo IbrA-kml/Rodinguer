@@ -41,6 +41,7 @@ export default function Viewer3D(props: Viewer3DProps) {
     template,
     onSelect,
     onZoneSelect,
+    minimal = false,
     className,
   } = props;
 
@@ -119,6 +120,11 @@ export default function Viewer3D(props: Viewer3DProps) {
         </div>
       )}
 
+      {minimal ? (
+        <button type="button" className="v3d-icon v3d-recentre" aria-label="Centra el cotxe" title="Centra el cotxe" onClick={() => goTo('inicial')}>
+          <Scan size={16} />
+        </button>
+      ) : (
       <div className="v3d-toolbar" role="toolbar" aria-label="Controls de la càmera">
         <div className="v3d-views" role="group" aria-label="Vistes">
           {CAMERA_VIEW_KEYS.map((v) => (
@@ -152,6 +158,7 @@ export default function Viewer3D(props: Viewer3DProps) {
           </button>
         </div>
       </div>
+      )}
 
       {CALIB && <CalibLegend />}
     </div>

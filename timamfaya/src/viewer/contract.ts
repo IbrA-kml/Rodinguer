@@ -50,6 +50,8 @@ export interface RealCarProps {
   overlay?: number;
   /** Precomputed reconstruction: play the long (~12 s) "composing" reveal. */
   slowReveal?: boolean;
+  /** Appear animation: 'epic' (~5 s, default) or 'quick' (~2.3 s, louder; small viewer in the Rodi web). */
+  appear?: 'epic' | 'quick';
   /** Paint the generic body with the reconstruction's colours (default true). */
   bakeColors?: boolean;
   /**
@@ -110,5 +112,7 @@ export interface Viewer3DProps {
   template?: ViewerTemplate | null;
   onSelect?: (markerId: string | null) => void;
   onZoneSelect?: (zona: Zona | null) => void;
+  /** Inside the Rodi web: no view/zoom toolbar, only a "recentre" button (drag/pinch to move). */
+  minimal?: boolean;
   className?: string;
 }
