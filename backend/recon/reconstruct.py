@@ -342,6 +342,7 @@ def ply_to_splat(ply: Path, frame: "CarFrame", out: Path, crop: float) -> dict:
 
 # ----------------------------------------------------------------------------- 5. alignment
 GLB_LENGTH_M = 4.5  # the viewer normalises the generic car to this length
+Y_FRAC = 0.12  # tuned on 3 real walk-arounds (width/length 0.44-0.51)
 
 
 def _quat_xyzw(R):
@@ -360,13 +361,26 @@ def car_alignment(splat: Path) -> dict:
     ground = float(np.percentile(P[:, 2], 2))
     top = float(np.percentile(P[:, 2], 98))
     body = P[P[:, 2] > ground + 0.12 * (top - ground)]  # drop the ground around the car
-    x0, x1 = np.percentile(body[:, 0], [3, 97]); y0, y1 = np.percentile(body[:, 1], [3, 97])
-    L, W, H = float(x1 - x0), float(y1 - y0), top - ground
+
+    def dense_range(v, frac=0.25, bins=64):
+        """Extent of the car along one axis: the span of histogram bins with at least `frac` of
+        the peak density (clutter around the car — kerb, leaves, other objects — is sparse)."""
+        lo, hi = np.percentile(v, [1, 99])
+        h, e = np.histogram(v, bins=bins, range=(lo, hi))
+        idx = np.where(h >= frac * h.max())[0]
+        return float(e[idx.min()]), float(e[idx.max() + 1])
+
+    x0, x1 = dense_range(body[:, 0])
+    core = body[(body[:, 0] > x0 + 0.2 * (x1 - x0)) & (body[:, 0] < x1 - 0.2 * (x1 - x0))]  # mid-car slice
+    # Sides: two density peaks (left and right panels), one often much better observed than the
+    # other — use a low threshold so the weaker side still counts.
+    y0, y1 = dense_range(core[:, 1] if len(core) > 200 else body[:, 1], frac=Y_FRAC)
+    L, W, H = x1 - x0, y1 - y0, top - ground
     if L <= 0 or W <= 0 or H <= 0:
         return {"ok": False, "reason": "caixa del cotxe no vàlida"}
     k = GLB_LENGTH_M / L
     ratio_w, ratio_h = W / L, H / L
-    ok = 0.28 <= ratio_w <= 0.6 and 0.22 <= ratio_h <= 0.55  # a car, not a cloud with background
+    ok = 0.25 <= ratio_w <= 0.7 and 0.2 <= ratio_h <= 0.6  # a car, not a cloud with background
     c = np.array([(x0 + x1) / 2, (y0 + y1) / 2, ground])
     out = {"ok": bool(ok), "scale": float(k),
            "box_m": {"length": GLB_LENGTH_M, "width": round(W * k, 3), "height": round(H * k, 3)},
