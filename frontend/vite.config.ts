@@ -27,6 +27,10 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       port: Number(env.WEB_PORT) || 5173, // 5173 es el origen autorizado en el tenant de Auth0 de Jordi
+      // Acceso por Tailscale: `tailscale serve` reenvía a localhost:5173 con el nombre del equipo
+      // en la red (*.ts.net o el dominio de un Headscale propio, en WEB_ALLOWED_HOSTS separado por comas).
+      // Vite sigue escuchando solo en localhost: no se abre a la red local.
+      allowedHosts: ['.ts.net', ...(env.WEB_ALLOWED_HOSTS ?? '').split(',').map((h) => h.trim()).filter(Boolean)],
       // API de la rama feat/auth0-tigerdata (server/, puerto 4000). Con
       // VITE_API_BASE_URL vacío, las llamadas a /api van por este proxy.
       proxy: {
