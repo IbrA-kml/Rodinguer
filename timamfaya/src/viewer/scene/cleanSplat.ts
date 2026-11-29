@@ -23,12 +23,9 @@ import { ensureBvh } from './useTemplateCar';
 /** antimatter15 .splat row: 3×f32 position, 3×f32 scale, 4×u8 RGBA, 4×u8 rotation (w, x, y, z). */
 const ROW_BYTES = 32;
 /** Gaussians fainter than this (0–255) are floaters / fuzz. */
-const MIN_ALPHA = 30;
+const MIN_ALPHA = 12;
 /** Below this height (metres) a gaussian is ground under the car. */
-const GROUND_Y = 0.05;
-/** Below this height (m) the distance limit is LOW_ZONE_DIST: leaves lie around the wheels. */
-const LOW_ZONE_Y = 0.3;
-const LOW_ZONE_DIST = 0.12;
+const GROUND_Y = 0.02;
 /** Farther than this from the object's surface (metres): not the car. */
 const MAX_DIST = 0.45; // car.splat is already cut to the car: only far floaters go (a generic template must not crop the real car)
 /** Any axis larger than this (metres) in the raw splat: a smear, not worth fixing. */
@@ -310,7 +307,7 @@ export async function cleanSplat(
     if (!(Number.isFinite(x0) && Number.isFinite(y0) && Number.isFinite(z0))) continue;
     if (!(s0 > 0 && s1 > 0 && s2 > 0) || Math.max(s0, s1, s2) > DROP_SCALE) continue;
     p.set(e[0] * x0 + e[4] * y0 + e[8] * z0 + e[12], e[1] * x0 + e[5] * y0 + e[9] * z0 + e[13], e[2] * x0 + e[6] * y0 + e[10] * z0 + e[14]).add(offset);
-    if (p.y < GROUND_Y || !union.containsPoint(p)) continue;
+    if (p.y < GROUND_Y) continue; // outside the template's box: kept, just not pulled
 
     // ---- closest point on the object (world space) ----
     let bestD = Infinity;
@@ -330,8 +327,24 @@ export async function cleanSplat(
         bestFace = hit.faceIndex;
       }
     }
-    // Near the ground (leaves, kerb, wheel arches) only what hugs the bodywork stays.
-    if (!bestMesh || bestD > (p.y < LOW_ZONE_Y ? LOW_ZONE_DIST : MAX_DIST)) continue;
+    // car.splat is already cut to the car by the backend (verified: it removes ground and
+    // background, almost nothing of the car). Never crop by distance to a (possibly generic)
+    // template here: gaussians far from it are kept as they are, just not pulled.
+    if (!bestMesh) {
+      const o3k = kept * 3, o4k = kept * 4;
+      outPos[o3k] = p.x; outPos[o3k + 1] = p.y; outPos[o3k + 2] = p.z;
+      q.set((u8[row + 29] - 128) / 128, (u8[row + 30] - 128) / 128, (u8[row + 31] - 128) / 128, (u8[row + 28] - 128) / 128);
+      if (q.lengthSq() < 1e-8) q.identity();
+      q.normalize().premultiply(tq);
+      const scK = [s0, s1, s2].sort((a, b) => b - a);
+      if (scK[0] > NEEDLE_DROP_LEN && scK[0] > NEEDLE_DROP_RATIO * scK[1]) continue;
+      outScale[o3k] = s0; outScale[o3k + 1] = s1; outScale[o3k + 2] = s2;
+      outRot[o4k] = q.x; outRot[o4k + 1] = q.y; outRot[o4k + 2] = q.z; outRot[o4k + 3] = q.w;
+      outRgba[o4k] = u8[row + 24]; outRgba[o4k + 1] = u8[row + 25]; outRgba[o4k + 2] = u8[row + 26]; outRgba[o4k + 3] = alpha;
+      importance[kept] = (alpha / 255) * s0 * s1;
+      kept++;
+      continue;
+    }
 
     // ---- surface normal at that face (vertex normals when present = what the lighting uses) ----
     const sm = bestMesh;
