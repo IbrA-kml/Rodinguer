@@ -178,7 +178,7 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
   }, []);
   const realCar = useMemo<RealCarProps | undefined>(
     () => (fitted && fit && session && videoId
-      ? { splatUrl: reconFileUrl(session, videoId, 'model.splat'), transform: fit.splat_transform, mode: carMode, bakeColors: true, onStatus: onRealStatus }
+      ? { splatUrl: reconFileUrl(session, videoId, (fit.car_splat ?? 0) > 500 ? 'car.splat' : 'model.splat'), transform: fit.splat_transform, mode: carMode, bakeColors: true, onStatus: onRealStatus }
       : undefined),
     [fitted, fit, session, videoId, carMode, onRealStatus],
   );

@@ -41,6 +41,10 @@ export interface ReconAlign {
   box_m: { length: number; width: number; height: number };
   /** Recon .splat (z-up car frame) → viewer frame. Quaternion is (x, y, z, w). */
   splat_transform: { position: [number, number, number]; quaternion: [number, number, number, number]; scale: number };
+  /** Gaussians in `car.splat` (the car box only, no ground/leaves); absent on older results. */
+  car_splat?: number | null;
+  /** Heading correction measured on the car itself (degrees). */
+  yaw_deg?: number | null;
 }
 
 const base = (s: string, v: string) => `/demo/recon/${encodeURIComponent(s)}/${encodeURIComponent(v)}`;
@@ -58,7 +62,7 @@ export async function requestRecon(session: string, videoId: string, force = fal
   return (await res.json()) as ReconStatus;
 }
 
-export const reconFileUrl = (session: string, videoId: string, name: 'model.splat' | 'full.splat') =>
+export const reconFileUrl = (session: string, videoId: string, name: 'model.splat' | 'full.splat' | 'car.splat') =>
   `${base(session, videoId)}/${name}`;
 
 export const STAGE_LABEL: Record<string, string> = {

@@ -350,31 +350,58 @@ def _quat_xyzw(R):
     return [float(x), float(y), float(z), float(w)]
 
 
-def car_alignment(splat: Path) -> dict:
-    """Measure the car box on the cropped splat and give the transform recon frame -> viewer
-    frame (+X driver's left, +Y up, +Z front, metres, ground y = 0) for both possible fronts.
-    The front sign is decided afterwards by the backend with the view classifier."""
-    d = np.fromfile(splat, dtype=[("p", "<f4", 3), ("s", "<f4", 3), ("c", "u1", 4), ("r", "u1", 4)])
-    P = d["p"][d["c"][:, 3] > 80]
-    if len(P) < 500:
+def _dense_range(v, frac=0.25, bins=64):
+    """Extent of the car along one axis: the span of histogram bins with at least `frac` of the
+    peak density (clutter around the car — kerb, leaves, other objects — is sparse)."""
+    lo, hi = np.percentile(v, [1, 99])
+    h, e = np.histogram(v, bins=bins, range=(lo, hi))
+    idx = np.where(h >= frac * h.max())[0]
+    return float(e[idx.min()]), float(e[idx.max() + 1])
+
+
+def _rz(theta: float) -> np.ndarray:
+    c, s = np.cos(theta), np.sin(theta)
+    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+
+
+SPLAT_DT = [("p", "<f4", 3), ("s", "<f4", 3), ("c", "u1", 4), ("r", "u1", 4)]
+
+
+def car_alignment(splat: Path, car_out: Path | None = None) -> dict:
+    """Measure the car on the cropped splat — its own heading (the camera loop's long axis is
+    only approximate: a walk-around is never a perfect ellipse), centre and box — and give the
+    transform recon frame -> viewer frame (+X driver's left, +Y up, +Z front, metres, ground
+    y = 0) for both possible fronts (the backend picks one with the view classifier).
+    Writes `car_out`: only the gaussians inside the car box, without the ground (no leaves)."""
+    d = np.fromfile(splat, dtype=SPLAT_DT)
+    P0 = d["p"][d["c"][:, 3] > 80]
+    if len(P0) < 500:
         return {"ok": False, "reason": "massa pocs punts per mesurar el cotxe"}
-    ground = float(np.percentile(P[:, 2], 2))
-    top = float(np.percentile(P[:, 2], 98))
-    body = P[P[:, 2] > ground + 0.12 * (top - ground)]  # drop the ground around the car
+    ground = float(np.percentile(P0[:, 2], 2))
+    top = float(np.percentile(P0[:, 2], 98))
+    body0 = P0[P0[:, 2] > ground + 0.12 * (top - ground)]  # drop the ground around the car
 
-    def dense_range(v, frac=0.25, bins=64):
-        """Extent of the car along one axis: the span of histogram bins with at least `frac` of
-        the peak density (clutter around the car — kerb, leaves, other objects — is sparse)."""
-        lo, hi = np.percentile(v, [1, 99])
-        h, e = np.histogram(v, bins=bins, range=(lo, hi))
-        idx = np.where(h >= frac * h.max())[0]
-        return float(e[idx.min()]), float(e[idx.max() + 1])
+    def extents(B):
+        x0, x1 = _dense_range(B[:, 0])
+        core = B[(B[:, 0] > x0 + 0.2 * (x1 - x0)) & (B[:, 0] < x1 - 0.2 * (x1 - x0))]  # mid-car slice
+        # Sides: two density peaks (left and right panels), one often much better observed than
+        # the other — use a low threshold so the weaker side still counts.
+        y0, y1 = _dense_range(core[:, 1] if len(core) > 200 else B[:, 1], frac=Y_FRAC)
+        return x0, x1, y0, y1
 
-    x0, x1 = dense_range(body[:, 0])
-    core = body[(body[:, 0] > x0 + 0.2 * (x1 - x0)) & (body[:, 0] < x1 - 0.2 * (x1 - x0))]  # mid-car slice
-    # Sides: two density peaks (left and right panels), one often much better observed than the
-    # other — use a low threshold so the weaker side still counts.
-    y0, y1 = dense_range(core[:, 1] if len(core) > 200 else body[:, 1], frac=Y_FRAC)
+    # Heading: the rotation whose dense footprint rectangle is smallest (robust to one side of
+    # the car being much better reconstructed than the other, unlike PCA).
+    best = None
+    for deg in np.arange(-12, 12.01, 0.5):
+        th = np.radians(deg)
+        B = body0 @ _rz(-th).T
+        x0, x1, y0, y1 = extents(B)
+        area = (x1 - x0) * (y1 - y0)
+        if best is None or area < best[0] - 1e-9 or (abs(area - best[0]) < 1e-9 and abs(deg) < abs(best[1])):
+            best = (area, deg)
+    theta = float(np.radians(best[1]))
+    Rz = _rz(-theta)
+    x0, x1, y0, y1 = extents(body0 @ Rz.T)
     L, W, H = x1 - x0, y1 - y0, top - ground
     if L <= 0 or W <= 0 or H <= 0:
         return {"ok": False, "reason": "caixa del cotxe no vàlida"}
@@ -382,18 +409,42 @@ def car_alignment(splat: Path) -> dict:
     ratio_w, ratio_h = W / L, H / L
     ok = 0.25 <= ratio_w <= 0.7 and 0.2 <= ratio_h <= 0.6  # a car, not a cloud with background
     c = np.array([(x0 + x1) / 2, (y0 + y1) / 2, ground])
-    out = {"ok": bool(ok), "scale": float(k),
+    out = {"ok": bool(ok), "scale": float(k), "yaw_deg": round(float(np.degrees(theta)), 2),
            "box_m": {"length": GLB_LENGTH_M, "width": round(W * k, 3), "height": round(H * k, 3)},
            "ratios": {"width": round(ratio_w, 3), "height": round(ratio_h, 3)}}
     if not ok:
         out["reason"] = f"proporcions estranyes (amplada/llargada {ratio_w:.2f}, alçada/llargada {ratio_h:.2f})"
+    if car_out is not None:
+        Pa = d["p"] @ Rz.T
+        m = 0.04 * L
+        keep = ((Pa[:, 0] > x0 - m) & (Pa[:, 0] < x1 + m) & (Pa[:, 1] > y0 - m) & (Pa[:, 1] < y1 + m)
+                & (Pa[:, 2] > ground + 0.03 * H) & (Pa[:, 2] < top + m))
+        tmp = car_out.with_name(f".{car_out.name}.tmp")
+        d[keep].tofile(tmp)
+        os.replace(tmp, car_out)
+        out["car_splat"] = int(keep.sum())
     for sign in (1, -1):
-        # viewer X (left) = s*y_r, Y (up) = z_r, Z (front) = s*x_r  (det = +1)
-        R = np.array([[0, sign, 0], [0, 0, 1], [sign, 0, 0]], dtype=float)
-        t = -k * (R @ c)
+        # viewer X (left) = s*y', Y (up) = z', Z (front) = s*x'  with p' = Rz(-yaw) p  (det = +1)
+        Rs = np.array([[0, sign, 0], [0, 0, 1], [sign, 0, 0]], dtype=float)
+        R = Rs @ Rz
+        t = -k * (Rs @ c)
         out[f"transform_{'pos' if sign > 0 else 'neg'}"] = {
             "position": [round(float(v), 4) for v in t], "quaternion": _quat_xyzw(R), "scale": round(k, 5)}
     return out
+
+
+def realign(out_dir: Path) -> dict:
+    """Re-measure an existing reconstruction (seconds): new align_raw + car.splat; the backend
+    then decides the front again."""
+    align = car_alignment(out_dir / "model.splat", out_dir / "car.splat")
+    p = out_dir / "status.json"
+    st = json.loads(p.read_text())
+    st["align_raw"] = align
+    st.pop("align", None)
+    tmp = p.with_name(f".{p.name}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(st, indent=1, ensure_ascii=False))
+    os.replace(tmp, p)
+    return align
 
 
 # ----------------------------------------------------------------------------- main
@@ -412,6 +463,9 @@ def quality(sfm: dict) -> tuple[str, list[str]]:
 
 
 def main() -> int:
+    if len(sys.argv) == 3 and sys.argv[1] == "realign":
+        print(json.dumps(realign(Path(sys.argv[2]))))
+        return 0
     ap = argparse.ArgumentParser()
     ap.add_argument("video", type=Path)
     ap.add_argument("out", type=Path)
@@ -452,7 +506,7 @@ def main() -> int:
             raise RuntimeError(f"la reconstrucció només té {info['gaussians']} punts: no hi ha prou cotxe "
                                f"(fotogrames situats: {sfm['registered']}/{sfm['total']}). Torna a gravar més a poc a poc i amb llum")
         try:
-            align = car_alignment(a.out / "model.splat")
+            align = car_alignment(a.out / "model.splat", a.out / "car.splat")
         except Exception as e:  # noqa: BLE001
             align = {"ok": False, "reason": f"{type(e).__name__}: {e}"[:200]}
         st.write(align_raw=align)

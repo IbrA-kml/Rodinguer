@@ -38,7 +38,7 @@ OPENSPLAT_BIN = Path(os.environ.get("OPENSPLAT_BIN", _HOME / "rodi/splat-spike/s
 RECON_CACHE = Path(os.environ.get("RECON_CACHE", _HOME / "rodi/recon-cache"))
 RECON_ITERS = int(os.environ.get("RECON_ITERS", "4000"))
 SCRIPT = Path(__file__).resolve().parents[2] / "recon" / "reconstruct.py"
-FILES = ("model.splat", "full.splat")
+FILES = ("model.splat", "full.splat", "car.splat")
 
 _queue: "queue.Queue[tuple[Path, Path, Path, bool]]" = queue.Queue()
 _pending: list[str] = []         # recon dirs queued or running in this process, in order
@@ -191,6 +191,7 @@ def _orient(out: Path, st: dict) -> dict:
             "sign_votes": {"used": used, "for": max(agree, disagree), "against": min(agree, disagree)},
             "scale": raw["scale"], "box_m": raw["box_m"],
             "splat_transform": raw["transform_pos" if sign > 0 else "transform_neg"],
+            "car_splat": raw.get("car_splat"), "yaw_deg": raw.get("yaw_deg"),
             **({"orient_error": raw["orient_error"]} if "orient_error" in raw else {})}
 
 
@@ -259,10 +260,25 @@ def recon_status(session: str, video_id: str) -> dict:
     return st
 
 
+def realign_dir(out: Path) -> dict:
+    """Re-measure the car and decide the front again on a finished reconstruction (seconds)."""
+    r = subprocess.run([str(RECON_PYTHON), str(SCRIPT), "realign", str(out)], capture_output=True, text=True, timeout=120)
+    if r.returncode != 0:
+        raise HTTPException(500, f"realign failed: {r.stderr[-300:]}")
+    st = _read_json(out / "status.json") or {}
+    st["align"] = _orient(out, st)
+    _write_json(out / "status.json", st)
+    return st
+
+
 @router.post("/{session}/{video_id}")
-def recon_start(session: str, video_id: str, force: bool = False) -> dict:
-    """(Re)queue the reconstruction of an already uploaded video."""
+def recon_start(session: str, video_id: str, force: bool = False, realign: bool = False) -> dict:
+    """(Re)queue the reconstruction of an already uploaded video, or just re-fit the clean car."""
     video, meta, out = _video_paths(session, video_id)
+    if realign:
+        if (_read_json(out / "status.json") or {}).get("status") != "done" or not (out / "model.splat").exists():
+            raise HTTPException(409, "no finished reconstruction to re-align")
+        return realign_dir(out)
     st = _status(out)
     if st.get("status") in ("queued", "running") or (st.get("status") == "done" and not force):
         return st
