@@ -241,13 +241,13 @@ export async function bakeFrameColors(
       if (paint && !paint[i]) continue; // non-paint keeps the template look
       v.set(pos.getX(i), pos.getY(i), pos.getZ(i)).applyMatrix4(matrix);
       nrm.set(nAttr.getX(i), nAttr.getY(i), nAttr.getZ(i)).applyMatrix3(normalMatrix).normalize();
-      lifted.copy(v).addScaledVector(nrm, RAY_LIFT);
       for (const fr of frames) {
         const wx = v.x - fr.c.x, wy = v.y - fr.c.y, wz = v.z - fr.c.z;
         const dist2 = wx * wx + wy * wy + wz * wz;
         const dist = Math.sqrt(dist2);
-        // n · (C − V) / |C − V|
-        const cos = -(nrm.x * wx + nrm.y * wy + nrm.z * wz) / dist;
+        // |n · (C − V)| / |C − V| — Sketchfab-style models often have inward or mixed normals;
+        // which side faces the camera is decided by the occlusion ray, not by the normal's sign.
+        const cos = Math.abs(nrm.x * wx + nrm.y * wy + nrm.z * wz) / dist;
         if (cos < MIN_COS) continue;
         const e = fr.r;
         const dz = e[6] * wx + e[7] * wy + e[8] * wz;
@@ -261,6 +261,8 @@ export async function bakeFrameColors(
         const edge = Math.min(1, Math.min(u - minU, maxU - u, vv - minV, maxV - vv) / fall);
         const wt = ((cos * cos) / dist2) * edge * edge * (3 - 2 * edge);
         if (wt <= 1e-5) continue;
+        // Start the visibility ray just off the surface TOWARDS the camera (never inside the car).
+        lifted.set(v.x - (wx / dist) * RAY_LIFT, v.y - (wy / dist) * RAY_LIFT, v.z - (wz / dist) * RAY_LIFT);
         if (occluded(lifted, fr.c)) continue;
         sampleInto(fr.img, u * fr.sx, vv * fr.sy, wt, rgb, i * 3);
         wsum[i] += wt;
