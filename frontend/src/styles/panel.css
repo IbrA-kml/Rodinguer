@@ -102,6 +102,7 @@
   }
 }
 .app-header-top,
+.work-list,
 .vehicle-bar,
 .job,
 .page {
@@ -1009,6 +1010,77 @@
 .empty-line {
   font-size: var(--fs-sm);
   color: var(--muted);
+}
+
+.work-list {
+  display: grid;
+  gap: 10px;
+  padding-top: 16px;
+  padding-bottom: 8px;
+  color: var(--white);
+}
+.work-list h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+.work-list h3,
+.work-list p {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.work-list p,
+.work-list h3 .num {
+  color: #b4b6ba;
+}
+.work-list-group {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--carbon-line);
+  border-radius: 6px;
+  background: var(--carbon-2);
+}
+.work-list-group h3 + p {
+  margin-top: 6px;
+}
+.work-list-group ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  max-height: 12rem;
+  overflow-y: auto;
+}
+.work-list-group button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  padding: 6px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--carbon-line);
+  background: transparent;
+  color: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.work-list-group button:hover,
+.work-list-group button[aria-current] {
+  background: var(--carbon-3);
+}
+.work-list-group button[aria-current] strong {
+  color: var(--yellow);
+}
+.work-list-group button:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: -2px;
+}
+
+@media (min-width: 1081px) {
+  .vehicle-actions {
+    align-self: end;
+  }
 }
 
 /* ---------- Bolsa de trabajo (cabecera, junto al historial) ---------- */

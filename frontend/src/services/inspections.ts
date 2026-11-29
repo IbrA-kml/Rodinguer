@@ -112,6 +112,8 @@ interface ClientVehicleRow {
   model: string;
   year: number | null;
   odometer_km: number | null;
+  assigned_mechanic?: string | null;
+  last_video?: { damage_count: number } | null;
 }
 
 /** Ficha vacía de un vehículo que el cliente ha dado de alta y aún no se ha inspeccionado. */
@@ -146,21 +148,28 @@ function vehicleOnlyRecord(v: ClientVehicleRow): VehicleRecord {
  * clientes han registrado en su portal (aunque aún no tengan inspección). Una inspección con
  * la matrícula de un vehículo registrado se queda con su marca, modelo, año y km.
  */
-export async function fetchWorkshopRecords(apiFetch: (path: string, init?: RequestInit) => Promise<Response>): Promise<VehicleRecord[]> {
+export async function fetchWorkshopRecords(apiFetch: (path: string, init?: RequestInit) => Promise<Response>): Promise<{ records: VehicleRecord[]; incomplete: boolean }> {
   const [insp, veh] = await Promise.allSettled([
     fetchInspections(apiFetch),
     apiFetch('/api/client/vehicles').then((r) => (r.ok ? (r.json() as Promise<{ vehicles: ClientVehicleRow[] }>) : Promise.reject(new Error(`HTTP ${r.status}`)))),
   ]);
-  if (insp.status === 'rejected' && veh.status === 'rejected') throw insp.reason;
   const records = insp.status === 'fulfilled' ? insp.value : [];
   const vehicles = veh.status === 'fulfilled' ? veh.value.vehicles : [];
   const key = (p: string) => p.toUpperCase().replace(/[\s-]/g, '');
-  const byPlate = new Map(records.map((r) => [key(r.vehicle.plate), r]));
-  const out = [...records];
-  for (const v of vehicles) {
-    const r = byPlate.get(key(v.license_plate));
-    if (r) r.vehicle = { ...r.vehicle, plate: v.license_plate, make: v.make, model: v.model, year: v.year, odometer_km: v.odometer_km };
-    else out.push(vehicleOnlyRecord(v));
+  const byPlate = new Map<string, VehicleRecord>();
+  for (const record of records) {
+    const plateKey = key(record.vehicle.plate);
+    if (!byPlate.has(plateKey)) byPlate.set(plateKey, record);
   }
-  return out;
+  for (const v of vehicles) {
+    const plateKey = key(v.license_plate);
+    const record = byPlate.get(plateKey) ?? vehicleOnlyRecord(v);
+    if (record.workshop) continue;
+    byPlate.set(plateKey, {
+      ...record,
+      vehicle: { ...record.vehicle, plate: v.license_plate, make: v.make, model: v.model, year: v.year, odometer_km: v.odometer_km },
+      workshop: { mechanic: v.assigned_mechanic?.trim() || null, videoDamageCount: v.last_video?.damage_count ?? null },
+    });
+  }
+  return { records: [...byPlate.values()], incomplete: insp.status === 'rejected' || veh.status === 'rejected' };
 }

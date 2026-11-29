@@ -66,8 +66,15 @@ clientRouter.get('/vehicles', requireAuth, async (req, res) => {
   const user = req.authUser!;
   try {
     const ownerId = await resolveDbUserId(user);
+    const workshopColumns = user.role === 'cliente' ? '' : `,
+        (SELECT mechanic.full_name
+           FROM work_orders orders
+           LEFT JOIN users mechanic ON mechanic.id = orders.mechanic_id
+          WHERE orders.vehicle_id = v.id AND orders.status NOT IN ('completed', 'cancelled')
+          ORDER BY orders.created_at DESC, orders.id DESC
+          LIMIT 1) AS assigned_mechanic`;
     const { rows } = await pool.query(
-      `SELECT ${VEHICLE_COLUMNS} FROM vehicles v
+      `SELECT ${VEHICLE_COLUMNS}${workshopColumns} FROM vehicles v
         ${user.role === 'cliente' ? 'WHERE v.owner_id = $1' : ''}
         ORDER BY v.created_at DESC`,
       user.role === 'cliente' ? [ownerId] : []

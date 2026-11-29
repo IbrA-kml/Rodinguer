@@ -163,6 +163,8 @@ Atenció:
 
 ## 7. Registre de Sessions / Handoff Log (afegir noves entrades a dalt)
 
+- **2026-11-29 · Llista de treballs del taller:** mostra els vehicles registrats per matrícula, recompte de danys i mecànic de l’ordre oberta més recent. Els pendents d’assignació apareixen a dalt. Compilacions del frontend i del servidor verificades i consulta local a l’API provada.
+
 - **2026-11-29 · Accions del panell i informe:** els controls de Solana apareixen amb l’informe aprovat, el panell deixa de mostrar les etiquetes de Tiger Data i les tres accions principals són més compactes. Compilació del frontend verificada.
 
 - **2026-11-29 · Pneumàtic decoratiu fix a la web:** el PNG ja no gira ni es desplaça en passar-hi el cursor al panell del taller i al garatge buit. Compilació del frontend verificada.
