@@ -20,6 +20,11 @@ export interface Params {
   live: boolean;
   /** `?mode=recon`: open the viewer directly on "El teu cotxe". */
   mode: 'recon' | null;
+  /**
+   * `?embed=1`: inside the Rodi web panel (iframe). Only the 3D stage: no damage list or
+   * cards (the panel's "Daños 360°" list shows them); a tapped pin is posted to the parent.
+   */
+  embed: boolean;
 }
 
 export function readParams(search: string = window.location.search): Params {
@@ -38,6 +43,7 @@ export function readParams(search: string = window.location.search): Params {
     upload: nou !== null && nou !== '0',
     live: q.get('live') === '1',
     mode: q.get('mode') === 'recon' ? 'recon' : null,
+    embed: q.get('embed') === '1',
   };
 }
 

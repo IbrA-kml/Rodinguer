@@ -60,7 +60,7 @@ function ViewerApp({ params }: { params: Params }) {
 
   // "El teu cotxe" does not need the damage ficha: don't block it behind the damage AI.
   if (params.mode === 'recon' && params.session && params.videoId && state.kind !== 'ready') {
-    return <ReconOnly session={params.session} videoId={params.videoId} backHref={backHref} damagePending={state.kind !== 'error'} />;
+    return <ReconOnly session={params.session} videoId={params.videoId} backHref={backHref} damagePending={state.kind !== 'error'} embed={params.embed} />;
   }
   if (state.kind === 'loading') {
     return <StatusScreen kind="loading" title="Carregant la fitxa de danys…" backHref={backHref} />;
@@ -94,16 +94,17 @@ function ViewerApp({ params }: { params: Params }) {
       videoId={state.source === 'api' ? params.videoId : null}
       backHref={backHref}
       initialMode={params.mode === 'recon' && state.source === 'api' ? 'recon' : 'generic'}
+      embed={params.embed}
     />
   );
 }
 
 /** Reconstruction-only view, used by ?mode=recon while the damage ficha is not available. */
-function ReconOnly({ session, videoId, backHref, damagePending }: { session: string; videoId: string; backHref: string; damagePending: boolean }) {
+function ReconOnly({ session, videoId, backHref, damagePending, embed = false }: { session: string; videoId: string; backHref: string; damagePending: boolean; embed?: boolean }) {
   const recon = useRecon(session, videoId);
   const damagesHref = `?s=${encodeURIComponent(session)}&v=${encodeURIComponent(videoId)}`;
   return (
-    <div className="app">
+    <div className={embed ? 'app embed' : 'app'}>
       <div className="stage stage-full">
         <ErrorBoundary fallback={<div className="viewer-fallback">No s'ha pogut mostrar la reconstrucció en aquest dispositiu.</div>}>
           <ReconStage
@@ -116,9 +117,11 @@ function ReconOnly({ session, videoId, backHref, damagePending }: { session: str
           />
         </ErrorBoundary>
         <header className="topbar">
-          <a className="btn glass" href={backHref} aria-label="Tornar a la demo">
-            <ArrowLeft size={20} aria-hidden="true" />
-          </a>
+          {!embed && (
+            <a className="btn glass" href={backHref} aria-label="Tornar a la demo">
+              <ArrowLeft size={20} aria-hidden="true" />
+            </a>
+          )}
           <div className="brand">
             <span className="brand-name">Timamfaya 3D</span>
             <span className="brand-sub">El teu cotxe</span>
@@ -137,9 +140,17 @@ interface WorkspaceProps {
   videoId: string | null;
   backHref: string;
   initialMode: StageMode;
+  /** Inside the Rodi web panel: 3D only, pins reported to the parent window. */
+  embed?: boolean;
 }
 
-function Workspace({ ficha, video, session, videoId, backHref, initialMode }: WorkspaceProps) {
+/** Message the Rodi web panel listens to: the damage tapped in the 3D (ficha.json id). */
+export interface EmbedDamageMessage {
+  type: 'rodi:dano';
+  id: number | null;
+}
+
+function Workspace({ ficha, video, session, videoId, backHref, initialMode, embed = false }: WorkspaceProps) {
   const real = !!(session && videoId);
   const fileUrl = useMemo(
     () => (session && videoId ? (rel: string) => evidenceUrl(session, videoId, rel) : null),
@@ -256,9 +267,26 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
   }, [items, highlightGroup, fitted]);
 
   const onViewerSelect = useCallback((id: string | null) => {
+    if (embed && window.parent !== window) {
+      const msg: EmbedDamageMessage = { type: 'rodi:dano', id: id === null ? null : Number(id) };
+      window.parent.postMessage(msg, window.location.origin);
+    }
     if (id === null) { setSelectedId(null); return; }
     select(id);
-  }, [select]);
+  }, [select, embed]);
+
+  // The panel asks to frame a damage picked in its own "Daños 360°" list.
+  useEffect(() => {
+    if (!embed) return;
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin || e.data?.type !== 'rodi:focus') return;
+      const id = e.data.id == null ? null : String(e.data.id);
+      if (id === null) setSelectedId(null);
+      else if (items.some(i => i.id === id)) select(id);
+    };
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+  }, [embed, items, select]);
 
   const onZoneSelect = useCallback((zona: Zona | null) => {
     setSelectedId(null);
@@ -293,7 +321,7 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
     : items.length ? plural(items.length, 'possible dany', 'possibles danys') : 'Cap dany detectat';
 
   return (
-    <div className="app">
+    <div className={embed ? 'app embed' : 'app'}>
       <div className="stage">
         {mode === 'recon' && session && videoId && !fitted ? (
           <ErrorBoundary fallback={<div className="viewer-fallback">No s'ha pogut mostrar la reconstrucció en aquest dispositiu.</div>}>
@@ -322,9 +350,11 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
         )}
 
         <header className="topbar">
-          <a className="btn glass" href={backHref} aria-label="Tornar a la demo">
-            <ArrowLeft size={20} aria-hidden="true" />
-          </a>
+          {!embed && (
+            <a className="btn glass" href={backHref} aria-label="Tornar a la demo">
+              <ArrowLeft size={20} aria-hidden="true" />
+            </a>
+          )}
           <div className="brand">
             <span className="brand-name">Timamfaya 3D</span>
             <span className="brand-sub">Rodi Motor Services</span>
@@ -349,6 +379,7 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
         </>}
       </div>
 
+      {!embed && (
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen} peek={peek} bodyRef={bodyRef}>
         {selected ? (
           <DamageCard
@@ -399,6 +430,7 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
           onTemplate={id => setPrefs({ model: id })}
         />
       </Sheet>
+      )}
 
       {lightbox && <Lightbox src={lightbox.src} alt={lightbox.alt} onClose={closeLightbox} />}
       {clip && session && videoId && (

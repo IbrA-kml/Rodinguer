@@ -355,3 +355,10 @@ details[open] > summary::before { transform: rotate(45deg); }
   min-height: 44px; padding: 6px 10px; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600;
   border: 1px solid var(--line); background: var(--surface, transparent); color: inherit;
 }
+
+/* ---------- inside the Rodi web panel (?embed=1): only the 3D, full frame ---------- */
+.app.embed .stage,
+.app.embed .stage { inset: 0; right: 0; height: auto; }
+@media (min-width: 900px), (orientation: landscape) and (min-width: 600px) {
+  .app.embed .stage { right: 0; }
+}
