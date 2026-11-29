@@ -92,11 +92,6 @@ export function ViewerFrame({
       <div className="viewer-stage" data-viewer-slot="marc-3d">
         {mode === '2d' ? (
           <>
-            {/* Suelo del box: líneas amarillas y negras a los lados y el número pintado */}
-            <div className="viewer-floor" aria-hidden>
-              <span className="floor-line is-left" />
-              <span className="floor-line is-right" />
-            </div>
             {children}
           </>
         ) : src ? (

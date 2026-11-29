@@ -46,6 +46,7 @@
 /* ---------- Cabecera negro carbón ---------- */
 .app-header {
   position: relative;
+  z-index: 2;
   isolation: isolate;
   color: var(--white);
   /* Pizarra del taller: luz cálida de lámpara arriba a la izquierda */
@@ -251,7 +252,9 @@
   margin: 0;
   padding: 6px;
   list-style: none;
-  min-width: 300px;
+  min-width: min(300px, calc(100vw - 32px));
+  max-height: min(380px, 65dvh);
+  overflow-y: auto;
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--carbon);
@@ -284,6 +287,10 @@
   white-space: nowrap;
 }
 .plate-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--fs-sm);
   color: var(--muted);
 }
@@ -1032,80 +1039,6 @@
 }
 
 
-/* ---------- Bolsa de trabajo (cabecera, junto al historial) ---------- */
-.work {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 48px;
-  padding: 0 4px 0 8px;
-  border: 1px solid var(--carbon-line);
-  border-radius: 6px;
-  min-width: 0;
-}
-.work-empty {
-  padding: 0 14px;
-  font-size: var(--fs-sm);
-  color: #a9abb0;
-}
-.work-avatar {
-  width: 32px;
-  height: 32px;
-  font-size: var(--fs-xs);
-  /* Gris: el amarillo es el usuario conectado, este es el mecánico del coche. */
-  background: var(--carbon-3);
-  color: var(--white);
-}
-.work-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.25;
-  white-space: nowrap;
-  min-width: 0;
-}
-.work-text strong {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.work-text span {
-  font-size: var(--fs-xs);
-  color: #a9abb0;
-}
-.work-status {
-  display: inline-flex;
-  margin-left: 6px;
-  padding: 3px;
-  gap: 2px;
-  border-radius: 4px;
-  background: var(--carbon-2);
-}
-.work-status-opt {
-  min-height: 34px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 3px;
-  background: transparent;
-  color: #c9cbcf;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  white-space: nowrap;
-  transition: background 0.15s var(--ease), color 0.15s var(--ease);
-}
-.work-status-opt:hover {
-  background: var(--carbon-3);
-  color: var(--white);
-}
-.work-status-opt[aria-checked='true'] {
-  background: var(--white);
-  color: var(--carbon);
-}
-.work-status-opt.is-listo[aria-checked='true'] {
-  background: var(--yellow);
-  color: var(--carbon);
-}
-
 /* ---------- Marco del visor (modelo 3D de Marc / esquema 2D) ---------- */
 .viewer {
   display: flex;
@@ -1492,6 +1425,57 @@
   display: none;
 }
 
+/* L’accés al llistat queda dins del mateix desplegable. */
+.plate-more {
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+}
+.plate-more a {
+  display: block;
+  padding: 12px 10px;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.plate-more a:hover,
+.plate-more a:focus-visible {
+  background: var(--surface-2);
+}
+
+.plate-page {
+  max-width: 900px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 32px var(--page-pad);
+}
+.plate-page > .btn {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+.plate-page h1 { margin: 24px 0; }
+.plate-page label { display: block; margin-bottom: 8px; font-weight: 600; }
+.plate-page input {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  font: inherit;
+}
+.plate-page-list { list-style: none; padding: 0; margin: 20px 0; }
+.plate-page-list a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 60px;
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+.plate-page-list a:hover,
+.plate-page-list a:focus-visible { background: var(--surface-2); }
+
 /* ---------- Escriptori estret ---------- */
 @media (max-width: 1240px) {
   .app-header-top {
@@ -1499,13 +1483,6 @@
     row-gap: 12px;
     padding-top: 14px;
     padding-bottom: 14px;
-  }
-  .work {
-    order: 5;
-    flex: 1 1 100%;
-  }
-  .work-status {
-    margin-left: auto;
   }
 }
 
@@ -1553,22 +1530,6 @@
     flex: 1 1 100%;
     width: 100%;
     min-width: 0;
-  }
-  .work {
-    order: 4;
-    flex: 1 1 100%;
-  }
-  .work {
-    height: auto;
-    min-height: 56px;
-    gap: 8px;
-  }
-  .work-in {
-    display: none;
-  }
-  .work-status-opt {
-    min-height: 44px;
-    padding: 0 10px;
   }
   .history-trigger-text {
     position: absolute;
@@ -1889,30 +1850,6 @@
   color: #5f6266;
 }
 
-/* ---------- Suelo del box en el esquema 2D ---------- */
-.viewer-stage > .diagram {
-  position: relative;
-  z-index: 1;
-  overflow: visible;
-}
-.viewer-floor {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.floor-line {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 10px;
-  background: repeating-linear-gradient(-45deg, rgba(255, 209, 0, 0.32) 0 9px, transparent 9px 18px);
-}
-.floor-line.is-left {
-  left: 14px;
-}
-.floor-line.is-right {
-  right: 14px;
-}
 .diagram .tracks path {
   fill: none;
   stroke: var(--chalk-on-dark);
@@ -1921,12 +1858,6 @@
   stroke-dasharray: 5 4;
 }
 @media (max-width: 720px) {
-  .floor-line.is-left {
-    left: 8px;
-  }
-  .floor-line.is-right {
-    right: 8px;
-  }
   .sticker {
     width: 156px;
   }

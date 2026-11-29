@@ -13,8 +13,7 @@ import { ViewerFrame } from '@/components/panel/ViewerFrame';
 import { ApproveSheet } from '@/components/panel/ApproveSheet';
 import { MOCK_VEHICLES } from '@/data/mock';
 import { ServiceSticker } from '@/components/panel/ServiceSticker';
-import { WorkshopCard } from '@/components/panel/WorkshopCard';
-import type { JobStatus, TirePosition, VehicleRecord } from '@/data/types';
+import type { TirePosition, VehicleRecord } from '@/data/types';
 import { formatKm } from '@/lib/format';
 import { POSITIONS, isUneven, minDepth, tireHealth, LEGAL_MIN_MM } from '@/lib/tires';
 import * as api from '@/services/rodiApi';
@@ -115,6 +114,7 @@ export default function Panel() {
   const requestedPlate = params.get('m');
   const demoPlate = user?.isDemo ? plates.find((item) => item.plate === TIGER_DATA_DEMO_PLATE)?.plate : undefined;
   const plate = plates.find((item) => item.plate === requestedPlate)?.plate ?? demoPlate ?? plates[0]!.plate;
+  const [showEntryService, setShowEntryService] = useState(true);
   const [record, setRecord] = useState<VehicleRecord>(() => store.get(plate)!);
   /** Elemento "caliente" (hover o foco) compartido por la lista y el esquema: `d-<id>` o `t-<rueda>`. */
   const [hot, setHot] = useState<string | null>(null);
@@ -274,7 +274,6 @@ export default function Panel() {
   const busy = videoJob?.phase === 'uploading' || videoJob?.phase === 'analyzing';
   const toggleTire = (p: TirePosition) => setSelectedTire((cur) => (cur === p ? null : p));
 
-  const setWorkStatus = (status: JobStatus) => update(plate, (r) => (r.job ? { ...r, job: { ...r.job, status } } : r));
 
   const videoBtn = (block?: boolean) => (
     <Button block={block} icon={<Video />} onClick={() => videoInput.current?.click()} loading={busy}>
@@ -339,9 +338,8 @@ export default function Panel() {
       <AppHeader
         plates={plates}
         current={plate}
-        onSelect={(p) => setParams({ m: p })}
+        onSelect={(p) => { setShowEntryService(false); setParams({ m: p }); }}
         history={record.history}
-        workshop={<WorkshopCard job={record.job} onStatus={setWorkStatus} />}
         reviewStatus={record.approval ? 'Informe aprovat' : pending ? 'Pendent de verificar' : record.session ? 'Pendent d’aprovació' : 'Sense revisió'}
       >
 
@@ -361,7 +359,7 @@ export default function Panel() {
                 {record.sample && <span className="tag-sample">Dades de demostració</span>}
               </p>
             </div>
-            <ServiceSticker last={record.history[0]} />
+            {showEntryService && <ServiceSticker last={record.history[0]} />}
           </div>
           <div className="vehicle-actions">
             <span className="only-desktop">{videoBtn()}</span>

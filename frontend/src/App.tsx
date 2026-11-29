@@ -4,6 +4,7 @@ import { RequireAuth } from './auth/RequireAuth';
 import Login from './pages/Login';
 import MascotLab from './pages/MascotLab';
 import Panel from './pages/Panel';
+import PlateList from './pages/PlateList';
 import Garage from './pages/client/Garage';
 import VehicleDetail from './pages/client/VehicleDetail';
 
@@ -29,6 +30,7 @@ export default function App() {
               </RequireAuth>
             }
           />
+          <Route path="matricules" element={<RequireAuth><PlateList /></RequireAuth>} />
           <Route
             path="vehiculos/:id"
             element={

@@ -145,13 +145,6 @@ function damagesAnswer(r: VehicleRecord): string {
   return `Hi ha ${ds.length} ${ds.length === 1 ? 'dany' : 'danys'}: ${ds.map(damageLine).join('; ')}.`;
 }
 
-function workAnswer(r: VehicleRecord): string {
-  const j = r.job;
-  if (!j) return 'Aquest vehicle no és a la cua de treball d’avui.';
-  const status = { en_cola: 'en cua', en_box: 'al box', listo: 'enllestit', scheduled: 'programada', in_inspection: 'en inspecció', waiting_client_approval: 'pendent d’aprovació del client', in_service: 'en servei' }[j.status];
-  return `Se n’encarrega ${j.mechanic ?? 'encara ningú'}${j.bay != null ? `, box ${j.bay}` : ''}. Estat: ${status}.`;
-}
-
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 /** Respuesta local a una pregunta del mecánico sobre el vehículo abierto. */
@@ -164,8 +157,7 @@ export function answer(question: string, r: VehicleRecord): string {
   if (/urgenc|urge|canviar|cambiar|pitjor|peor|gastad|legal/.test(q)) return urgentTire(r);
   if (/neumatic|roda|rodes|rueda|dibuix|dibujo|profunditat|profundidad|mm\b|mil[·l]?imetr|vida/.test(q)) return tireFacts(r).map(tireLine).join(' ');
   if (/dany|dano|cop|golpe|ratll|raya|abony|aboll|carrosser|carrocer|ficha|360/.test(q)) return damagesAnswer(r);
-  if (/box|mecanic|feina|taller|bolsa|trabajo|qui/.test(q)) return workAnswer(r);
-  return 'Et puc explicar l’estat dels pneumàtics, quin cal canviar amb urgència, els danys del vídeo 360° o qui porta el cotxe. Prova «Resum del diagnòstic».';
+  return 'Et puc explicar l’estat dels pneumàtics, quin cal canviar amb urgència, els danys del vídeo 360°. Prova «Resum del diagnòstic».';
 }
 
 /** Texto para la voz: sin abreviaturas ni signos que la voz lea raro. */
@@ -186,7 +178,6 @@ export function vehicleContext(r: VehicleRecord): string {
     'Pneumàtics:',
     ...tireFacts(r).map((f) => `- ${tireLine(f)}`),
     `Danys 360° (ficha.json): ${damagesAnswer(r)}`,
-    `Feina del taller: ${workAnswer(r)}`,
     'Respon en català de manera breu i concreta, només amb aquestes dades.',
   ];
   return lines.join('\n');

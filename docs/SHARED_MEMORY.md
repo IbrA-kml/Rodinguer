@@ -163,6 +163,8 @@ Atenció:
 
 ## 7. Registre de Sessions / Handoff Log (afegir noves entrades a dalt)
 
+- **2026-11-29 · Interfície del taller:** el login s’ajusta a pantalles amples i estretes, el selector mostra quatre matrícules i enllaça amb una llista completa. La interfície del box s’ha retirat. L’adhesiu de l’últim servei només surt en entrar si hi ha una ordre completada. Verificat en navegador amb l’API local a 390, 1440 i 2880 px.
+
 - **2026-11-29 · Dades sintètiques a Tiger Data:** el vehicle `DEMO-BOX` té l’ordre activa `DEMO-BOX-ACTIU` i el servei completat `DEMO-BOX-SERVEI`. El panell en mode demo el selecciona quan no hi ha cap matrícula a l’URL. Verificat al navegador a 390 i 1440 px amb l’API real i després de recarregar.
 
 - **2026-11-29 · Dades del taller:** l’API de vehicles del mecànic llegeix l’ordre activa i l’última ordre completada de Tiger Data. Consulta real verificada amb una ordre activa i cap de completada. L’adhesiu amb servei registrat s’ha comprovat amb una resposta simulada.

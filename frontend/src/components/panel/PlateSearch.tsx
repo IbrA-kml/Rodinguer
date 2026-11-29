@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react';
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { cx, normalizePlate } from '@/lib/format';
 
 /** Buscador de matrícula con lista desplegable (patrón combobox). */
@@ -23,6 +24,7 @@ export function PlateSearch({
     const q = query.toUpperCase().replace(/[^A-Z0-9]/g, '');
     return plates.filter((p) => !q || p.plate.replace(/\s/g, '').includes(q) || p.label.toUpperCase().includes(query.toUpperCase()));
   }, [plates, query]);
+  const visible = matches.slice(0, 4);
 
   const choose = (plate: string) => {
     onSelect(plate);
@@ -36,13 +38,13 @@ export function PlateSearch({
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setOpen(true);
-      setActive((a) => Math.min(a + 1, Math.max(matches.length - 1, 0)));
+      setActive((a) => Math.min(a + 1, Math.max(visible.length - 1, 0)));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setActive((a) => Math.max(a - 1, 0));
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      const hit = matches[active];
+      const hit = visible[active];
       if (hit) choose(hit.plate);
       else if (query.trim()) setNotFound(normalizePlate(query));
     } else if (e.key === 'Escape') {
@@ -66,7 +68,7 @@ export function PlateSearch({
           role="combobox"
           aria-expanded={open}
           aria-controls={`${id}-list`}
-          aria-activedescendant={open && matches[active] ? `${id}-opt-${active}` : undefined}
+          aria-activedescendant={open && visible[active] ? `${id}-opt-${active}` : undefined}
           autoComplete="off"
           placeholder={current ?? 'Matrícula'}
           value={query}
@@ -87,7 +89,7 @@ export function PlateSearch({
           {matches.length === 0 ? (
             <li className="plate-empty">Cap matrícula coincideix.</li>
           ) : (
-            matches.map((p, i) => (
+            visible.map((p, i) => (
               <li
                 key={p.plate}
                 id={`${id}-opt-${i}`}
@@ -102,6 +104,11 @@ export function PlateSearch({
                 <span className="plate-label">{p.label}</span>
               </li>
             ))
+          )}
+          {matches.length > visible.length && (
+            <li className="plate-more">
+              <Link to={`/matricules?${new URLSearchParams({ q: query })}`}>Veure les {matches.length} matrícules</Link>
+            </li>
           )}
         </ul>
       )}
