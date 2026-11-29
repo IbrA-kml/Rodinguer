@@ -53,7 +53,7 @@ def save_example(dataset: Path, tire_id: str, image: np.ndarray, depths: list[fl
     return name
 
 
-def compare(dataset: Path, tire_id: str, image: np.ndarray) -> dict:
+def compare(dataset: Path, tire_id: str | None, image: np.ndarray) -> dict:
     features = np.asarray(describe(image))
     examples = [json.loads(path.read_text()) for path in dataset.glob("*/example.json")]
     result = {}
@@ -70,6 +70,14 @@ def compare(dataset: Path, tire_id: str, image: np.ndarray) -> dict:
             candidate = (float(np.mean(difference ** 2)), depth)
             if key not in best_by_tire or candidate < best_by_tire[key]:
                 best_by_tire[key] = candidate
-        nearest = [value for _, value in sorted(best_by_tire.values())[:3]]
-        result[groove] = round(median(nearest), 1) if len(nearest) == 3 and len(depths) >= 2 else None
+        nearest = sorted(best_by_tire.values())[:3]
+        if len(nearest) < 2 or len(depths) < 2:
+            result[groove] = None
+        elif len(nearest) == 2:
+            (distance_a, depth_a), (distance_b, depth_b) = nearest
+            total = distance_a + distance_b
+            value = (depth_a * distance_b + depth_b * distance_a) / total if total else median((depth_a, depth_b))
+            result[groove] = round(value, 1)
+        else:
+            result[groove] = round(median(value for _, value in nearest), 1)
     return {"experimental_mm": result, "requires_review": True}

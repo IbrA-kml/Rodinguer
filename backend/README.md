@@ -163,9 +163,10 @@ d'esquerra a dreta a la foto.
 ```
 
 Els exemples es desen a `backend/data/private/groove_examples/`, ignorat
-per Git. El comparador usa un retall per solc i la mediana dels tres
-pneumàtics més semblants, excloent el pneumàtic consultat. Cada solc
-necessita exemples d'almenys tres altres pneumàtics i dues profunditats
-diferents. L'estimació queda marcada com a experimental i fora de l'informe.
+per Git. En capturar, el comparador estima automàticament cada solc.
+Amb dues referències, dona més pes al retall més semblant. Amb tres o
+més, usa la mediana dels tres pneumàtics més semblants. En cada solc calen
+dos pneumàtics de referència i dues profunditats diferents. Si indiques
+l'identificador del pneumàtic consultat, els seus exemples queden exclosos. L'estimació queda marcada com a experimental i fora de l'informe.
 Per avaluar-la, reserva pneumàtics físics complets i compara les estimacions
 amb el profundímetre.

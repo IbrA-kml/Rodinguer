@@ -368,19 +368,25 @@ def test_demo_grooves_requires_diverse_examples_and_excludes_query_tire(client, 
     image = np.random.default_rng(0).integers(0, 256, (320, 240, 3), dtype=np.uint8)
     encoded = cv2.imencode(".jpg", image)[1].tobytes()
 
-    def request(tire_id, depths=None):
-        data = {"session": session, "tire": "front_left", "tire_id": tire_id}
+    def request(tire_id=None, depths=None, photo=encoded):
+        data = {"session": session, "tire": "front_left"}
+        if tire_id is not None:
+            data["tire_id"] = tire_id
         if depths is not None:
             data["mm"] = depths
-        return c.post("/demo/grooves", data=data, files={"image": ("tread.jpg", encoded, "image/jpeg")})
+        return c.post("/demo/grooves", data=data, files={"image": ("tread.jpg", photo, "image/jpeg")})
 
     assert request("invalid/id", [3, 3, 3]).status_code == 422
+    assert request(depths=[3, 3, 3]).status_code == 422
     assert request("one", [3, 3]).status_code == 422
     assert request("one", [3, 3, 3]).status_code == 200
     assert request("unknown").json()["experimental_mm"] == dict.fromkeys(groove_examples.GROOVES)
-    assert request("two", [2, 4, 3]).status_code == 200
+    other_photo = cv2.imencode(".jpg", 255 - image)[1].tobytes()
+    assert request("two", [2, 4, 3], other_photo).status_code == 200
+    assert request().json()["experimental_mm"] == {"left": 3.0, "middle": 3.0, "right": None}
+    assert request(photo=other_photo).json()["experimental_mm"] == {"left": 2.0, "middle": 4.0, "right": None}
+    assert request("two").json()["experimental_mm"] == dict.fromkeys(groove_examples.GROOVES)
     assert request("three", [1, 5, 3]).status_code == 200
-    assert request("three").json()["experimental_mm"] == dict.fromkeys(groove_examples.GROOVES)
     assert request("unknown").json() == {
         "experimental_mm": {"left": 2.0, "middle": 4.0, "right": None},
         "requires_review": True,

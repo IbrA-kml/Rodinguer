@@ -705,12 +705,12 @@ async def coin(session: str = Form(...), tire: str = Form(...), zone: str = Form
 
 
 @router.post("/grooves")
-async def grooves(session: str = Form(...), tire: str = Form(...), tire_id: str = Form(...),
+async def grooves(session: str = Form(...), tire: str = Form(...), tire_id: str | None = Form(None),
                   image: UploadFile = File(...), mm: list[float] | None = Form(None)):
     from ai.tires.tread_depth.groove_examples import DATASET, TIRE_ID, compare, save_example
 
     _tire_dir(session, tire)
-    if not TIRE_ID.fullmatch(tire_id):
+    if (tire_id is None and mm is not None) or (tire_id is not None and not TIRE_ID.fullmatch(tire_id)):
         raise HTTPException(422, "Identificador de pneumàtic no vàlid.")
     data = await image.read(8 * 1024 * 1024 + 1)
     if len(data) > 8 * 1024 * 1024:
@@ -721,7 +721,7 @@ async def grooves(session: str = Form(...), tire: str = Form(...), tire_id: str 
     if frame is None:
         raise HTTPException(400, "Imatge il·legible.")
     try:
-        if mm is not None:
+        if mm is not None and tire_id is not None:
             return {"example": save_example(DATASET, tire_id, frame, mm)}
         return compare(DATASET, tire_id, frame)
     except ValueError as exc:

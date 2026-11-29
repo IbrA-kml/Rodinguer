@@ -252,17 +252,17 @@ details[open] summary{margin-bottom:4px}
     <button id="groove-open" class="secondary">Obrir càmera amb guia</button>
     <div class="small" id="groove-camera-msg" role="status"></div>
     <img id="groove-preview" hidden alt="Foto capturada dels tres solcs">
+    <div id="groove-result" role="status"></div>
     <form class="stack" id="groove-form" hidden>
       <label>Pneumàtic físic <input id="groove-id" required maxlength="64" pattern="[A-Za-z0-9_\-]+" title="Lletres, números, guionets i guions baixos" placeholder="roda-001"></label>
-      <p class="muted small">Fes servir el mateix identificador per a totes les fotos d'aquesta roda. Per afegir un exemple, mesura els tres solcs a mitja alçada de la foto amb profundímetre.</p>
+      <p class="muted small">Per comparar una roda ja registrada, indica el seu identificador perquè quedi exclosa. Fes servir el mateix identificador per a totes les fotos d'aquesta roda. Per afegir un exemple, mesura els tres solcs a mitja alçada de la foto amb profundímetre.</p>
       <div class="gauge">
         <label>Solc esquerre (mm)<input type="number" min="0" max="25" step="any" inputmode="decimal"></label>
         <label>Solc central (mm)<input type="number" min="0" max="25" step="any" inputmode="decimal"></label>
         <label>Solc dret (mm)<input type="number" min="0" max="25" step="any" inputmode="decimal"></label>
       </div>
-      <div class="row"><button value="compare">Comparar foto</button><button class="secondary" value="save">Desar exemple</button></div>
+      <div class="row"><button value="compare" formnovalidate>Tornar a comparar</button><button class="secondary" value="save">Desar exemple</button></div>
     </form>
-    <div id="groove-result" role="status"></div>
   </div>
 
   <div class="stack card">
@@ -738,15 +738,17 @@ $("#groove-shot").onclick = () => {
     groovePreview.src = URL.createObjectURL(blob);
     groovePreview.hidden = false;
     grooveForm.hidden = false;
-    $("#groove-result").textContent = "";
+    submitGroove(false);
   }, "image/jpeg", .91);
 };
-grooveForm.onsubmit = async event => {
+grooveForm.onsubmit = event => {
   event.preventDefault();
+  submitGroove(event.submitter?.value === "save");
+};
+async function submitGroove(save){
   const capture = grooveCapture;
   if (!capture || capture.session !== session || capture.tire !== tire) return;
   const out = $("#groove-result");
-  const save = event.submitter?.value === "save";
   const depths = [...grooveForm.querySelectorAll('input[type="number"]')].map(input => input.value);
   if (save && depths.some(value => value === "")){
     out.textContent = "Introdueix les tres lectures del profundímetre.";
@@ -755,7 +757,11 @@ grooveForm.onsubmit = async event => {
   const fd = new FormData();
   fd.append("session", capture.session);
   fd.append("tire", capture.tire);
-  fd.append("tire_id", $("#groove-id").value);
+  const id = $("#groove-id");
+  if (id.value){
+    if (!id.reportValidity()) return;
+    fd.append("tire_id", id.value);
+  }
   fd.append("image", capture.blob, "solcs.jpg");
   if (save) depths.forEach(value => fd.append("mm", value));
   const buttons = [...grooveForm.querySelectorAll("button")];
@@ -777,9 +783,9 @@ grooveForm.onsubmit = async event => {
   } catch (error) {
     if (capture === grooveCapture) out.textContent = "Error: " + error.message;
   } finally {
-    buttons.forEach(button => button.disabled = false);
+    if (capture === grooveCapture) buttons.forEach(button => button.disabled = false);
   }
-};
+}
 
 function renderZones(){
   if (grooveCapture?.session !== session || grooveCapture?.tire !== tire){
