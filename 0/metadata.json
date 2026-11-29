@@ -1,0 +1,85 @@
+{
+  "cli_version": "0.13.5",
+  "checkpoint_id": "01M8JDX39JRSXNAZ19K3D59MH8",
+  "session_id": "1a84f760-1ed6-4d56-9895-1f9343620f25",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-29T01:14:57.742284905Z",
+  "branch": "feat/cliente-portal",
+  "checkpoints_count": 1,
+  "save_step_count": 1,
+  "files_touched": [
+    ".gitignore",
+    "frontend/src/App.tsx",
+    "frontend/src/main.tsx",
+    "frontend/vite.config.ts"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "0fd438f27cfd",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 30,
+    "cache_creation_tokens": 22890,
+    "cache_read_tokens": 3332493,
+    "output_tokens": 15320,
+    "api_call_count": 13
+  },
+  "session_token_usage": {
+    "input_tokens": 372,
+    "cache_creation_tokens": 426153,
+    "cache_read_tokens": 26955789,
+    "output_tokens": 204523,
+    "api_call_count": 172
+  },
+  "redaction": {
+    "replacements": 61,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 61,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "claude-skill-toolu_01K6xo6CLWJMhS9rtLSt29Z4",
+      "event_type": "tool_invocation",
+      "skill": {
+        "name": "taste-skill:design-taste-frontend"
+      },
+      "source": {
+        "agent": "claude-code",
+        "signal": "skill_tool_use",
+        "confidence": "explicit"
+      },
+      "turn_id": "de7d092abcaa",
+      "transcript_anchor": {
+        "unit": "line",
+        "start": 249,
+        "end": 250,
+        "entry_ids": [
+          "07e1b2e6-adb7-47f5-b0d1-aa7914f59e1c"
+        ],
+        "tool_use_id": "toolu_01K6xo6CLWJMhS9rtLSt29Z4"
+      },
+      "native": {
+        "tool_name": "Skill",
+        "tool_use_id": "toolu_01K6xo6CLWJMhS9rtLSt29Z4"
+      },
+      "collapse": {
+        "target": "tool_pair",
+        "label": "Skill: taste-skill:design-taste-frontend",
+        "default_collapsed": true
+      }
+    }
+  ],
+  "session_metrics": {
+    "turn_count": 13
+  }
+}
