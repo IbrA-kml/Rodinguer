@@ -1,5 +1,6 @@
 import { Box } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { ChalkTitle } from '@/components/chalk/Chalk';
 import { cx } from '@/lib/format';
 
 /** URL de la escena 3D de Marc. Vacía = el marco muestra el aviso y el esquema 2D sigue disponible. */
@@ -17,7 +18,9 @@ export function ViewerFrame({ plate, footer, children }: { plate: string; footer
   return (
     <section className="viewer" aria-labelledby="viewer-title">
       <div className="viewer-head">
-        <h2 id="viewer-title">Vehículo</h2>
+        <h2 id="viewer-title">
+          <ChalkTitle>Vehículo</ChalkTitle>
+        </h2>
         <div className={cx('viewer-toggle', mode === '2d' && 'is-2d')} role="radiogroup" aria-label="Vista del vehículo">
           <span className="viewer-toggle-thumb" aria-hidden />
           {(

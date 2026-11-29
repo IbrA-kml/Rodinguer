@@ -7,6 +7,8 @@ const PALETTE = {
   light: { line: '#1B1C1F', ink: '#1B1C1F', body: '#3A3E46' },
 };
 const FACE = '#FFD100';
+/** «!» de alerta en tiza roja: se lee sobre fondo claro y oscuro (como el círculo de rueda urgente). */
+const BANG = '#FF5A5F';
 
 /** Muescas del dibujo del neumático, entre el aro de la llanta y el borde. */
 const TREAD = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => {
@@ -28,12 +30,15 @@ export function RodiDoodle({
   size = 120,
   theme = 'dark',
   boil = true,
+  full = false,
   className,
 }: {
   state?: MascotState;
   size?: number;
   theme?: 'dark' | 'light';
   boil?: boolean;
+  /** Cuerpo entero aunque sea pequeño (por defecto, por debajo de 80 px solo la cabeza). */
+  full?: boolean;
   className?: string;
 }) {
   const uid = useId().replace(/:/g, '');
@@ -44,7 +49,7 @@ export function RodiDoodle({
   const talking = state === 'talking';
   // Por debajo de 80 px, solo la cabeza (sin brazos, piernas ni muescas) y más encuadrada:
   // el cuerpo entero se vuelve un garabato. El trazo engorda para que no se pierda.
-  const compact = size < 80;
+  const compact = !full && size < 80;
   const sw = compact ? 4.4 : 2.6;
   const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const animateSeed = boil && !reduced;
@@ -151,9 +156,9 @@ export function RodiDoodle({
 
       {/* Alerta: «!» y rayitas de susto dibujadas a mano */}
       {alert && (
-        <g className="doodle-bang" filter={`url(#${lineF})`} stroke={c.line} strokeWidth={sw} strokeLinecap="round" fill="none">
+        <g className="doodle-bang" filter={`url(#${lineF})`} stroke={BANG} strokeWidth={sw} strokeLinecap="round" fill="none">
           <path d="M104 8 L101.5 22" />
-          <circle cx="100.5" cy="28" r="2.3" fill={c.line} stroke="none" />
+          <circle cx="100.5" cy="28" r="2.3" fill={BANG} stroke="none" />
           <path d="M90 12 L93 17" strokeWidth={sw * 0.8} />
           <path d="M110 22 L115 20" strokeWidth={sw * 0.8} />
         </g>

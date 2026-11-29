@@ -250,11 +250,16 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
           </header>
 
           <div className="assist-log" ref={logRef} aria-live="polite">
-            {msgs.length === 0 && (
-              <p className="assist-hello">
-                Pregúntame por el {record.vehicle.make} {record.vehicle.model}: ruedas, profundidad del dibujo o daños del vídeo 360°.
-              </p>
-            )}
+            {/* Rodi de cuerpo entero: se presenta y se queda arriba de la conversación */}
+            <div className={cx('assist-stage', msgs.length > 0 && 'is-small')}>
+              <RodiDoodle state={mascot} size={msgs.length ? 92 : 136} full />
+              {msgs.length === 0 && (
+                <p className="assist-hello">
+                  Soy Rodi. Pregúntame por el {record.vehicle.make} {record.vehicle.model}: ruedas, profundidad del dibujo o daños del
+                  vídeo 360°.
+                </p>
+              )}
+            </div>
             {msgs.map((m) =>
               m.role === 'note' ? (
                 <p key={m.id} className="assist-note num">

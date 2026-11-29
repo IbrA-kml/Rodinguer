@@ -12,7 +12,7 @@ body {
   font-size: var(--fs-md);
   line-height: 1.5;
   color: var(--ink);
-  background: var(--bg);
+  background: var(--page);
   -webkit-font-smoothing: antialiased;
   font-feature-settings: 'cv11', 'ss01';
   overflow-x: hidden;
@@ -109,13 +109,13 @@ a.btn {
 }
 .btn-primary {
   background: var(--yellow);
-  color: var(--ink);
+  color: var(--carbon); /* sobre amarillo, siempre carbón */
 }
 .btn-primary:hover:not(:disabled) {
   background: var(--yellow-hover);
 }
 .btn-secondary {
-  background: var(--white);
+  background: var(--surface);
   border-color: var(--line-strong);
   color: var(--ink);
 }

@@ -1,6 +1,7 @@
 import { ChevronDown, CircleDot, Video, X } from 'lucide-react';
 import type { Severidad } from '@/data/types';
 import { cx } from '@/lib/format';
+import { ChalkDoodle } from '@/components/chalk/Chalk';
 import { zoneName } from './VehicleDiagram';
 
 export interface ListItem {
@@ -50,7 +51,10 @@ export function DamageList({
         </button>
       )}
       {shown.length === 0 ? (
-        <p className="empty-line">{zoneFilter ? 'Sin daños en esta zona.' : 'Sin daños ni alertas.'}</p>
+        <div className="empty-ok">
+          <ChalkDoodle kind="check" />
+          <p className="empty-line">{zoneFilter ? 'Sin daños en esta zona.' : 'Sin daños ni alertas.'}</p>
+        </div>
       ) : (
         <ul>
           {shown.map((i) => {

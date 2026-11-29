@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/Button';
 import { AssistantDock } from '@/components/assistant/AssistantDock';
+import { ChalkCircle, ChalkDefs, ChalkDoodle, ChalkTitle } from '@/components/chalk/Chalk';
 import { AppHeader } from '@/components/panel/AppHeader';
 import { DamageList, type ListItem } from '@/components/panel/DamageList';
 import { TireStatusCard } from '@/components/panel/TireStatusCard';
@@ -315,13 +316,16 @@ export default function Panel() {
 
           <section className="dmg-card" aria-labelledby="dmg-title">
             <div className="dmg-card-head">
-              <h2 id="dmg-title">Daños 360°</h2>
+              <h2 id="dmg-title">
+                <ChalkTitle>Daños 360°</ChalkTitle>
+              </h2>
               <span className="dmg-count num">
                 {danos.length} {danos.length === 1 ? 'daño' : 'daños'} · {pending} por verificar
               </span>
             </div>
             {items.length === 0 && !record.ficha ? (
               <div className="empty-block">
+                <ChalkDoodle kind="camera" />
                 <p>Todavía no hay vídeo 360° de este vehículo.</p>
                 <p className="empty-sub">Grábalo para que la IA marque los daños en el esquema.</p>
               </div>
@@ -351,7 +355,11 @@ export default function Panel() {
                   <strong className="num">{pending}</strong> por verificar
                 </span>
                 <span className="vf-stat">
-                  <strong className="num">{tiresToCheck}</strong> ruedas a cambiar
+                  <strong className="num chalk-mark">
+                    {tiresToCheck}
+                    {tiresToCheck > 0 && <ChalkCircle tone="red" />}
+                  </strong>{' '}
+                  <span className="vf-after-mark">ruedas a cambiar</span>
                 </span>
               </>
             }
@@ -383,6 +391,7 @@ export default function Panel() {
       <input ref={videoInput} type="file" accept="video/*" capture="environment" hidden onChange={(e) => onVideo(e.target.files?.[0])} />
 
       <AssistantDock record={record} />
+      <ChalkDefs />
 
       {tireSheet && <TireReviewSheet initialTire={selectedTire ?? 'front_left'} onClose={closeSheet} onSubmit={onTireSubmit} />}
     </div>

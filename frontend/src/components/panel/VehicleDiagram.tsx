@@ -1,3 +1,4 @@
+import { chalkLoop } from '@/components/chalk/Chalk';
 import type { KeyboardEvent } from 'react';
 import type { Dano, TireAnalysis, TirePosition } from '@/data/types';
 import { cx } from '@/lib/format';
@@ -206,7 +207,10 @@ export function VehicleDiagram({
             </rect>
           ))}
       </g>
-      <path d={BODY_PATH} className="body-outline" />
+      {/* Contorno a mano: tiembla con el filtro de tiza compartido (ChalkDefs) */}
+      <g filter="url(#chalk-boil)">
+        <path d={BODY_PATH} className="body-outline" />
+      </g>
       {(['retrovisor_izq', 'retrovisor_dch'] as const).map((z) => {
         const b = ZONE_BOX[z]!;
         return (
@@ -256,6 +260,15 @@ export function VehicleDiagram({
             <rect x={b.x - 2} y={b.y - 2} width={b.w + 4} height={b.h + 4} rx={8} className="tire-glow" filter="url(#neon-tire)" />
             <rect x={b.x - 4} y={b.y - 4} width={b.w + 8} height={b.h + 8} rx={8} className="tire-ring" />
             <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={6} className="tire-body" />
+            {/* Rueda urgente: el mecánico la rodea con tiza roja */}
+            {health === 'critical' && (
+              <path
+                d={chalkLoop(b.x + b.w / 2, b.y + b.h / 2, b.w / 2 + 13, b.h / 2 + 12)}
+                pathLength={1}
+                className="chalk-ring"
+                filter="url(#chalk-boil)"
+              />
+            )}
             <text
               x={left ? b.x - 10 : b.x + b.w + 10}
               y={b.y + b.h / 2 + 5}
