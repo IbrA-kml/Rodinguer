@@ -17,6 +17,7 @@ import { playLoginEntrance, playVehicleSwitch } from '@/lib/motion';
 import { POSITIONS, isUneven, minDepth, tireHealth, LEGAL_MIN_MM } from '@/lib/tires';
 import * as api from '@/services/rodiApi';
 import { fetchInspections } from '@/services/inspections';
+import { SolanaSeal } from '@/components/panel/SolanaSeal';
 import { useAuth } from '@/auth/AuthContext';
 
 /** Registros de la sesión del navegador (los cambios se pierden al recargar). */
@@ -309,6 +310,7 @@ export default function Panel() {
                   Tiger Data
                 </span>
               )}
+              {!record.sample && record.session && dbState === 'ok' && <SolanaSeal session={record.session} />}
               {dbState === 'error' && record.sample && (
                 <span className="tag-sample" title="No se han podido leer las inspecciones de Tiger Data (API en :4000)">
                   Sin conexión con Tiger Data

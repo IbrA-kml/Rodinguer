@@ -8,3 +8,7 @@
 
 # Dependencias
 node_modules/
+
+# Clave local de Solana (devnet)
+server/.solana/
+.solana/
