@@ -1,7 +1,9 @@
 import type { TireAnalysis, TirePosition, TreadMethod } from '@/data/types';
+import { ChalkCircle, ChalkLegalMark, ChalkTitle, ChalkWave } from '@/components/chalk/Chalk';
 import { cx } from '@/lib/format';
 import {
   HEALTH_LABEL,
+  LEGAL_MIN_MM,
   NEW_TREAD_MM,
   POSITIONS,
   POSITION_LABEL,
@@ -57,7 +59,9 @@ export function TireStatusCard({
     <section className="tire-card" aria-labelledby="tires-title">
       <img className="tire-breakout" src="/rodi-assets/neumatico.png" alt="" width={432} height={541} aria-hidden />
       <div className="tire-card-head">
-        <h2 id="tires-title">Estado de neumáticos</h2>
+        <h2 id="tires-title">
+          <ChalkTitle>Estado de neumáticos</ChalkTitle>
+        </h2>
         <p className="tire-card-sub">{summary}</p>
         <p className="tire-legend" aria-label="Umbrales de profundidad">
           <span>
@@ -93,7 +97,13 @@ export function TireStatusCard({
                 <span className={cx('badge', `is-${health}`)}>{HEALTH_LABEL[health]}</span>
               </span>
               <span className="tile-life">
-                <span className="tile-life-value num">{life == null ? '—' : Math.round(life * 100)}</span>
+                <span className="tile-life-value num">
+                  {life == null ? '—' : Math.round(life * 100)}
+                  {/* Cambio urgente: el mecánico lo rodea con tiza */}
+                  {health === 'critical' && <ChalkCircle />}
+                  {/* Cambio preventivo: subrayado ondulado, «vigilar» */}
+                  {health === 'warn' && <ChalkWave />}
+                </span>
                 <span className="tile-life-unit">{life == null ? 'sin medir' : '% vida útil'}</span>
               </span>
               <span className="tele" aria-label="Profundidad del dibujo por zona">
@@ -102,8 +112,14 @@ export function TireStatusCard({
                   return (
                     <span key={key} className={cx('tele-col', `is-${depthHealth(v)}`)}>
                       <span className="tele-value num">{v == null ? '—' : formatDepth(v)}</span>
-                      <span className="tele-track" aria-hidden>
-                        <span style={{ height: `${Math.min(1, (v ?? 0) / NEW_TREAD_MM) * 100}%` }} />
+                      <span className="tele-trackwrap" aria-hidden>
+                        <span className="tele-track">
+                          <span style={{ height: `${Math.min(1, (v ?? 0) / NEW_TREAD_MM) * 100}%` }} />
+                        </span>
+                        {/* Mínimo legal (1,6 mm) marcado a tiza a lo ancho de la barra */}
+                        <span className="tele-legal" style={{ bottom: `${(LEGAL_MIN_MM / NEW_TREAD_MM) * 100}%` }}>
+                          <ChalkLegalMark />
+                        </span>
                       </span>
                       <span className="tele-label">{short}</span>
                     </span>

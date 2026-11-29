@@ -1,10 +1,11 @@
-import { LogOut } from 'lucide-react';
+import { LogOut, Moon, Sun } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import { ROLE_META } from '@/auth/roles';
 import type { Intervention } from '@/data/types';
 import { initials } from '@/lib/format';
+import { useTheme } from '@/lib/theme';
 import { HistoryMenu } from './HistoryMenu';
 import { PlateSearch } from './PlateSearch';
 
@@ -28,6 +29,8 @@ export function AppHeader({
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const name = user?.name ?? '';
+  const { theme, toggle } = useTheme();
+  const dark = theme === 'dark';
 
   return (
     <header className="app-header">
@@ -47,6 +50,16 @@ export function AppHeader({
               {user?.isDemo ? ' · demo' : ''}
             </span>
           </span>
+          <button
+            type="button"
+            className="icon-btn theme-toggle"
+            aria-pressed={dark}
+            aria-label={dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+            title={dark ? 'Modo claro' : 'Modo oscuro'}
+            onClick={toggle}
+          >
+            {dark ? <Sun aria-hidden /> : <Moon aria-hidden />}
+          </button>
           <button
             type="button"
             className="icon-btn"

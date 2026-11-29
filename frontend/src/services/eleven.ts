@@ -29,7 +29,7 @@ export type SpeakResult = 'played' | 'blocked' | 'failed' | 'aborted';
  * Lee un texto en voz alta (eleven_multilingual_v2). Devuelve 'blocked' si el
  * navegador no deja reproducir audio: el chat sigue funcionando solo con texto.
  */
-export async function speak(text: string, signal: AbortSignal): Promise<SpeakResult> {
+export async function speak(text: string, signal: AbortSignal, onPlaying?: (on: boolean) => void): Promise<SpeakResult> {
   let url: string | null = null;
   try {
     const r = await fetch('/eleven/tts', {
@@ -43,14 +43,17 @@ export async function speak(text: string, signal: AbortSignal): Promise<SpeakRes
     const audio = new Audio(url);
     signal.addEventListener('abort', () => audio.pause(), { once: true });
     await audio.play();
+    onPlaying?.(true);
     await new Promise<void>((resolve) => {
       audio.onended = audio.onpause = audio.onerror = () => resolve();
     });
+    onPlaying?.(false);
     return signal.aborted ? 'aborted' : 'played';
   } catch (e) {
     if (signal.aborted || (e as Error).name === 'AbortError') return 'aborted';
     return (e as Error).name === 'NotAllowedError' ? 'blocked' : 'failed';
   } finally {
+    onPlaying?.(false);
     if (url) URL.revokeObjectURL(url);
   }
 }

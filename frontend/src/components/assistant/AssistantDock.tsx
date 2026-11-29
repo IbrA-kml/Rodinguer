@@ -1,10 +1,12 @@
-import { AudioLines, Loader2, MessageSquareText, Mic, MicOff, SendHorizontal, Volume2, VolumeX, X } from 'lucide-react';
+import { Loader2, Mic, MicOff, SendHorizontal, Volume2, VolumeX, X } from 'lucide-react';
 import { Suspense, lazy, useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { VehicleRecord } from '@/data/types';
-import { QUICK_QUESTIONS, answer, forSpeech, vehicleContext } from '@/lib/assistant';
+import { QUICK_QUESTIONS, answer, forSpeech, needsAttention, vehicleContext } from '@/lib/assistant';
 import { cx } from '@/lib/format';
 import { getElevenConfig, speak, type ElevenConfig } from '@/services/eleven';
 import type { AgentHandle } from './AgentBridge';
+import { RodiDoodle } from './RodiDoodle';
+import type { MascotState } from './RodiMascot';
 
 const AgentBridge = lazy(() => import('./AgentBridge'));
 
@@ -27,9 +29,11 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
   const [thinking, setThinking] = useState(false);
   const [muted, setMuted] = useState(() => sessionStorage.getItem(MUTE_KEY) === '1');
   const [speaking, setSpeaking] = useState(false);
+  /** El audio está sonando (no solo descargándose): la mascota habla. */
+  const [playing, setPlaying] = useState(false);
   const [audioNote, setAudioNote] = useState<AudioNote>(null);
   const [config, setConfig] = useState<ElevenConfig>({ tts: false, agent: false });
-  const [agent, setAgent] = useState<{ status: string; voice: boolean; error?: string }>({ status: 'disconnected', voice: false });
+  const [agent, setAgent] = useState<{ status: string; voice: boolean; speaking?: boolean; error?: string }>({ status: 'disconnected', voice: false });
 
   const agentRef = useRef<AgentHandle>(null);
   const audioCtl = useRef<AbortController | null>(null);
@@ -61,6 +65,7 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
     audioCtl.current?.abort();
     audioCtl.current = null;
     setSpeaking(false);
+    setPlaying(false);
   };
 
   const say = useCallback(
@@ -70,7 +75,7 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
       const ctl = new AbortController();
       audioCtl.current = ctl;
       setSpeaking(true);
-      const result = await speak(forSpeech(text), ctl.signal);
+      const result = await speak(forSpeech(text), ctl.signal, (on) => audioCtl.current === ctl && setPlaying(on));
       if (audioCtl.current !== ctl) return;
       audioCtl.current = null;
       setSpeaking(false);
@@ -137,6 +142,7 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
     audioCtl.current?.abort();
     audioCtl.current = null;
     setSpeaking(false);
+    setPlaying(false);
     agentRef.current?.stop();
     returnFocus.current = true;
   }, []);
@@ -173,6 +179,9 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
     return () => window.clearTimeout(t);
   }, [thinking, agent.status, config.agent, reply]);
 
+  const [hop, setHop] = useState(0);
+  const mascot: MascotState = playing || agent.speaking ? 'talking' : needsAttention(record) ? 'alert' : 'idle';
+
   const voiceLive = agent.voice && (agent.status === 'connected' || agent.status === 'connecting');
   const status = voiceLive
     ? agent.status === 'connecting'
@@ -198,17 +207,24 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
         className={cx('assist-trigger', open && 'is-open')}
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => (open ? close() : setOpen(true))}
+        onClick={() => {
+          setHop((n) => n + 1);
+          if (open) close();
+          else setOpen(true);
+        }}
       >
-        <MessageSquareText aria-hidden />
+        {/* key: cada clic reinicia el saltito */}
+        <span key={hop} className={cx('assist-perch', hop > 0 && 'is-hop')}>
+          <RodiDoodle state={mascot} size={56} />
+        </span>
         <span className="assist-trigger-label">Asistente Rodi</span>
       </button>
 
       {open && (
         <section id={panelId} className="assist" role="dialog" aria-modal="false" aria-label="Asistente Rodi">
           <header className="assist-head">
-            <span className={cx('assist-mark', (speaking || voiceLive) && 'is-live')} aria-hidden>
-              <AudioLines />
+            <span className="assist-mark" aria-hidden>
+              <RodiDoodle state={mascot} size={34} />
             </span>
             <span className="assist-title">
               <strong>Asistente Rodi</strong>
@@ -234,11 +250,16 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
           </header>
 
           <div className="assist-log" ref={logRef} aria-live="polite">
-            {msgs.length === 0 && (
-              <p className="assist-hello">
-                Pregúntame por el {record.vehicle.make} {record.vehicle.model}: ruedas, profundidad del dibujo o daños del vídeo 360°.
-              </p>
-            )}
+            {/* Rodi de cuerpo entero: se presenta y se queda arriba de la conversación */}
+            <div className={cx('assist-stage', msgs.length > 0 && 'is-small')}>
+              <RodiDoodle state={mascot} size={msgs.length ? 92 : 136} full />
+              {msgs.length === 0 && (
+                <p className="assist-hello">
+                  Soy Rodi. Pregúntame por el {record.vehicle.make} {record.vehicle.model}: ruedas, profundidad del dibujo o daños del
+                  vídeo 360°.
+                </p>
+              )}
+            </div>
             {msgs.map((m) =>
               m.role === 'note' ? (
                 <p key={m.id} className="assist-note num">

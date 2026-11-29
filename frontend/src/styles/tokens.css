@@ -58,6 +58,53 @@
   --page-pad: 40px;
   --page-max: 1440px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Superficies que cambian con el modo (claro por defecto). La cabecera, el
+     visor, las tarjetas de rueda y la tarjeta amarilla son iguales en los dos. */
+  color-scheme: light;
+  --page: #f2f2f0;
+  --surface: #ffffff;
+  --surface-2: #f6f6f4;
+  --surface-hover: #e9e9e6;
+  --divider: #e4e4e1;
+  --danger-ink: #b42318;
+  --sev-alta-bg: #ffe1e1;
+  --sev-alta-ink: #a4161a;
+  --sev-media-bg: #ffefd2;
+  --sev-media-ink: #7a4a00;
+  --sev-baja-bg: #ececea;
+  --sev-baja-ink: #45474b;
+  /* Tiza: rotulador carbón sobre papel; en oscuro, tiza crema sobre pizarra. */
+  --chalk: #1b1c1f;
+  --chalk-on-dark: #f5efe3;
+}
+
+/* ---------- Modo oscuro: la pizarra del taller ---------- */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #16171a;
+  --surface: #1d1f23;
+  --surface-2: #24272c;
+  --surface-hover: #2b2e34;
+  --divider: #2f3237;
+  --bg: #1a1c1f;
+  --paper: #202227;
+  --ink: #eef0f2;
+  --muted: #a6a9ae;
+  --subtle: #9194a0;
+  --line: #2f3237;
+  --line-strong: #43464d;
+  --danger-ink: #ff8a8d;
+  --sev-alta-bg: rgba(255, 90, 95, 0.16);
+  --sev-alta-ink: #ff9a9c;
+  --sev-media-bg: rgba(255, 163, 26, 0.16);
+  --sev-media-ink: #ffc266;
+  --sev-baja-bg: #2b2e34;
+  --sev-baja-ink: #c9ccd1;
+  --yellow-soft: rgba(255, 209, 0, 0.12);
+  --chalk: #f5efe3;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -16px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 24px 64px -24px rgba(0, 0, 0, 0.7);
 }
 
 @media (max-width: 720px) {

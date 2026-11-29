@@ -11,6 +11,8 @@ import './styles/panel.css';
 import './styles/sheet.css';
 import './styles/assistant.css';
 import './styles/client.css';
+import './styles/mascot.css';
+import './styles/lab.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

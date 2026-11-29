@@ -6,7 +6,7 @@
  * - Voz: sesión con micrófono; el agente habla con su propia voz.
  * Los datos del vehículo se envían como contexto al conectar y al cambiar de matrícula.
  */
-import { ConversationProvider, useConversationControls, useConversationStatus } from '@elevenlabs/react';
+import { ConversationProvider, useConversationControls, useConversationMode, useConversationStatus } from '@elevenlabs/react';
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import { getSignedUrl } from '@/services/eleven';
 
@@ -21,7 +21,7 @@ export interface AgentBridgeProps {
   context: string;
   onAgentText: (text: string, voice: boolean) => void;
   onUserVoice: (text: string) => void;
-  onState: (state: { status: string; voice: boolean; error?: string }) => void;
+  onState: (state: { status: string; voice: boolean; speaking?: boolean; error?: string }) => void;
 }
 
 function Inner({
@@ -49,7 +49,11 @@ function Inner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [context]);
 
-  useEffect(() => onState({ status, voice: voice.current, error: status === 'error' ? message : undefined }), [status, message, voice, onState]);
+  const { isSpeaking } = useConversationMode();
+  useEffect(
+    () => onState({ status, voice: voice.current, speaking: status === 'connected' && voice.current && isSpeaking, error: status === 'error' ? message : undefined }),
+    [status, message, voice, onState, isSpeaking],
+  );
 
   useEffect(() => () => endSession(), [endSession]);
 
