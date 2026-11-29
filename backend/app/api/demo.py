@@ -724,7 +724,8 @@ def truth(session: str = Body(...), tire: str = Body(...), size_text: str | None
 
 
 @router.post("/video")
-async def video(session: str = Form(...), video: UploadFile = File(...), recon: str = Form("auto")):
+async def video(session: str = Form(...), video: UploadFile = File(...), recon: str = Form("auto"),
+                car_model: str | None = Form(None)):
     d = _session_dir(session)
     ext = Path(video.filename or "v.mp4").suffix.lower()
     if ext not in (".mp4", ".mov", ".m4v", ".webm"):
@@ -740,6 +741,8 @@ async def video(session: str = Form(...), video: UploadFile = File(...), recon: 
             "height": int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0),
             "fps": round(fps, 1), "duration_s": round(frames / fps, 1) if fps else None,
             "readable": cap.isOpened() and frames > 0}
+    if car_model and _FILE_RE.fullmatch(car_model):
+        meta["car_model"] = car_model  # template picked by the mechanic for the clean 3D car
     cap.release()
     meta_path = d / f"{dest.stem}.json"
     if not meta["readable"]:

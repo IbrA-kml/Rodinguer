@@ -65,3 +65,16 @@ as `src/viewer`): +X = driver's LEFT, +Y = up, +Z = FRONT, metres, ground at y =
 ```
 The generic GLB is normalised by the viewer to 4.5 m long on the ground; scale it per axis so its box
 matches `box_m` (width/height relative to the GLB's own normalised box; length stays 4.5).
+
+## Texture frames for the clean car (`sfm.json`, new runs)
+- `cameras[i].tex` (only on ~16 cameras spread around the walk): `"tex/fNNNN.jpg"` — frame at 480 px long side,
+  served at `/demo/recon/{s}/{v}/preview/tex/fNNNN.jpg`. `p`/`q` as before (recon car frame, z up, q = camera→car, OpenCV camera: +z forward, +y down, +x right).
+- `intrinsics` (for the tex images): `{ "model": "SIMPLE_RADIAL", "width", "height", "f", "cx", "cy", "k" }` —
+  pixel = (f·x'·(1+k r²) + cx, f·y'·(1+k r²) + cy) with x' = X/Z, y' = Y/Z, r² = x'² + y'² (camera coords).
+- Recon → viewer: the same `align.splat_transform` (position, quaternion xyzw, uniform scale) maps camera centres and
+  directions: centre_v = T(p); rotation_v = R_transform · R(q).
+- `align.car_splat` > 0 → `car.splat` (car only: box + camera consensus, no ground/leaves).
+
+## Upload
+`POST /demo/video` also takes `car_model` (template id from `public/models/templates/index.json`), stored as
+`car_model` in the video metadata returned by `GET /demo/video/{s}/{v}`.

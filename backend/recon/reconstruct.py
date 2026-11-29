@@ -118,8 +118,18 @@ class CarFrame:
     def __init__(self, rec):
         R = np.array([im.cam_from_world().rotation.matrix() for im in rec.images.values()])
         C = np.array([im.projection_center() for im in rec.images.values()])
-        up = -R[:, 1, :].mean(0); up /= np.linalg.norm(up)
-        self.c0 = C.mean(0); X = C - self.c0; Xh = X - np.outer(X @ up, up)
+        up_cam = -R[:, 1, :].mean(0); up_cam /= np.linalg.norm(up_cam)
+        self.c0 = C.mean(0); X = C - self.c0
+        # True vertical = normal of the plane the phone moves in while walking around the car
+        # (height stays roughly constant). The phone's own "down" is only trusted for the sign:
+        # a tilted or sideways phone made the car 4x taller than long on several example videos.
+        sv, vt = np.linalg.svd(X, full_matrices=False)[1:]
+        normal = vt[2] / np.linalg.norm(vt[2])
+        if sv[2] < 0.5 * sv[1]:
+            up = normal * (1 if normal @ up_cam >= 0 else -1)
+        else:  # not a planar walk (very short arc): fall back to the phone orientation
+            up = up_cam
+        Xh = X - np.outer(X @ up, up)
         ev = np.linalg.svd(Xh, full_matrices=False)[2]
         ax = ev[0] - up * (ev[0] @ up); ax /= np.linalg.norm(ax)
         self.M = np.stack([ax, np.cross(up, ax), up])  # world -> car rows
@@ -158,14 +168,33 @@ def mat2quat(m):
     return np.array([w, (m[2, 1] - m[1, 2]) / (4 * w), (m[0, 2] - m[2, 0]) / (4 * w), (m[1, 0] - m[0, 1]) / (4 * w)])
 
 
-def write_sfm_preview(rec, frame: CarFrame, path: Path, total: int, max_points: int = 6000):
+TEX_FRAMES = 16      # frames kept to colour the clean car (per-vertex projection in the browser)
+TEX_LONG_SIDE = 480  # px: enough for per-vertex colour, light to download and to read on a phone
+
+
+def write_sfm_preview(rec, frame: CarFrame, path: Path, total: int, max_points: int = 6000,
+                      images: Path | None = None):
+    import cv2
     ims = sorted(rec.images.values(), key=lambda im: im.name)
+    tex_idx = set(np.linspace(0, len(ims) - 1, min(TEX_FRAMES, len(ims))).round().astype(int).tolist()) if ims else set()
+    tex_dir = path.parent / "tex"
+    tex_dir.mkdir(exist_ok=True)
+    tex_scale = None
     cams = []
-    for im in ims:
+    for i, im in enumerate(ims):
         rcw = im.cam_from_world().rotation.matrix()
         p = frame.points(im.projection_center()[None])[0]
         q = mat2quat(frame.Mo @ rcw.T)  # camera -> car
-        cams.append({"p": [round(float(v), 4) for v in p], "q": [round(float(v), 5) for v in q], "img": f"frames/{im.name}"})
+        cam = {"p": [round(float(v), 4) for v in p], "q": [round(float(v), 5) for v in q], "img": f"frames/{im.name}"}
+        if images is not None and i in tex_idx:
+            src = cv2.imread(str(images / im.name))
+            if src is not None:
+                t = TEX_LONG_SIDE / max(src.shape[:2])
+                cv2.imwrite(str(tex_dir / im.name), cv2.resize(src, None, fx=t, fy=t, interpolation=cv2.INTER_AREA),
+                            [cv2.IMWRITE_JPEG_QUALITY, 85])
+                cam["tex"] = f"tex/{im.name}"
+                tex_scale = t
+        cams.append(cam)
     pts = list(rec.points3D.values())
     if len(pts) > max_points:
         idx = np.random.default_rng(0).choice(len(pts), max_points, replace=False)
@@ -176,6 +205,13 @@ def write_sfm_preview(rec, frame: CarFrame, path: Path, total: int, max_points: 
             "ring_radius": float(np.percentile(frame.ring, 50)), "cameras": cams,
             "points": {"xyz": [round(float(v), 4) for v in xyz.ravel()], "rgb": [int(v) for v in rgb.ravel()]},
             "registered": len(ims), "total": total}
+    if ims:
+        c = rec.cameras[ims[0].camera_id]  # single shared camera (CameraMode.SINGLE)
+        s = tex_scale or 1.0
+        prm = [float(v) for v in c.params]  # SIMPLE_RADIAL: f, cx, cy, k
+        data["intrinsics"] = {  # for the tex/ images: pixels scaled by s, k unchanged (normalised coords)
+            "model": str(c.model).split(".")[-1], "width": round(c.width * s), "height": round(c.height * s),
+            "f": prm[0] * s, "cx": prm[1] * s, "cy": prm[2] * s, "k": prm[3] if len(prm) > 3 else 0.0}
     path.write_text(json.dumps(data, separators=(",", ":")))
 
 
@@ -236,7 +272,7 @@ def run_sfm(work: Path, threads: int, preview: Path) -> dict:
     os.symlink("../images", proj / "images")
     rec.write(str(proj / "sparse" / "0"))
     try:
-        write_sfm_preview(rec, CarFrame(rec), preview / "sfm.json", total)
+        write_sfm_preview(rec, CarFrame(rec), preview / "sfm.json", total, images=img)
     except Exception:  # noqa: BLE001 - the preview must never break the reconstruction
         pass
     return {"registered": rec.num_reg_images(), "total": total, "models": len(recs),
@@ -412,8 +448,10 @@ def car_alignment(splat: Path, car_out: Path | None = None, cams: list | None = 
     P0 = d["p"][d["c"][:, 3] > 80]
     if len(P0) < 500:
         return {"ok": False, "reason": "massa pocs punts per mesurar el cotxe"}
+    sc_max = None
     if cams:
         sc = camera_consensus(P0, cams)
+        sc_max = float(sc.max())
         car = P0[sc >= 0.3 * sc.max()]
         if len(car) >= 300:
             P0 = car
@@ -461,7 +499,10 @@ def car_alignment(splat: Path, car_out: Path | None = None, cams: list | None = 
         Pa = d["p"] @ Rz.T
         m = 0.04 * L
         keep = ((Pa[:, 0] > x0 - m) & (Pa[:, 0] < x1 + m) & (Pa[:, 1] > y0 - m) & (Pa[:, 1] < y1 + m)
-                & (Pa[:, 2] > ground + 0.03 * H) & (Pa[:, 2] < top + m))
+                & (Pa[:, 2] > ground + 0.06 * H) & (Pa[:, 2] < top + m))
+        if cams and sc_max:  # leaves, kerb and floaters: only what most cameras aim at
+            keep &= camera_consensus(d["p"], cams) >= 0.3 * sc_max
+        keep &= d["c"][:, 3] > 25  # near-transparent fog
         tmp = car_out.with_name(f".{car_out.name}.tmp")
         d[keep].tofile(tmp)
         os.replace(tmp, car_out)

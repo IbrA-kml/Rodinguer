@@ -70,7 +70,7 @@ def _video_paths(session: str, video_id: str) -> tuple[Path, Path, Path]:
     return d / name, d / f"{video_id}.json", d / f"{video_id}_recon"
 
 
-_PREVIEW_RE = re.compile(r"^(frames/f\d{4}\.jpg|sfm\.json|splat_\d{5}\.splat)$")
+_PREVIEW_RE = re.compile(r"^((frames|tex)/f\d{4}\.jpg|sfm\.json|splat_\d{5}\.splat)$")
 _PREVIEW_TYPES = {".jpg": "image/jpeg", ".json": "application/json", ".splat": "application/octet-stream"}
 
 
