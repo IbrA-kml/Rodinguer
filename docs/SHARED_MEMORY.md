@@ -164,6 +164,7 @@ Atenció:
 ## 7. Registre de Sessions / Handoff Log (afegir noves entrades a dalt)
 
 - **2026-11-29 · Demo de profunditat per solc**
+  - `[IMPLEMENTAT/PROVAT]` En capturar, la demo mostra automàticament tres estimacions en mm, una per retall. Amb dos pneumàtics de referència i lectures diferents, pondera per semblança. Desplegat al Mac Mini (`0d22da5`), amb 20 proves de demo superades. L'API en servei torna 5/5/5 i 6,5/6,5/6,5 per a les dues fotos del dataset. Precisió en pneumàtics nous pendent de validar.
   - `[IMPLEMENTAT/PROVAT]` Segon pneumàtic privat importat al Mac Mini amb 6,5 mm als tres solcs. Foto reflectida i reenquadrada per alinear els tres retalls amb el protocol. S'han verificat les dues referències.
   - `[IMPLEMENTAT/PROVAT]` El visor mostra un arc seguint el contorn dret de la goma i la guia prèvia n’il·lustra l’encaix. La captura continua en format 3:4.
   - `[IMPLEMENTAT/PROVAT]` `/demo` incorpora una guia de posa obliqua abans d'obrir la càmera i tres marques sobre la previsualització 3:4. `POST /demo/grooves` desa exemples etiquetats o compara tres retalls separats (esquerra, centre i dreta de la imatge) per veïns més propers. Exclou el pneumàtic consultat i necessita almenys tres altres pneumàtics i dues profunditats diferents per a cada solc. Resultat experimental amb revisió obligatòria.
