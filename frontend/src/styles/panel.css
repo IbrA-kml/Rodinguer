@@ -1482,39 +1482,6 @@
   font: inherit;
 }
 .plate-page #plate-page-search:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
-.plate-recent {
-  margin-top: 24px;
-  padding: 22px 24px;
-  border: 2px solid var(--line-strong);
-  border-radius: 12px;
-  background: var(--surface);
-}
-.plate-recent h2 {
-  width: fit-content;
-  margin: 0 0 18px;
-  font: 600 28px/1.15 'Caveat', cursive;
-}
-.plate-recent .chalk-underline { color: var(--yellow); }
-.plate-recent a {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: fit-content;
-  color: var(--ink);
-  font-weight: 600;
-  text-decoration: none;
-}
-.plate-recent a:hover > span:last-child,
-.plate-recent a:focus-visible > span:last-child { text-decoration: underline; }
-.plate-all-link {
-  display: inline-block;
-  margin-top: 20px;
-  color: var(--ink);
-  font: 600 26px/1 'Caveat', cursive;
-  text-decoration-color: var(--yellow);
-  text-decoration-thickness: 3px;
-  text-underline-offset: 4px;
-}
 .plate-page-list a > span:last-child { font: 600 23px/1.15 'Caveat', cursive; }
 @media (max-width: 720px) {
   .plate-page-header { padding: 20px 18px 26px; }
@@ -1538,6 +1505,35 @@
 .plate-page-list li:last-child a { border-radius: 0 0 10px 10px; }
 .plate-page-list .cl-plate { flex-shrink: 0; }
 .plate-page-list a > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+
+/* El panell complet continua visible mentre s'escull un vehicle: traç de llapis. */
+.chooser-bar { align-items: flex-end; }
+.chooser-content { display: grid; gap: 14px; min-width: 0; }
+.chooser-content h1 { width: fit-content; margin: 0; font: 700 38px/1 var(--font-cond); text-transform: uppercase; }
+.chooser-content .chalk-underline { color: var(--yellow); }
+.chooser-recent { display: grid; gap: 8px; }
+.chooser-recent > span { color: #d5d2ca; font: 600 23px/1.1 'Caveat', cursive; }
+.chooser-recent a {
+  display: flex; align-items: center; gap: 12px; width: fit-content;
+  padding: 8px 12px; border: 1px solid #68696a; border-radius: 8px;
+  background: #292a2b; color: var(--white); text-decoration: none;
+}
+.chooser-recent a:hover, .chooser-recent a:focus-visible { border-color: var(--yellow); }
+.chooser-recent a strong { font: 600 23px/1.1 'Caveat', cursive; }
+.chooser-recent .cl-plate { flex-shrink: 0; }
+.chooser-all { width: fit-content; color: var(--white); font: 600 23px/1 'Caveat', cursive; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.chooser-actions { filter: grayscale(1); opacity: .4; pointer-events: none; }
+.is-choosing .page { position: relative; filter: grayscale(1) contrast(.85); opacity: .48; pointer-events: none; user-select: none; }
+.is-choosing .page::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(-13deg, transparent 0 16px, rgba(53, 53, 53, .055) 17px, transparent 18px 27px);
+}
+@media (max-width: 720px) {
+  .chooser-bar { align-items: stretch; }
+  .chooser-content h1 { font-size: 32px; }
+  .chooser-recent a { max-width: 100%; flex-wrap: wrap; }
+  .chooser-actions { display: none; }
+}
 
 /* ---------- Escriptori estret ---------- */
 @media (max-width: 1240px) {

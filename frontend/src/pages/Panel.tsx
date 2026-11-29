@@ -1,19 +1,19 @@
 import { CircleCheck, CircleDot, FileDown, Loader2, Send, Video } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/Button';
 import { AssistantDock } from '@/components/assistant/AssistantDock';
 import { ChalkCircle, ChalkDefs, ChalkDoodle, ChalkTitle } from '@/components/chalk/Chalk';
 import { AppHeader } from '@/components/panel/AppHeader';
+import { PlateBadge } from '@/components/client/ClientHeader';
 import { DamageList, type ListItem } from '@/components/panel/DamageList';
 import { TireStatusCard } from '@/components/panel/TireStatusCard';
 import { TireReviewSheet, type TireReviewHandlers } from '@/components/panel/TireReviewSheet';
 import { VehicleDiagram } from '@/components/panel/VehicleDiagram';
 import { ViewerFrame } from '@/components/panel/ViewerFrame';
 import { ApproveSheet } from '@/components/panel/ApproveSheet';
-import { MOCK_VEHICLES } from '@/data/mock';
 import { ServiceSticker } from '@/components/panel/ServiceSticker';
-import type { TirePosition, VehicleRecord } from '@/data/types';
+import type { TireAnalysis, TirePosition, VehicleRecord } from '@/data/types';
 import { formatKm } from '@/lib/format';
 import { POSITIONS, isUneven, minDepth, tireHealth, LEGAL_MIN_MM } from '@/lib/tires';
 import * as api from '@/services/rodiApi';
@@ -21,11 +21,25 @@ import { fetchWorkshopRecords } from '@/services/inspections';
 import { SolanaSeal } from '@/components/panel/SolanaSeal';
 import { useAuth } from '@/auth/AuthContext';
 
-/** Registros de la sesión del navegador (los cambios se pierden al recargar). */
-const store = new Map(MOCK_VEHICLES.map((r) => [r.vehicle.plate, structuredClone(r)]));
+const CHOOSER_PLATE = '__CHOOSER__';
+const emptyTire = (position: TirePosition): TireAnalysis => ({
+  tire_id: position, sidewall: null,
+  tread_depth: { inner_mm: null, center_mm: null, outer_mm: null, method: 'not_measured' },
+  requires_review: true, review_reasons: [],
+});
+/** Registre buit per dibuixar el panell abans d'escollir cap vehicle. */
+const emptyRecord: VehicleRecord = {
+  vehicle: { plate: '', make: '', model: '', year: null, odometer_km: null },
+  history: [], session: null, ficha: null, evidenceBase: null, videoId: null,
+  approval: null, job: null, sample: false,
+  tires: {
+    front_left: emptyTire('front_left'), front_right: emptyTire('front_right'),
+    rear_left: emptyTire('rear_left'), rear_right: emptyTire('rear_right'),
+  },
+};
+/** Registres de la sessió del navegador. */
+const store = new Map<string, VehicleRecord>([[CHOOSER_PLATE, emptyRecord]]);
 const labelOf = (r: VehicleRecord) => ({ plate: r.vehicle.plate, label: `${r.vehicle.make} ${r.vehicle.model}`.trim() });
-/** Coches de demostración; las inspecciones de Tiger Data se añaden delante al cargar el panel. */
-const MOCK_PLATES = MOCK_VEHICLES.map(labelOf);
 
 /** Estado de la subida y el análisis del vídeo 360° de un vehículo. */
 /** Fallos seguidos al consultar el análisis antes de darlo por perdido. */
@@ -83,8 +97,7 @@ function buildItems(r: VehicleRecord): ListItem[] {
 export default function Panel() {
   const [params, setParams] = useSearchParams();
   const { apiFetch } = useAuth();
-  /** Inspecciones reales (Tiger Data) primero; luego los coches de demostración. */
-  const [plates, setPlates] = useState(MOCK_PLATES);
+  const [plates, setPlates] = useState<{ plate: string; label: string }[]>([]);
   const [loadingVehicles, setLoadingVehicles] = useState(true);
   useEffect(() => {
     const controller = new AbortController();
@@ -96,8 +109,7 @@ export default function Panel() {
         for (const r of records) store.set(r.vehicle.plate, r);
         const current = records.find((r) => r.vehicle.plate === shownPlate.current);
         if (current) setRecord(current);
-        const real = records.map(labelOf);
-        setPlates([...real, ...MOCK_PLATES.filter((m) => !real.some((x) => x.plate === m.plate))]);
+        setPlates(records.map(labelOf));
       })
       .catch(() => {})
       .finally(() => {
@@ -111,7 +123,8 @@ export default function Panel() {
     };
   }, [apiFetch]);
   const requestedPlate = params.get('m');
-  const plate = plates.find((item) => item.plate === requestedPlate)?.plate ?? plates[0]!.plate;
+  const isChoosing = !requestedPlate;
+  const plate = plates.find((item) => item.plate === requestedPlate)?.plate ?? CHOOSER_PLATE;
   const [showEntryService, setShowEntryService] = useState(true);
   const [record, setRecord] = useState<VehicleRecord>(() => store.get(plate)!);
   /** Elemento "caliente" (hover o foco) compartido por la lista y el esquema: `d-<id>` o `t-<rueda>`. */
@@ -151,6 +164,7 @@ export default function Panel() {
       localStorage.setItem('rodi.lastVehiclePlate', plate);
     }
   }, [loadingVehicles, plate, requestedPlate]);
+  const lastVehicle = plates.find((item) => item.plate === localStorage.getItem('rodi.lastVehiclePlate'));
 
   useEffect(() => {
     alive.current = true;
@@ -300,7 +314,7 @@ export default function Panel() {
     : record.sample
       ? 'Els cotxes de demostració no s’envien al client.'
       : pending
-        ? `Revisa abans ${pending === 1 ? 'el dany pendent' : `los ${pending} danys pendents`} (Confirma o Descarta).`
+        ? `Revisa abans ${pending === 1 ? 'el dany pendent' : `els ${pending} danys pendents`} (Confirma o Descarta).`
         : null;
   const pdfBtn = record.approval && record.session ? (
     <span className="approve-done">
@@ -332,7 +346,7 @@ export default function Panel() {
       return { ...r, approval: null, ficha: { ...r.ficha, danos, descartados } };
     });
 
-  if (loadingVehicles) {
+  if (loadingVehicles && requestedPlate) {
     return <main className="session-loading" role="status">S’estan carregant els vehicles…</main>;
   }
   if (requestedPlate && !plates.some((item) => item.plate === requestedPlate)) {
@@ -340,16 +354,37 @@ export default function Panel() {
   }
 
   return (
-    <div className="app">
+    <div className={`app${isChoosing ? ' is-choosing' : ''}`}>
       <AppHeader
         plates={plates}
-        current={plate}
+        current={isChoosing ? null : plate}
         onSelect={(p) => { setShowEntryService(false); setParams({ m: p }); }}
         history={record.history}
         reviewStatus={record.approval ? 'Informe aprovat' : pending ? 'Pendent de verificar' : record.session ? 'Pendent d’aprovació' : 'Sense revisió'}
       >
 
-        <div className="vehicle-bar">
+        {isChoosing ? (
+          <div className="vehicle-bar chooser-bar">
+            <div className="chooser-content">
+              <h1><ChalkTitle>Escull vehicle</ChalkTitle></h1>
+              {lastVehicle && (
+                <div className="chooser-recent" aria-label="Últim vehicle al qual has accedit">
+                  <span>Últim vehicle al qual has accedit</span>
+                  <Link to={`/?${new URLSearchParams({ m: lastVehicle.plate })}`}>
+                    <PlateBadge plate={lastVehicle.plate} />
+                    <strong>{lastVehicle.label}</strong>
+                  </Link>
+                </div>
+              )}
+              <Link className="chooser-all" to="/matricules">Veure totes les matrícules</Link>
+            </div>
+            <div className="vehicle-actions chooser-actions">
+              <span className="only-desktop"><Button icon={<Video />} disabled>Grava un vídeo 360°</Button></span>
+              <span className="only-desktop"><Button variant="light" icon={<CircleDot />} disabled>Revisa el pneumàtic</Button></span>
+              <Button variant="outline" icon={<Send />} disabled>Aprova l’informe</Button>
+            </div>
+          </div>
+        ) : <div className="vehicle-bar">
           <div className="vehicle-head">
             <div className="vehicle-id">
               <h1>
@@ -372,7 +407,7 @@ export default function Panel() {
             <span className="only-desktop">{tireBtn()}</span>
             {pdfBtn}
           </div>
-        </div>
+        </div>}
         {videoJob && (
           <div className={`job is-${videoJob.phase}`} role="status">
             {videoJob.phase === 'uploading' && (
@@ -396,7 +431,8 @@ export default function Panel() {
         )}
       </AppHeader>
 
-      <main className="page">
+      <main className="page" aria-label={isChoosing ? 'Previsualització del panell del vehicle' : undefined}
+        ref={(node) => { node?.toggleAttribute('inert', isChoosing); }}>
         <div className="col-left">
           <TireStatusCard tires={record.tires} open={selectedTire} onToggle={toggleTire} />
 
@@ -433,7 +469,7 @@ export default function Panel() {
         <div className="col-right">
           <ViewerFrame
             key={plate}
-            plate={plate}
+            plate={isChoosing ? '' : plate}
             session={record.session}
             videoId={record.videoId ?? null}
             onDano={openDano}
@@ -475,10 +511,10 @@ export default function Panel() {
         </div>
       </main>
 
-      <div className="cta-mobile">
+      {!isChoosing && <div className="cta-mobile">
         {videoBtn(true)}
         {tireBtn(true)}
-      </div>
+      </div>}
 
       <input ref={videoInput} type="file" accept="video/*" capture="environment" hidden onChange={(e) => {
         const file = e.currentTarget.files?.[0];
@@ -486,7 +522,7 @@ export default function Panel() {
         void onVideo(file);
       }} />
 
-      <AssistantDock record={record} />
+      {!isChoosing && <AssistantDock record={record} />}
       <ChalkDefs />
 
       {approveSheet && (

@@ -20,7 +20,7 @@ export function AppHeader({
   children,
 }: {
   plates: { plate: string; label: string }[];
-  current: string;
+  current: string | null;
   onSelect: (plate: string) => void;
   history: Intervention[];
   reviewStatus: string;
@@ -38,8 +38,8 @@ export function AppHeader({
       <div className="app-header-top">
         <img className="app-logo" src="/rodi-assets/rodilogo.png" alt="Rodi Motor Services" width={653} height={470} />
         <PlateSearch plates={plates} current={current} onSelect={onSelect} />
-        <HistoryMenu items={history} plate={current} />
-        <span className="tag-sample header-review-status">Revisió · {reviewStatus}</span>
+        {current && <HistoryMenu items={history} plate={current} />}
+        {current && <span className="tag-sample header-review-status">Revisió · {reviewStatus}</span>}
         <div className="app-user">
           <span className="avatar" aria-hidden>
             {initials(name)}

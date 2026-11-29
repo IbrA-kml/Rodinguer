@@ -163,6 +163,8 @@ Atenció:
 
 ## 7. Registre de Sessions / Handoff Log (afegir noves entrades a dalt)
 
+- **2026-11-29 · Panell en espera i dades netes:** `[IMPLEMENTAT/PROVAT]` `/` mostra tot el panell del taller en traç de llapis fins que s'escull un vehicle, amb l'últim vehicle visitat dins la mateixa capçalera. `/matricules` és la llista completa. Els mocks locals ja no apareixen al selector. A Tiger Data queden `1234-NMB` i `4821-MTR`; eliminades 82 inspeccions i totes les fotos, mesures, ordres, esdeveniments i certificats de prova. Conservats 3 usuaris i 2 tallers per a l'autenticació. Verificat el build, la UI a 390 i 1440 px, la llista de 2 matrícules i el registre de client per API i formulari; els vehicles temporals de prova s'han eliminat.
+
 - **2026-11-29 · Selecció de vehicle:** eliminats de Tiger Data el vehicle sintètic `DEMO-BOX`, les dues ordres associades, els comptes i el taller sintètics creats per a aquella prova. El taller obre a «Escull vehicle» amb una targeta de l’últim vehicle visitat, desada en aquest navegador. La llista completa mostra plaques europees i segueix el traç de tiza del panell. Verificat al navegador a 390 i 1440 px, amb un enllaç antic i amb compilació del frontend.
 
 - **2026-11-29 · Interfície del taller:** el login s’ajusta a pantalles amples i estretes, el selector mostra quatre matrícules i enllaça amb una llista completa. La interfície del box s’ha retirat. L’adhesiu de l’últim servei només surt en entrar si hi ha una ordre completada. Verificat en navegador amb l’API local a 390, 1440 i 2880 px.
