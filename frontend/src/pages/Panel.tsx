@@ -2,6 +2,7 @@ import { CircleDot, FileDown, Loader2, Video } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/Button';
+import { AssistantDock } from '@/components/assistant/AssistantDock';
 import { AppHeader } from '@/components/panel/AppHeader';
 import { DamageList, type ListItem } from '@/components/panel/DamageList';
 import { TireStatusCard } from '@/components/panel/TireStatusCard';
@@ -12,7 +13,7 @@ import { WorkshopCard } from '@/components/panel/WorkshopCard';
 import { MOCK_VEHICLES } from '@/data/mock';
 import type { JobStatus, TireAnalysis, TirePosition, VehicleRecord } from '@/data/types';
 import { formatKm } from '@/lib/format';
-import { playEntrance } from '@/lib/motion';
+import { playLoginEntrance, playVehicleSwitch } from '@/lib/motion';
 import { POSITIONS, isUneven, minDepth, tireHealth, LEGAL_MIN_MM } from '@/lib/tires';
 import * as api from '@/services/rodiApi';
 
@@ -105,13 +106,16 @@ export default function Panel() {
     shownPlate.current = plate;
   }, [plate]);
 
-  // Entrada: tras el login baja también la cabecera; al cambiar de coche, solo el contenido.
+  // Entrada: al llegar del login se monta todo el panel; al cambiar de coche, solo el contenido.
   const rootRef = useRef<HTMLDivElement>(null);
-  const firstEntrance = useRef(true);
+  /** Última matrícula animada: evita repetir la entrada (StrictMode ejecuta los efectos dos veces en desarrollo). */
+  const animatedPlate = useRef<string | null>(null);
   useLayoutEffect(() => {
-    if (!rootRef.current) return;
-    playEntrance(rootRef.current, firstEntrance.current);
-    firstEntrance.current = false;
+    if (!rootRef.current || animatedPlate.current === plate) return;
+    const first = animatedPlate.current === null;
+    animatedPlate.current = plate;
+    if (first) playLoginEntrance(rootRef.current);
+    else playVehicleSwitch(rootRef.current);
   }, [plate]);
   useEffect(() => {
     alive.current = true;
@@ -377,6 +381,8 @@ export default function Panel() {
       </div>
 
       <input ref={videoInput} type="file" accept="video/*" capture="environment" hidden onChange={(e) => onVideo(e.target.files?.[0])} />
+
+      <AssistantDock record={record} />
 
       {tireSheet && <TireReviewSheet initialTire={selectedTire ?? 'front_left'} onClose={closeSheet} onSubmit={onTireSubmit} />}
     </div>

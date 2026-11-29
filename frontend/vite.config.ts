@@ -1,24 +1,37 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
+import { elevenPlugin } from './server/eleven';
 
-export default defineConfig({
-  plugins: [react()],
-  resolve: {
-    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
-  },
-  server: {
-    port: 5173, // es el origen autorizado en el tenant de Auth0 de Jordi
-    // API de la rama feat/auth0-tigerdata (server/, puerto 4000). Con
-    // VITE_API_BASE_URL vacío, las llamadas a /api van por este proxy.
-    proxy: {
-      '/api': { target: 'http://127.0.0.1:4000', changeOrigin: true },
-      // API de IA (FastAPI de la rama demo: uvicorn app.main:app, puerto 8000)
-      '/rodi-api': {
-        target: 'http://127.0.0.1:8000',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/rodi-api/, ''),
+export default defineConfig(({ mode }) => {
+  // Prefijo '' = todas las variables, también las que no son VITE_. Solo se usan
+  // aquí, en Node; nunca se pasan a `define` ni al bundle del navegador.
+  const env = loadEnv(mode, process.cwd(), '');
+  return {
+    plugins: [
+      react(),
+      elevenPlugin({
+        apiKey: env.ELEVENLABS_API_KEY,
+        agentId: env.ELEVENLABS_AGENT_ID,
+        voiceId: env.ELEVENLABS_VOICE_ID,
+      }),
+    ],
+    resolve: {
+      alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+    },
+    server: {
+      port: 5173, // es el origen autorizado en el tenant de Auth0 de Jordi
+      // API de la rama feat/auth0-tigerdata (server/, puerto 4000). Con
+      // VITE_API_BASE_URL vacío, las llamadas a /api van por este proxy.
+      proxy: {
+        '/api': { target: 'http://127.0.0.1:4000', changeOrigin: true },
+        // API de IA (FastAPI de la rama demo: uvicorn app.main:app, puerto 8000)
+        '/rodi-api': {
+          target: 'http://127.0.0.1:8000',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/rodi-api/, ''),
+        },
       },
     },
-  },
+  };
 });

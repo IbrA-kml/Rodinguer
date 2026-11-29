@@ -3,3 +3,8 @@ dist/
 *.tsbuildinfo
 .env
 .env.local
+.env*.local
+.env.*.local
+# Credenciales de ElevenLabs (la CLI guarda la suya en ~/.config, fuera del repo)
+.elevenlabs/
+*elevenlabs*credentials*

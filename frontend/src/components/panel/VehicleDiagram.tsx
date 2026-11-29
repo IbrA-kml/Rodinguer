@@ -169,6 +169,9 @@ export function VehicleDiagram({
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
+        <filter id="neon-tire" x="-150%" y="-60%" width="400%" height="220%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="6" />
+        </filter>
         <filter id="neon-pin" x="-100%" y="-100%" width="300%" height="300%">
           <feGaussianBlur in="SourceGraphic" stdDeviation="2.2" result="blur" />
           <feMerge>
@@ -249,6 +252,8 @@ export function VehicleDiagram({
           >
             {/* Zona de toque: la rueda y su etiqueta de % */}
             <rect x={left ? b.x - 58 : b.x - 6} y={b.y - 6} width={b.w + 64} height={b.h + 12} rx={10} className="tire-hit" />
+            {/* Halo que late en las ruedas a cambiar (rojo urgente, ámbar preventivo). */}
+            <rect x={b.x - 2} y={b.y - 2} width={b.w + 4} height={b.h + 4} rx={8} className="tire-glow" filter="url(#neon-tire)" />
             <rect x={b.x - 4} y={b.y - 4} width={b.w + 8} height={b.h + 8} rx={8} className="tire-ring" />
             <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={6} className="tire-body" />
             <text
@@ -285,11 +290,13 @@ export function VehicleDiagram({
             {...hover(`d-${d.id}`)}
           >
             <circle cx={pt.x} cy={pt.y} r={14} className="marker-hit" />
-            {/* Pulso de radar continuo, desfasado entre pines para que no laten a la vez. */}
-            <circle cx={pt.x} cy={pt.y} r={8} className="marker-pulse" style={{ animationDelay: `${(i % 4) * 0.45}s` }} />
+            {/* Radar: dos anillos que se expanden sin parar, desfasados entre sí y entre pines. */}
+            <circle cx={pt.x} cy={pt.y} r={8} className="marker-pulse" style={{ animationDelay: `${(i % 4) * 0.35}s` }} />
+            <circle cx={pt.x} cy={pt.y} r={8} className="marker-pulse" style={{ animationDelay: `${(i % 4) * 0.35 + 0.8}s` }} />
             {/* Destello al resaltarlo desde la lista o al seleccionarlo. */}
             <circle cx={pt.x} cy={pt.y} r={8} className="marker-flash" />
             <circle cx={pt.x} cy={pt.y} r={8} className="marker-dot" filter="url(#neon-pin)" />
+            <circle cx={pt.x} cy={pt.y} r={2.5} className="marker-core" />
           </g>
         );
       })}
