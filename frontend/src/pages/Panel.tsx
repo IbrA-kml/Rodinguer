@@ -12,7 +12,6 @@ import { TireReviewSheet, type TireReviewHandlers } from '@/components/panel/Tir
 import { VehicleDiagram } from '@/components/panel/VehicleDiagram';
 import { ViewerFrame } from '@/components/panel/ViewerFrame';
 import { ApproveSheet } from '@/components/panel/ApproveSheet';
-import { WorkshopList } from '@/components/panel/WorkshopList';
 import { WorkshopCard } from '@/components/panel/WorkshopCard';
 import { MOCK_VEHICLES } from '@/data/mock';
 import type { JobStatus, TirePosition, VehicleRecord } from '@/data/types';
@@ -88,23 +87,19 @@ export default function Panel() {
   const { apiFetch } = useAuth();
   /** Inspecciones reales (Tiger Data) primero; luego los coches de demostración. */
   const [plates, setPlates] = useState(MOCK_PLATES);
-  const [workshopState, setWorkshopState] = useState<'loading' | 'ready' | 'incomplete'>('loading');
   useEffect(() => {
     let cancelled = false;
     fetchWorkshopRecords(apiFetch)
-      .then(({ records, incomplete }) => {
+      .then(({ records }) => {
         if (cancelled) return;
         for (const r of records) store.set(r.vehicle.plate, r);
         const current = records.find((r) => r.vehicle.plate === shownPlate.current);
         if (current) setRecord(current);
-        setWorkshopState(incomplete ? 'incomplete' : 'ready');
         const real = records.map(labelOf);
         setPlates([...real, ...MOCK_PLATES.filter((m) => !real.some((x) => x.plate === m.plate))]);
         if (real.length && !params.get('m')) setParams({ m: real[0]!.plate }, { replace: true });
       })
-      .catch(() => {
-        if (!cancelled) setWorkshopState('incomplete');
-      });
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -344,15 +339,10 @@ export default function Panel() {
         current={plate}
         onSelect={(p) => setParams({ m: p })}
         history={record.history}
+        reviewStatus={record.approval ? 'Informe aprobado' : pending ? 'Pendiente de verificar' : record.session ? 'Pendiente del OK' : 'Sin revisión'}
         workshop={record.job && <WorkshopCard job={record.job} onStatus={setWorkStatus} />}
       >
-        <WorkshopList
-          records={plates.map(({ plate: listedPlate }) => store.get(listedPlate)!)}
-          current={plate}
-          onSelect={(p) => setParams({ m: p })}
-          loading={workshopState === 'loading'}
-          incomplete={workshopState === 'incomplete'}
-        />
+
         <div className="vehicle-bar">
           <div className="vehicle-head">
             <div className="vehicle-id">

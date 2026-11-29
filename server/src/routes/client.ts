@@ -67,6 +67,7 @@ clientRouter.get('/vehicles', requireAuth, async (req, res) => {
   try {
     const ownerId = await resolveDbUserId(user);
     const workshopColumns = user.role === 'cliente' ? '' : `,
+        (SELECT owner.full_name FROM users owner WHERE owner.id = v.owner_id) AS owner_name,
         (SELECT mechanic.full_name
            FROM work_orders orders
            LEFT JOIN users mechanic ON mechanic.id = orders.mechanic_id

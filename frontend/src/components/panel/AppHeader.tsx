@@ -1,6 +1,6 @@
-import { LogOut, Moon, Sun } from 'lucide-react';
+import { ClipboardList, LogOut, Moon, Sun } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import { ROLE_META } from '@/auth/roles';
 import type { Intervention } from '@/data/types';
@@ -17,6 +17,7 @@ export function AppHeader({
   onSelect,
   history,
   workshop,
+  reviewStatus,
   children,
 }: {
   plates: { plate: string; label: string }[];
@@ -25,6 +26,7 @@ export function AppHeader({
   history: Intervention[];
   /** Bolsa de trabajo del vehículo, a la derecha del historial. */
   workshop?: ReactNode;
+  reviewStatus: string;
   children?: ReactNode;
 }) {
   const { user, logout } = useAuth();
@@ -40,6 +42,10 @@ export function AppHeader({
         <img className="app-logo" src="/rodi-assets/rodilogo.png" alt="Rodi Motor Services" width={653} height={470} />
         <PlateSearch plates={plates} current={current} onSelect={onSelect} />
         <HistoryMenu items={history} plate={current} />
+        <Link className="btn btn-outline btn-sm work-list-link" to={`/treballs?${new URLSearchParams({ m: current })}`}>
+          <ClipboardList aria-hidden /> Llista de treballs
+        </Link>
+        <span className="tag-sample header-review-status">Revisión · {reviewStatus}</span>
         {workshop}
         <div className="app-user">
           <span className="avatar" aria-hidden>

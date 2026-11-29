@@ -4,6 +4,7 @@ import { RequireAuth } from './auth/RequireAuth';
 import Login from './pages/Login';
 import MascotLab from './pages/MascotLab';
 import Panel from './pages/Panel';
+import Workshop from './pages/Workshop';
 import Garage from './pages/client/Garage';
 import VehicleDetail from './pages/client/VehicleDetail';
 
@@ -37,6 +38,7 @@ export default function App() {
               </RequireAuth>
             }
           />
+          <Route path="treballs" element={<RequireAuth><Workshop /></RequireAuth>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </RodiAuthProvider>

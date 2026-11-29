@@ -112,6 +112,7 @@ interface ClientVehicleRow {
   model: string;
   year: number | null;
   odometer_km: number | null;
+  owner_name?: string | null;
   assigned_mechanic?: string | null;
   last_video?: { damage_count: number } | null;
 }
@@ -168,7 +169,7 @@ export async function fetchWorkshopRecords(apiFetch: (path: string, init?: Reque
     byPlate.set(plateKey, {
       ...record,
       vehicle: { ...record.vehicle, plate: v.license_plate, make: v.make, model: v.model, year: v.year, odometer_km: v.odometer_km },
-      workshop: { mechanic: v.assigned_mechanic?.trim() || null, videoDamageCount: v.last_video?.damage_count ?? null },
+      workshop: { owner: v.owner_name?.trim() || null, mechanic: v.assigned_mechanic?.trim() || null, videoDamageCount: v.last_video?.damage_count ?? null },
     });
   }
   return { records: [...byPlate.values()], incomplete: insp.status === 'rejected' || veh.status === 'rejected' };
