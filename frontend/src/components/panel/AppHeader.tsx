@@ -6,6 +6,7 @@ import { ROLE_META } from '@/auth/roles';
 import type { Intervention } from '@/data/types';
 import { initials } from '@/lib/format';
 import { useTheme } from '@/lib/theme';
+import { HeaderChalkboard } from './HeaderChalkboard';
 import { HistoryMenu } from './HistoryMenu';
 import { PlateSearch } from './PlateSearch';
 
@@ -34,6 +35,7 @@ export function AppHeader({
 
   return (
     <header className="app-header">
+      <HeaderChalkboard />
       <div className="app-header-top">
         <img className="app-logo" src="/rodi-assets/rodilogo.png" alt="Rodi Motor Services" width={653} height={470} />
         <PlateSearch plates={plates} current={current} onSelect={onSelect} />

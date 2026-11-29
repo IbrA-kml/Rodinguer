@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
+import { assistPlugin } from './server/assist';
 import { elevenPlugin } from './server/eleven';
 
 export default defineConfig(({ mode }) => {
@@ -14,7 +15,10 @@ export default defineConfig(({ mode }) => {
         apiKey: env.ELEVENLABS_API_KEY,
         agentId: env.ELEVENLABS_AGENT_ID,
         voiceId: env.ELEVENLABS_VOICE_ID,
+        geminiConfigured: !!env.GEMINI_API_KEY,
       }),
+      // Respuestas del asistente con Gemini (Interactions API); modelo cambiable con GEMINI_MODEL.
+      assistPlugin({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL }),
     ],
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },

@@ -6,14 +6,16 @@
 export interface ElevenConfig {
   tts: boolean;
   agent: boolean;
+  /** Respuestas con Gemini en el servidor (/assist/ask). */
+  gemini: boolean;
 }
 
 let configPromise: Promise<ElevenConfig> | null = null;
 
 export function getElevenConfig(): Promise<ElevenConfig> {
   configPromise ??= fetch('/eleven/config')
-    .then((r) => (r.ok ? (r.json() as Promise<ElevenConfig>) : { tts: false, agent: false }))
-    .catch(() => ({ tts: false, agent: false }));
+    .then((r) => (r.ok ? (r.json() as Promise<ElevenConfig>) : { tts: false, agent: false, gemini: false }))
+    .catch(() => ({ tts: false, agent: false, gemini: false }));
   return configPromise;
 }
 

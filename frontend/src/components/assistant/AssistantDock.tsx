@@ -1,9 +1,10 @@
-import { Loader2, Mic, MicOff, SendHorizontal, Volume2, VolumeX, X } from 'lucide-react';
+import { Loader2, Mic, RotateCcw, MicOff, SendHorizontal, Volume2, VolumeX, X } from 'lucide-react';
 import { Suspense, lazy, useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { VehicleRecord } from '@/data/types';
 import { QUICK_QUESTIONS, answer, forSpeech, needsAttention, vehicleContext, vehicleName } from '@/lib/assistant';
 import { cx } from '@/lib/format';
 import { getElevenConfig, speak, type ElevenConfig } from '@/services/eleven';
+import { askGemini } from '@/services/gemini';
 import type { AgentHandle } from './AgentBridge';
 import { RodiDoodle } from './RodiDoodle';
 import type { MascotState } from './RodiMascot';
@@ -32,8 +33,11 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
   /** El audio está sonando (no solo descargándose): la mascota habla. */
   const [playing, setPlaying] = useState(false);
   const [audioNote, setAudioNote] = useState<AudioNote>(null);
-  const [config, setConfig] = useState<ElevenConfig>({ tts: false, agent: false });
-  const [agent, setAgent] = useState<{ status: string; voice: boolean; speaking?: boolean; error?: string }>({ status: 'disconnected', voice: false });
+  const [config, setConfig] = useState<ElevenConfig>({ tts: false, agent: false, gemini: false });
+  const [agent, setAgent] = useState<{ status: string; voice: boolean; speaking?: boolean; error?: string }>({
+    status: 'disconnected',
+    voice: false,
+  });
 
   const agentRef = useRef<AgentHandle>(null);
   const audioCtl = useRef<AbortController | null>(null);
@@ -46,6 +50,10 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
   mutedRef.current = muted;
   const panelId = useId();
   const lastQ = useRef('');
+  /** Memoria de Gemini: id de la última interacción (previous_interaction_id). */
+  const geminiId = useRef<string | null>(null);
+  /** De dónde salió la última respuesta: Gemini o el asistente local de respaldo. */
+  const [source, setSource] = useState<'gemini' | 'local' | null>(null);
 
   useEffect(() => {
     getElevenConfig().then(setConfig);
@@ -58,6 +66,7 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
   useEffect(() => {
     if (lastPlate.current === plate) return;
     lastPlate.current = plate;
+    geminiId.current = null; // otro coche: conversación nueva para Gemini
     setMsgs((m) => (m.length ? [...m, { id: nextId++, role: 'note', text: `Ahora: ${plate}` }] : m));
   }, [plate]);
 
@@ -109,8 +118,33 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
         /* sin agente: responde el asistente local */
       }
     }
+    if (config.gemini) {
+      const forPlate = recordRef.current.vehicle.plate;
+      try {
+        const g = await askGemini(q, vehicleContext(recordRef.current), geminiId.current);
+        if (recordRef.current.vehicle.plate !== forPlate) return; // se cambió de coche mientras pensaba
+        geminiId.current = g.id;
+        setSource('gemini');
+        reply(g.text);
+        return;
+      } catch {
+        /* Gemini saturado o sin red: responde el asistente local */
+      }
+    }
+    setSource(config.gemini ? 'local' : null);
     // Pausa corta para que la respuesta no aparezca de golpe.
     window.setTimeout(() => reply(answer(q, recordRef.current)), 320);
+  };
+
+  /** «Nueva sesión»: borra la conversación y la memoria de Gemini. */
+  const newSession = () => {
+    stopAudio();
+    agentRef.current?.stop();
+    geminiId.current = null;
+    setMsgs([]);
+    setThinking(false);
+    setSource(null);
+    inputRef.current?.focus();
   };
 
   const onSubmit = (e: FormEvent) => {
@@ -189,15 +223,19 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
       : 'Escuchando…'
     : speaking
       ? 'Hablando…'
-      : audioNote === 'blocked'
-        ? 'Audio bloqueado: solo texto'
-        : audioNote === 'failed'
-          ? 'Voz no disponible: solo texto'
-          : !config.tts
-            ? 'Solo texto'
-            : muted
-              ? 'Voz silenciada'
-              : 'Voz activa';
+      : thinking && config.gemini
+        ? 'Pensando con Gemini…'
+        : source === 'local'
+          ? 'Gemini ocupado: respuesta local'
+          : audioNote === 'blocked'
+            ? 'Audio bloqueado: solo texto'
+            : audioNote === 'failed'
+              ? 'Voz no disponible: solo texto'
+              : !config.tts
+                ? 'Solo texto'
+                : muted
+                  ? 'Voz silenciada'
+                  : 'Voz activa';
 
   return (
     <>
@@ -232,6 +270,16 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
                 {plate} · <span aria-live="polite">{status}</span>
               </span>
             </span>
+            <button
+              type="button"
+              className="assist-icon"
+              aria-label="Nueva sesión"
+              title="Nueva sesión"
+              disabled={msgs.length === 0}
+              onClick={newSession}
+            >
+              <RotateCcw aria-hidden />
+            </button>
             {config.tts && (
               <button
                 type="button"
@@ -255,8 +303,7 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
               <RodiDoodle state={mascot} size={msgs.length ? 92 : 136} full />
               {msgs.length === 0 && (
                 <p className="assist-hello">
-                  Soy Rodi. Pregúntame por el {vehicleName(record.vehicle)}: ruedas, profundidad del dibujo o daños del
-                  vídeo 360°.
+                  Soy Rodi. Pregúntame por el {vehicleName(record.vehicle)}: ruedas, profundidad del dibujo o daños del vídeo 360°.
                 </p>
               )}
             </div>

@@ -419,3 +419,10 @@
     animation-duration: 0.01ms !important;
   }
 }
+.assist-icon:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.assist-icon:disabled:hover {
+  background: transparent;
+}

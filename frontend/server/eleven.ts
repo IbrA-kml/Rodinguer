@@ -21,6 +21,8 @@ const MAX_TTS_CHARS = 700;
 
 interface ElevenEnv {
   apiKey?: string;
+  /** Hay GEMINI_API_KEY: el panel pregunta a /assist/ask (server/assist.ts). */
+  geminiConfigured?: boolean;
   agentId?: string;
   voiceId?: string;
 }
@@ -57,7 +59,7 @@ export function elevenPlugin(env: ElevenEnv): Plugin {
 
     try {
       if (url === '/eleven/config' && req.method === 'GET') {
-        return send(res, 200, { tts: !!client, agent: !!(client && env.agentId) });
+        return send(res, 200, { tts: !!client, agent: !!(client && env.agentId), gemini: !!env.geminiConfigured });
       }
 
       if (url === '/eleven/tts' && req.method === 'POST') {
