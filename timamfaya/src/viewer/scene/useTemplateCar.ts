@@ -48,7 +48,19 @@ const linearToSrgb = (c: number) => (c < 0.0031308 ? c * 12.92 : 1.055 * Math.po
  * (most common 4-bit sRGB bin, i.e. the largest area after densification), minus dark
  * glass / tyres and translucent vertices.
  */
-function classifyPaint(base: Float32Array[], cand: Uint8Array[]): Uint8Array[] {
+function classifyPaint(base: Float32Array[], candIn: Uint8Array[]): Uint8Array[] {
+  // Sketchfab-derived templates can come out with every vertex excluded by material name /
+  // transparency / alpha (all exported as one translucent-flagged mesh). If almost nothing is
+  // left, fall back to colour only: anything not dark is a paint candidate.
+  let total = 0, kept = 0;
+  candIn.forEach((m) => { total += m.length; for (let i = 0; i < m.length; i++) kept += m[i]; });
+  const cand = kept < 0.1 * total
+    ? base.map((rgb) => {
+        const m = new Uint8Array(rgb.length / 3);
+        for (let i = 0; i < m.length; i++) m[i] = lum(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]) > DARK_LUM ? 1 : 0;
+        return m;
+      })
+    : candIn;
   const bins = new Float64Array(4096 * 4); // count, r, g, b (sRGB)
   base.forEach((rgb, mi) => {
     for (let i = 0; i < cand[mi].length; i++) {
