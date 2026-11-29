@@ -3,7 +3,7 @@
   "checkpoint_id": "01M8JJFP6FZGDY7Q6R3WV5AWDH",
   "strategy": "manual-commit",
   "branch": "feat/frontend-ui",
-  "checkpoints_count": 5,
+  "checkpoints_count": 12,
   "files_touched": [
     "frontend/server/eleven.ts",
     "frontend/src/components/assistant/AssistantDock.tsx",
@@ -21,6 +21,13 @@
       "compact_transcript": "/0/transcript.jsonl",
       "content_hash": "/0/content_hash.txt",
       "prompt": "/0/prompt.txt"
+    },
+    {
+      "metadata": "/1/metadata.json",
+      "transcript": "/1/full.jsonl",
+      "compact_transcript": "/1/transcript.jsonl",
+      "content_hash": "/1/content_hash.txt",
+      "prompt": "/1/prompt.txt"
     }
   ],
   "token_usage": {
@@ -31,14 +38,14 @@
     "api_call_count": 34
   },
   "redaction": {
-    "replacements": 110,
+    "replacements": 198,
     "layers": {
       "betterleaks": 4,
       "connection_string": 0,
       "credential_key": 0,
       "credential_value": 14,
       "credentialed_uri": 1,
-      "entropy": 95,
+      "entropy": 183,
       "key_context": 0,
       "provider_token": 0,
       "shell_stdin": 0
