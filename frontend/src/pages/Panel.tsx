@@ -200,7 +200,7 @@ export default function Panel() {
         if (st.damage.status === 'error') throw new Error('La IA de daños 360° ha fallado con este vídeo.');
         if (st.damage.status === 'done' && st.ficha) {
           const ficha = st.ficha;
-          update(p, (r) => ({ ...r, ficha, evidenceBase: api.evidenceBaseFor(session, up.id), sample: false }));
+          update(p, (r) => ({ ...r, ficha, evidenceBase: api.evidenceBaseFor(session, up.id), videoId: up.id, sample: false }));
           setJob({ phase: 'done', count: ficha.danos.length });
           return;
         }
@@ -400,6 +400,8 @@ export default function Panel() {
         <div className="col-right">
           <ViewerFrame
             plate={plate}
+            session={record.session}
+            videoId={record.videoId ?? null}
             bay={record.job?.bay ?? null}
             footer={
               <>

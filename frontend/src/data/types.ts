@@ -144,6 +144,8 @@ export interface VehicleRecord {
   ficha: Ficha | null;
   /** URL base para resolver `frame`/`recorte` de la ficha. */
   evidenceBase: string | null;
+  /** Vídeo 360° analizado (`video360_…`): el visor 3D lo reconstruye. */
+  videoId?: string | null;
   /** Asignación en el taller; null = el vehículo no está en la bolsa de trabajo. */
   job: WorkshopJob | null;
   /** true si los datos no vienen del backend (demo). */

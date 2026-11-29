@@ -3,8 +3,12 @@ import { useState, type ReactNode } from 'react';
 import { ChalkTitle } from '@/components/chalk/Chalk';
 import { cx } from '@/lib/format';
 
-/** URL de la escena 3D de Marc. Vacía = el marco muestra el aviso y el esquema 2D sigue disponible. */
-const MARC_3D_URL = (import.meta.env.VITE_MARC_3D_URL || '').trim();
+/**
+ * Visor 3D de Timamfaya (rama render-wow): la API de IA lo sirve en /demo/3d/ y reconstruye
+ * el coche del vídeo 360° con los daños encima (?s=<sesión>&v=<vídeo>). VITE_MARC_3D_URL lo
+ * cambia por otra URL.
+ */
+const MARC_3D_URL = (import.meta.env.VITE_MARC_3D_URL || '/demo/3d/').trim();
 
 type Mode = '3d' | '2d';
 
@@ -14,17 +18,27 @@ type Mode = '3d' | '2d';
  */
 export function ViewerFrame({
   plate,
+  session = null,
+  videoId = null,
   bay = null,
   footer,
   children,
 }: {
   plate: string;
+  /** Sesión de la IA y vídeo 360° del coche: con los dos, el 3D muestra su reconstrucción y sus daños. */
+  session?: string | null;
+  videoId?: string | null;
   /** Box del taller (bolsa de trabajo): se pinta en el suelo del esquema 2D. */
   bay?: number | null;
   footer: ReactNode;
   children: ReactNode;
 }) {
-  const [mode, setMode] = useState<Mode>(MARC_3D_URL ? '3d' : '2d');
+  const [mode, setMode] = useState<Mode>(videoId ? '3d' : '2d');
+  const sep = MARC_3D_URL.includes('?') ? '&' : '?';
+  const src =
+    session && videoId
+      ? `${MARC_3D_URL}${sep}s=${encodeURIComponent(session)}&v=${encodeURIComponent(videoId)}`
+      : `${MARC_3D_URL}${sep}matricula=${encodeURIComponent(plate)}`;
 
   return (
     <section className="viewer" aria-labelledby="viewer-title">
@@ -69,7 +83,7 @@ export function ViewerFrame({
           <iframe
             className="viewer-iframe"
             title={`Modelo 3D del vehículo ${plate}`}
-            src={`${MARC_3D_URL}${MARC_3D_URL.includes('?') ? '&' : '?'}matricula=${encodeURIComponent(plate)}`}
+            src={src}
             allow="fullscreen; xr-spatial-tracking"
           />
         ) : (

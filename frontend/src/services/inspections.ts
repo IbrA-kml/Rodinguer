@@ -72,6 +72,7 @@ export function toVehicleRecord(row: InspectionRow): VehicleRecord {
     tires,
     ficha: video?.ficha ?? null,
     evidenceBase: video ? evidenceBaseFor(row.session_id, video.id) : null,
+    videoId: video?.id ?? rep.damage_360?.[0]?.id ?? null,
     job: null,
     sample: false,
   };

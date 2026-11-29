@@ -30,6 +30,9 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/api': { target: env.API_PROXY_TARGET || 'http://127.0.0.1:4000', changeOrigin: true },
         // API de IA (FastAPI de la rama demo: uvicorn app.main:app, puerto 8000)
+        // Visor 3D de Timamfaya (render-wow): lo sirve la API de IA en /demo/3d/ y pide
+        // /demo/video, /demo/recon… con rutas absolutas, así que /demo va entero a la IA.
+        '/demo': { target: 'http://127.0.0.1:8000', changeOrigin: true },
         '/rodi-api': {
           target: 'http://127.0.0.1:8000',
           changeOrigin: true,
