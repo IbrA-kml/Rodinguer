@@ -202,3 +202,86 @@ export async function forgetTirePhoto(job: { tire_position: string; ai_result: R
   const res = await fetch(url, { method: 'DELETE' });
   if (!res.ok && res.status !== 404) throw new Error(`La IA ha respondido ${res.status}`);
 }
+
+/* ---------- Vídeo 360° del client → IA de danys + reconstrucció 3D ---------- */
+
+export interface VideoJob {
+  job_id: string;
+  vehicle_id: string | null;
+  license_plate: string | null;
+  storage_path: string;
+  original_filename: string;
+  mime_type: string;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function setVideoStatus(
+  jobId: string,
+  status: 'processing' | 'completed' | 'failed',
+  fields: { ficha?: unknown; error?: string | null; ms?: number | null; aiRef?: string | null } = {},
+) {
+  await pool.query(
+    `UPDATE video_360_jobs
+        SET status = $1::video_job_status,
+            ai_ficha = COALESCE($2::jsonb, ai_ficha),
+            ai_error = $3,
+            processing_ms = COALESCE($4, processing_ms),
+            ai_evidences_dir = COALESCE($5, ai_evidences_dir),
+            completed_at = CASE WHEN $1 IN ('completed', 'failed') THEN NOW() ELSE completed_at END
+      WHERE job_id = $6`,
+    [status, fields.ficha == null ? null : JSON.stringify(fields.ficha), fields.error ?? null, fields.ms ?? null, fields.aiRef ?? null, jobId],
+  );
+}
+
+/**
+ * El vídeo que puja el client va a la mateixa sessió de IA del vehicle que fa servir el taller
+ * (POST /demo/video, recon=auto): la IA de danys l'analitza i en fa el model 3D (precalculat si
+ * és un vídeo conegut, o el reconstrueix). El resultat torna a video_360_jobs i la IA escriu
+ * l'informe a Tiger Data, així el client i el taller veuen els danys i «El teu cotxe». Nunca lanza.
+ */
+export async function analyzeVideo360(job: VideoJob, serverRoot: string): Promise<void> {
+  const t0 = Date.now();
+  try {
+    if (!job.vehicle_id || !job.license_plate) throw new Error('El vídeo no està associat a cap vehicle.');
+    const session = await sessionForVehicle(job.vehicle_id, job.license_plate);
+    const file = path.resolve(serverRoot, job.storage_path);
+    const blob = await (await import('node:fs')).openAsBlob(file, { type: job.mime_type || 'video/mp4' });
+    const fd = new FormData();
+    fd.append('session', session);
+    fd.append('recon', 'auto');
+    fd.append('video', blob, job.original_filename || path.basename(file));
+    const up = (await ai('/demo/video', fd)) as { id: string; readable?: boolean; damage?: { status?: string; error?: string } };
+    const aiRef = `${session}/${up.id}`;
+    if (up.readable === false) throw new Error('La IA no ha pogut llegir el vídeo.');
+    if (up.damage?.status === 'unavailable' || up.damage?.status === 'error') throw new Error(up.damage.error || 'La IA de danys no està disponible.');
+    await setVideoStatus(job.job_id, 'processing', { aiRef });
+    // l'anàlisi de danys triga un o dos minuts; la reconstrucció continua sola a la IA
+    for (let i = 0; i < 180; i++) {
+      await sleep(5000);
+      const r = await fetch(`${AI_URL}/demo/video/${encodeURIComponent(session)}/${encodeURIComponent(up.id)}`);
+      if (!r.ok) continue;
+      const st = (await r.json()) as { damage?: { status?: string; error?: string }; ficha?: unknown };
+      if (st.damage?.status === 'done' && st.ficha) {
+        await setVideoStatus(job.job_id, 'completed', { ficha: st.ficha, ms: Date.now() - t0, aiRef });
+        return;
+      }
+      if (st.damage?.status === 'error') throw new Error(st.damage.error || 'La IA de danys ha fallat amb aquest vídeo.');
+    }
+    throw new Error('La IA ha trigat massa a analitzar el vídeo.');
+  } catch (e) {
+    await setVideoStatus(job.job_id, 'failed', { error: (e as Error).message, ms: Date.now() - t0 }).catch(() => {});
+  }
+}
+
+/** Vídeos que van quedar en cua o a mitges (pujats sense IA o amb l'API aturada): a la IA ara. */
+export async function drainQueuedVideos(serverRoot: string): Promise<number> {
+  const { rows } = await pool.query<VideoJob>(
+    `SELECT job_id, vehicle_id, license_plate, storage_path, original_filename, mime_type
+       FROM video_360_jobs
+      WHERE status IN ('queued', 'processing') AND vehicle_id IS NOT NULL AND created_at > NOW() - INTERVAL '2 days'
+      ORDER BY created_at`,
+  );
+  for (const j of rows) void analyzeVideo360(j, serverRoot);
+  return rows.length;
+}

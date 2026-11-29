@@ -6,6 +6,7 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import { Button } from '@/components/Button';
 import { ClientHeader, PlateBadge } from '@/components/client/ClientHeader';
+import { TireReviewSheet, type TireReviewHandlers } from '@/components/panel/TireReviewSheet';
 import { TirePhotosCard } from '@/components/client/TirePhotosCard';
 import { Video360Card, type UploadState } from '@/components/client/Video360Card';
 import { VehicleDiagram } from '@/components/panel/VehicleDiagram';
@@ -50,6 +51,28 @@ export default function VehicleDetail() {
   const [position, setPosition] = useState<PhotoPosition>('front_left');
   const [kind, setKind] = useState<PhotoKind>('sidewall');
   const [hot, setHot] = useState<string | null>(null);
+  const [sheet, setSheet] = useState(false);
+  const aiSession = useRef<Promise<string> | null>(null);
+  const reviewHandlers = useMemo<TireReviewHandlers>(
+    () => ({
+      getSession: () => {
+        aiSession.current ??= apiFetch(`/api/client/vehicles/${encodeURIComponent(id)}/ai-session`, { method: 'POST' })
+          .then(async (r) => {
+            if (!r.ok) throw new Error('No s’ha pogut obrir la sessió de revisió.');
+            return ((await r.json()) as { session: string }).session;
+          })
+          .catch((e) => {
+            aiSession.current = null;
+            throw e;
+          });
+        return aiSession.current;
+      },
+      onSidewall: () => {},
+      onTread: () => {},
+    }),
+    [apiFetch, id],
+  );
+
   // opinions (accepta / refuta) i danys que afegeix el client
   const [feedback, setFeedback] = useState<DamageFeedback>(EMPTY_FEEDBACK);
   const [draft, setDraft] = useState<DraftPoint | null>(null);
@@ -129,6 +152,10 @@ export default function VehicleDetail() {
     }
   };
 
+  const closeSheet = useCallback(() => {
+    setSheet(false);
+    refresh(true);
+  }, [refresh]);
   const choosePosition = (p: PhotoPosition) => {
     setPosition(p);
     setPhoto({ phase: 'idle' });
@@ -255,6 +282,7 @@ export default function VehicleDetail() {
               onKind={setKind}
               upload={photo}
               onFile={onPhoto}
+              onReview={() => setSheet(true)}
               onDelete={async (photoId) => {
                 await deleteTirePhoto(apiFetch, photoId);
                 await refresh(true);
@@ -309,6 +337,7 @@ export default function VehicleDetail() {
           </div>
         </main>
       )}
+      {sheet && <TireReviewSheet initialTire={position === 'spare' ? 'front_left' : position} onClose={closeSheet} handlers={reviewHandlers} />}
     </div>
   );
 }

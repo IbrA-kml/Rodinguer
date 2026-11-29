@@ -7,6 +7,7 @@ import multer from 'multer';
 import { z } from 'zod';
 import { requireAuth, requireRole } from '../auth/roles.js';
 import { pool, withUserContext } from '../db/tigerdata.js';
+import { analyzeVideo360, type VideoJob } from '../ai/bridge.js';
 import { findAccessibleVehicle } from '../db/ownership.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -193,6 +194,8 @@ videos360Router.post(
         return rows[0];
       });
 
+      // a la IA ara mateix (danys + model 3D), sense esperar: el client va veient l'estat
+      if (saved.vehicle_id) void analyzeVideo360(saved as unknown as VideoJob, path.resolve(__dirname, '../..'));
       res.status(201).json({
         uploaded: true,
         persistedIn: 'tigerdata',

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth, requireRole } from '../auth/roles.js';
+import { sessionForVehicle } from '../ai/bridge.js';
 import { pool } from '../db/tigerdata.js';
 import { findAccessibleVehicle, resolveDbUserId } from '../db/ownership.js';
 
@@ -110,6 +111,20 @@ clientRouter.get('/vehicles', requireAuth, async (req, res) => {
     res.json({ vehicles: rows });
   } catch (err) {
     res.status(503).json({ error: 'tigerdata_unavailable', message: (err as Error).message });
+  }
+});
+
+/** POST /api/client/vehicles/:id/ai-session — sesión de IA del vehículo (la misma que usa el mecánico). */
+clientRouter.post('/vehicles/:id/ai-session', requireAuth, async (req, res) => {
+  try {
+    const vehicle = await findAccessibleVehicle(req.authUser!, String(req.params.id));
+    if (!vehicle) {
+      res.status(404).json({ error: 'vehicle_not_found', message: 'Aquest vehicle no existeix o no és teu.' });
+      return;
+    }
+    res.json({ session: await sessionForVehicle(vehicle.id, vehicle.license_plate) });
+  } catch (err) {
+    res.status(503).json({ error: 'ai_session_unavailable', message: (err as Error).message });
   }
 });
 

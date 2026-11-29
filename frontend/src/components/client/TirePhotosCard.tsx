@@ -1,4 +1,4 @@
-import { Camera, ImagePlus, Loader2, Trash2 } from 'lucide-react';
+import { Camera, ImagePlus, Loader2, ScanLine, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/Button';
 import { cx } from '@/lib/format';
@@ -30,6 +30,7 @@ export function TirePhotosCard({
   upload,
   onFile,
   onDelete,
+  onReview,
 }: {
   photos: TirePhoto[];
   position: PhotoPosition;
@@ -40,6 +41,9 @@ export function TirePhotosCard({
   onFile: (file: File, mode: 'camera_capture' | 'upload_file') => void;
   /** Borra la foto (tras confirmar). Rechaza con el mensaje si no se ha podido. */
   onDelete?: (photoId: string) => Promise<void>;
+  /** Abre la hoja «Revisa el pneumàtic» (flanco en ráfaga + surcos con arco) de la rueda elegida. */
+  onReview?: () => void;
+  
 }) {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -129,8 +133,16 @@ export function TirePhotosCard({
         </p>
       )}
 
+      {onReview && (
+        <div className="cl-actions">
+          <Button size="lg" icon={<ScanLine />} onClick={onReview}>
+            Revisa el pneumàtic
+          </Button>
+        </div>
+      )}
+      <p className="cl-hint">O bé puja una foto solta:</p>
       <div className="cl-actions">
-        <Button size="lg" icon={<Camera />} onClick={() => cameraInput.current?.click()} loading={busy}>
+        <Button size="lg" variant="secondary" icon={<Camera />} onClick={() => cameraInput.current?.click()} loading={busy}>
           Fes una foto
         </Button>
         <Button size="lg" variant="secondary" icon={<ImagePlus />} onClick={() => galleryInput.current?.click()} disabled={busy}>

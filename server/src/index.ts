@@ -7,7 +7,7 @@ import { authRouter } from './routes/auth.js';
 import { portalRouter } from './routes/portal.js';
 import { videos360Router } from './routes/videos360.js';
 import { inspectionsRouter } from './routes/inspections.js';
-import { drainQueuedPhotos } from './ai/bridge.js';
+import { drainQueuedPhotos, drainQueuedVideos } from './ai/bridge.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tirePhotosRouter } from './routes/tirePhotos.js';
@@ -54,6 +54,9 @@ app.listen(config.port, () => {
   drainQueuedPhotos(serverRoot)
     .then((n) => n && console.log(`   ${n} foto(s) de ruedas en cola enviadas a la IA`))
     .catch((e) => console.warn('   No se han podido procesar las fotos en cola:', (e as Error).message));
+  drainQueuedVideos(serverRoot)
+    .then((n) => n && console.log(`   ${n} vídeo(s) 360° en cola enviats a la IA`))
+    .catch((e) => console.warn('   No s’han pogut enviar els vídeos en cua:', (e as Error).message));
   console.log(`🚀 Rodi View EPS API listening on http://localhost:${config.port}`);
   console.log(`   Auth0 configured: ${isAuth0Configured()} | Demo fallback: ${config.allowDemoAuth}`);
 });
