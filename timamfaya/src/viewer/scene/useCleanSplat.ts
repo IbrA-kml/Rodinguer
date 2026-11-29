@@ -8,6 +8,7 @@ export interface CleanedSplat {
   /** Where the real skin exists (viewer frame) — drives the object's hole mask. */
   centers: Float32Array;
   alphas: Float32Array;
+  colors: Uint8Array;
 }
 
 /** Cleaned splats per (video splat, visible car + scale, transform). */
@@ -50,7 +51,7 @@ export function useCleanSplat(meshes: THREE.Mesh[] | null, targetKey: string, re
         if (ctl.signal.aborted) return;
         if (!res.kept) throw new Error('cap gaussiana prop del model');
         const url = URL.createObjectURL(new Blob([res.buffer], { type: 'application/octet-stream' }));
-        const value: CleanedSplat = { url, centers: res.centers, alphas: res.alphas };
+        const value: CleanedSplat = { url, centers: res.centers, alphas: res.alphas, colors: res.colors };
         CACHE.set(key, value);
         if (CACHE.size > CACHE_MAX) {
           const [oldKey, old] = CACHE.entries().next().value as [string, CleanedSplat];

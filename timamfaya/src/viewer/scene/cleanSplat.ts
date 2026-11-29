@@ -54,6 +54,8 @@ export interface CleanResult {
   /** Kept gaussian centres (viewer frame, xyz…) and opacities 0–1: where the real skin exists. */
   centers: Float32Array;
   alphas: Float32Array;
+  /** Kept gaussian colours (sRGB bytes, rgb…) — the appear animation draws them as points. */
+  colors: Uint8Array;
   /** Fine alignment applied to the splat (metres, viewer frame). */
   offset: [number, number, number];
   /** Gaussians in the input / output. */
@@ -349,10 +351,12 @@ export async function cleanSplat(
   }
   const centers = new Float32Array(order.length * 3);
   const alphas = new Float32Array(order.length);
+  const colors = new Uint8Array(order.length * 3);
   for (let j = 0; j < order.length; j++) {
     const k = order[j];
+    colors[j * 3] = outRgba[k * 4]; colors[j * 3 + 1] = outRgba[k * 4 + 1]; colors[j * 3 + 2] = outRgba[k * 4 + 2];
     centers[j * 3] = outPos[k * 3]; centers[j * 3 + 1] = outPos[k * 3 + 1]; centers[j * 3 + 2] = outPos[k * 3 + 2];
     alphas[j] = outRgba[k * 4 + 3] / 255;
   }
-  return { buffer: out, total, kept: order.length, centers, alphas, offset: [offset.x, offset.y, offset.z] };
+  return { buffer: out, total, kept: order.length, centers, alphas, colors, offset: [offset.x, offset.y, offset.z] };
 }

@@ -10,7 +10,7 @@ import * as THREE from 'three';
 const RADIUS = 0.045;          // gaussians closer than this to a vertex "cover" it (m)
 const CELL = RADIUS;
 const COVER_FULL = 0.9;        // summed weight at which the vertex is fully covered
-const HOLE_OPACITY = 0.35;     // how faint the object is inside the holes
+const HOLE_OPACITY = 0.6;      // object opacity inside the holes when the slider reaches 50 %
 const SMOOTH_ITERS = 4;
 const OVERLAY_ORDER = 6;       // after the cleaned splat and the occluder
 
@@ -53,7 +53,7 @@ function holeAlpha(mesh: THREE.Mesh, centers: Float32Array, alphas: Float32Array
   return out;
 }
 
-function overlayMaterial(src: THREE.Material, mix: { value: number }): THREE.Material {
+function overlayMaterial(src: THREE.Material, mix: { value: number }, hole: { value: number }): THREE.Material {
   const mat = src.clone() as THREE.MeshStandardMaterial;
   mat.transparent = true;
   mat.opacity = src.opacity ?? 1;
@@ -61,12 +61,13 @@ function overlayMaterial(src: THREE.Material, mix: { value: number }): THREE.Mat
   mat.colorWrite = true;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uMix = mix;
+    shader.uniforms.uHole = hole;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float holeAlpha;\nvarying float vHoleAlpha;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHoleAlpha = holeAlpha;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vHoleAlpha;\nuniform float uMix;')
-      .replace('#include <dithering_fragment>', `#include <dithering_fragment>\ngl_FragColor.a *= max(vHoleAlpha * ${HOLE_OPACITY.toFixed(3)}, uMix);`);
+      .replace('#include <common>', '#include <common>\nvarying float vHoleAlpha;\nuniform float uMix;\nuniform float uHole;')
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>\ngl_FragColor.a *= max(vHoleAlpha * ${HOLE_OPACITY.toFixed(3)} * uHole, uMix);`);
   };
   mat.customProgramCacheKey = () => 'timamfaya-hole-overlay';
   return mat;
@@ -75,7 +76,12 @@ function overlayMaterial(src: THREE.Material, mix: { value: number }): THREE.Mat
 export function HoleOverlay({ meshes, centers, alphas, visible, mix = 0 }: { meshes: THREE.Mesh[]; centers: Float32Array; alphas: Float32Array; visible: boolean; mix?: number }) {
   const [ready, setReady] = useState<THREE.Mesh[] | null>(null);
   const [mixU] = useState(() => ({ value: 0 }));
-  mixU.value = Math.min(1, Math.max(0, mix)); // shared uniform: no recompiles while sliding
+  const [holeU] = useState(() => ({ value: 0 }));
+  // Slider: 0–50 % the object fills the holes, 50–100 % it covers the whole car.
+  // Shared uniforms: no recompiles while sliding.
+  const m01 = Math.min(1, Math.max(0, mix));
+  holeU.value = Math.min(1, m01 * 2);
+  mixU.value = Math.max(0, (m01 - 0.5) * 2);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,7 +103,7 @@ export function HoleOverlay({ meshes, centers, alphas, visible, mix = 0 }: { mes
         geo.setIndex(mesh.geometry.getIndex());
         geo.setAttribute('holeAlpha', new THREE.BufferAttribute(alpha, 1));
         const src = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-        const o = new THREE.Mesh(geo, overlayMaterial(src, mixU));
+        const o = new THREE.Mesh(geo, overlayMaterial(src, mixU, holeU));
         o.renderOrder = OVERLAY_ORDER;
         o.raycast = () => {}; // taps and pin placement keep using the real meshes
         o.layers.mask = mesh.layers.mask;
