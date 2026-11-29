@@ -1,0 +1,21 @@
+{
+  "name": "tread_depth_interval",
+  "base_model": "yolo11n-cls.pt",
+  "data": "/Users/mtorregrosadev/rodi/rodi-view-eps/backend/data/processed/tread_depth_crops",
+  "device": "mps",
+  "host": "Mac-mini-de-Marc",
+  "train_args": {
+    "imgsz": 224,
+    "epochs": 40,
+    "patience": 10,
+    "batch": 16,
+    "optimizer": "AdamW",
+    "lr0": 0.001,
+    "fliplr": 0.5,
+    "degrees": 90,
+    "seed": 42,
+    "plots": true
+  },
+  "run_dir": "/Users/mtorregrosadev/rodi/rodi-view-eps/backend/runs/tread_depth_interval",
+  "weights": "/Users/mtorregrosadev/rodi/rodi-view-eps/backend/models/tread_depth_interval.pt"
+}

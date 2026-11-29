@@ -1,5 +1,4 @@
-# ============================================================================
-# Rodi Vision (HackEPS 2026) — Root .gitignore
+# =====================================================================# Rodi Vision (HackEPS 2026) — Root .gitignore
 # Protects Rodi private data, ML artifacts, secrets, and build outputs.
 # ============================================================================
 
@@ -68,3 +67,31 @@ mobile/android/
 npm-debug.log*
 .vscode/
 .idea/
+
+# Final tire AI weights, trained only on public CC BY datasets (no Rodi data): versioned
+!backend/models/sidewall_detector.pt
+!backend/models/sidewall_detector.json
+!backend/models/sidewall_crnn.pt
+!backend/models/sidewall_crnn.json
+!backend/models/tread_segmentation.pt
+!backend/models/tread_segmentation.json
+!backend/models/tread_depth_interval.pt
+!backend/models/tread_depth_interval.json
+=======
+# Secretos: nunca subir claves (ElevenLabs, Auth0, etc.)
+.env*.local
+.elevenlabs/
+*elevenlabs*credentials*
+
+# Dependencias
+
+# Clave local de Solana (devnet)
+server/.solana/
+.solana/
+
+# Archivos subidos por la API (vídeos 360° y fotos de ruedas)
+server/uploads/
+
+# Clave local de Solana (devnet)
+.solana/
+server/.solana/

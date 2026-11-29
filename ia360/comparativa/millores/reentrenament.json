@@ -1,0 +1,184 @@
+{
+ "_doc": "Afinament del detector de danys (danos_v2) deixant un vídeo fora. Pesos NO adoptats: empitjoren els dos plecs nets.",
+ "entrenament": {
+  "base": "modelos/danos.pt (A2 original)",
+  "imgsz": 768,
+  "epochs": 20,
+  "batch": 8,
+  "freeze": 10,
+  "lr0": 0.002,
+  "lrf": 0.1,
+  "pesos": "last.pt (època fixa, sense triar per validació)",
+  "device": "mps (Mac Mini M4)",
+  "durada_aprox_min_per_plec": 22
+ },
+ "avaluacio": "pipeline complet 768 / 0,25 s + postprocés final (coherència de zona, òptica/cristall 0,9, filtre de juntes de la demo); regla zona + temps",
+ "plecs": {
+  "bea": {
+   "composicio": {
+    "rodi_pos": 16,
+    "rodi_cajas": 23,
+    "rodi_neg": 14,
+    "negativos_directo": 119,
+    "publico_train": 108,
+    "publico_val": 16,
+    "descartadas_por_parecido_al_video_fuera": 0,
+    "publico_cajas_sin_clase": 0,
+    "publico_clases": {
+     "Crack": "grieta",
+     "Dent": "abolladura",
+     "Scratch": "rayada",
+     "Shatter": "cristal_roto"
+    },
+    "labelme_imagenes": 62,
+    "labelme_clases": {
+     "dent - door": "abolladura",
+     "dent - front bumper": "abolladura",
+     "dent - rear bumper": "abolladura",
+     "scratch - door": "rayada",
+     "scratch - rear bumper": "rayada",
+     "scratch - front bumper": "rayada",
+     "broken - front headlight": "optica_deteriorada",
+     "broken - windshield": "cristal_roto"
+    },
+    "video_fuera": "bea",
+    "videos_rodi_usados": [
+     "angel",
+     "elisenda",
+     "jordi",
+     "sergi"
+    ],
+    "repetir_rodi": 3,
+    "negativos_directo_fuentes": [
+     "video360_1795885797.mov",
+     "video360_1795888137.mov"
+    ]
+   },
+   "resultats_en_el_video_fora": {
+    "danos.pt original": {
+     "tots": {
+      "tp": 1,
+      "fp": 2,
+      "fn": 2,
+      "precision": 0.333,
+      "recall": 0.333,
+      "f1": 0.333
+     },
+     "f1_zona_tipus": 0.333,
+     "recall_abolladura": "1/1",
+     "mostrats_>=0.5": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+     }
+    },
+    "danos_v2_bea.pt": {
+     "tots": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 3,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+     },
+     "f1_zona_tipus": 0.0,
+     "recall_abolladura": "0/1",
+     "mostrats_>=0.5": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 3,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+     }
+    }
+   }
+  },
+  "elisenda": {
+   "composicio": {
+    "rodi_pos": 14,
+    "rodi_cajas": 18,
+    "rodi_neg": 11,
+    "negativos_directo": 119,
+    "publico_train": 108,
+    "publico_val": 16,
+    "descartadas_por_parecido_al_video_fuera": 0,
+    "publico_cajas_sin_clase": 0,
+    "publico_clases": {
+     "Crack": "grieta",
+     "Dent": "abolladura",
+     "Scratch": "rayada",
+     "Shatter": "cristal_roto"
+    },
+    "labelme_imagenes": 62,
+    "labelme_clases": {
+     "dent - door": "abolladura",
+     "dent - front bumper": "abolladura",
+     "dent - rear bumper": "abolladura",
+     "scratch - door": "rayada",
+     "scratch - rear bumper": "rayada",
+     "scratch - front bumper": "rayada",
+     "broken - front headlight": "optica_deteriorada",
+     "broken - windshield": "cristal_roto"
+    },
+    "video_fuera": "elisenda",
+    "videos_rodi_usados": [
+     "angel",
+     "bea",
+     "jordi",
+     "sergi"
+    ],
+    "repetir_rodi": 3,
+    "negativos_directo_fuentes": [
+     "video360_1795885797.mov",
+     "video360_1795888137.mov"
+    ]
+   },
+   "resultats_en_el_video_fora": {
+    "danos.pt original": {
+     "tots": {
+      "tp": 3,
+      "fp": 13,
+      "fn": 2,
+      "precision": 0.188,
+      "recall": 0.6,
+      "f1": 0.286
+     },
+     "f1_zona_tipus": 0.095,
+     "recall_abolladura": "2/2",
+     "mostrats_>=0.5": {
+      "tp": 3,
+      "fp": 9,
+      "fn": 2,
+      "precision": 0.25,
+      "recall": 0.6,
+      "f1": 0.353
+     }
+    },
+    "danos_v2_elisenda.pt": {
+     "tots": {
+      "tp": 1,
+      "fp": 16,
+      "fn": 4,
+      "precision": 0.059,
+      "recall": 0.2,
+      "f1": 0.091
+     },
+     "f1_zona_tipus": 0.0,
+     "recall_abolladura": "1/2",
+     "mostrats_>=0.5": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+     }
+    }
+   }
+  }
+ }
+}

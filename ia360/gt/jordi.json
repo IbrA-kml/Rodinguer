@@ -1,0 +1,192 @@
+{
+ "matricula": "B 7348 TD",
+ "fuente": "PDF Rodi",
+ "danos": [
+  {
+   "zonas": [
+    "techo"
+   ],
+   "estado": "confirmado",
+   "nota": "Techo",
+   "clase": "pintura_deteriorada",
+   "tipos": [
+    "pintura_deteriorada",
+    "rayada"
+   ],
+   "t": null
+  },
+  {
+   "zonas": [
+    "llanta_delantera_izq"
+   ],
+   "estado": "confirmado",
+   "nota": "Rueda del. izq (falta tapacubos)",
+   "clase": "pieza_faltante",
+   "tipos": [
+    "pieza_faltante",
+    "llanta_rascada"
+   ],
+   "t": [
+    [
+     37,
+     45
+    ]
+   ]
+  },
+  {
+   "zonas": [
+    "aleta_delantera_izq"
+   ],
+   "estado": "confirmado",
+   "nota": "Aleta del. izq",
+   "clase": "rayada",
+   "tipos": [
+    "rayada",
+    "picotazo",
+    "pintura_deteriorada"
+   ],
+   "t": [
+    [
+     35,
+     37
+    ]
+   ]
+  },
+  {
+   "zonas": [
+    "puerta_trasera_dch"
+   ],
+   "estado": "confirmado",
+   "nota": "Puerta tras. dcha",
+   "clase": "rayada",
+   "tipos": [
+    "rayada",
+    "picotazo",
+    "pintura_deteriorada"
+   ],
+   "t": [
+    [
+     0,
+     2
+    ]
+   ]
+  },
+  {
+   "zonas": [
+    "faro_izq",
+    "faro_dch"
+   ],
+   "estado": "confirmado",
+   "nota": "Faros delanteros",
+   "clase": "optica_deteriorada",
+   "tipos": [
+    "optica_deteriorada"
+   ],
+   "t": [
+    [
+     20,
+     35
+    ]
+   ]
+  },
+  {
+   "zonas": [
+    "retrovisor_izq",
+    "retrovisor_dch"
+   ],
+   "estado": "confirmado",
+   "nota": "Retrovisores",
+   "clase": "pintura_deteriorada",
+   "tipos": [
+    "pintura_deteriorada",
+    "rayada"
+   ],
+   "t": [
+    [
+     10,
+     14
+    ],
+    [
+     46,
+     48
+    ]
+   ]
+  },
+  {
+   "zonas": [
+    "techo"
+   ],
+   "estado": "pendiente",
+   "nota": "Borde del techo izq",
+   "clase": "pintura_deteriorada",
+   "tipos": [
+    "rayada",
+    "picotazo",
+    "pintura_deteriorada"
+   ],
+   "t": [
+    [
+     50,
+     52
+    ]
+   ]
+  },
+  {
+   "zonas": [
+    "capo"
+   ],
+   "estado": "pendiente",
+   "nota": "Capó zona central dcha",
+   "clase": "abolladura",
+   "tipos": [
+    "abolladura"
+   ],
+   "t": [
+    [
+     22,
+     25
+    ]
+   ]
+  },
+  {
+   "zonas": [
+    "capo"
+   ],
+   "estado": "pendiente",
+   "nota": "Capó",
+   "clase": "picotazo",
+   "tipos": [
+    "rayada",
+    "picotazo",
+    "pintura_deteriorada"
+   ],
+   "t": [
+    [
+     15,
+     25
+    ]
+   ]
+  },
+  {
+   "zonas": [
+    "aleta_trasera_dch"
+   ],
+   "estado": "pendiente",
+   "nota": "Aleta tras. dcha, boca combustible",
+   "clase": "pieza_faltante",
+   "tipos": [
+    "pieza_faltante"
+   ],
+   "t": [
+    [
+     0,
+     1
+    ],
+    [
+     73,
+     75
+    ]
+   ]
+  }
+ ]
+}

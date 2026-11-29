@@ -1,0 +1,24 @@
+# Python 3.11 (Paddle / torch wheels are not available for 3.14 yet)
+# CPU torch:  uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+# CUDA torch: uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+torch==2.15.0
+torchvision==0.29.2
+ultralytics==8.4.220
+opencv-python-headless==5.1.0.95
+paddlepaddle==3.3.1        # paddlepaddle-gpu on CUDA machines
+paddleocr==3.7.0
+rapidocr==3.10.0           # fast sidewall reader (PP-OCRv6 in ONNX), default; RODI_READER=paddle for the old path
+onnxruntime==1.32.0
+psycopg[binary]==3.2.13   # AI results to Tiger Data (app/storage/tigerdata.py), only with TIGERDATA_DATABASE_URL
+numpy==2.3.5
+pyyaml==6.0.2
+pillow==13.0.0
+matplotlib==3.11.2
+imagehash==4.3.2
+pydantic==2.14.4
+fastapi==0.165.0
+uvicorn==0.54.0
+python-multipart==0.0.34
+httpx==0.29.0
+pytest==9.2.0
+reportlab==5.1.2

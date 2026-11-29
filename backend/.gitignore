@@ -1,0 +1,23 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# datasets, private Rodi photos, predictions and training outputs
+data/external/
+data/processed/
+data/raw_zips/
+data/rodi/
+data/ocr_labels/
+data/predictions/
+data/reports/previews/
+runs/
+logs/
+# weights (share via release/LFS, never commit private-data-derived weights to a public repo)
+models/*.pt
+*.pdparams
+*.pt
+# final weights trained only on public CC BY data (no Rodi data) are versioned
+!models/sidewall_detector.pt
+!models/sidewall_crnn.pt
+!models/tread_segmentation.pt
+!models/tread_depth_interval.pt

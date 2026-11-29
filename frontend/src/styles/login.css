@@ -1,0 +1,350 @@
+/* ---------- Acceso (/login) ----------
+   Colores tomados del logo real (public/rodi-assets/rodilogo.png):
+   grafito #444649, amarillo #F8CF07, blanco roto #F9F9FA. */
+.login {
+  --rodi-graphite: #444649;
+  --rodi-yellow: #f8cf07;
+  --rodi-yellow-hover: #e9c200;
+  --rodi-paper: #f9f9fa;
+  --rodi-ink: #1f2023;
+  --rodi-muted: #5f6266;
+  --rodi-line: #dcdde0;
+  --login-pad: 24px;
+
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  max-width: 1500px;
+  margin: 0 auto;
+  gap: var(--login-pad);
+  padding: var(--login-pad);
+  background: #eeeff1;
+  color: var(--rodi-ink);
+}
+
+/* Formulario */
+.login-panel {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 28px;
+  background: var(--rodi-paper);
+  padding: 48px 56px;
+}
+.login-body {
+  min-width: 0;
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  animation: login-enter 0.5s var(--ease) both;
+}
+.login-logo {
+  display: block;
+  width: 112px;
+  height: auto;
+  border-radius: 10px;
+}
+.login-intro h1 {
+  font-size: 32px;
+  font-weight: 620;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.login-intro p {
+  margin-top: 8px;
+  font-size: var(--fs-lg);
+  line-height: 1.5;
+  color: var(--rodi-muted);
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.login-field label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--rodi-ink);
+}
+.pill-input {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  padding: 0 8px 0 22px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--rodi-line);
+  background: var(--white);
+  transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+}
+.pill-input:hover {
+  border-color: #b9bbbf;
+}
+.pill-input:focus-within {
+  border-color: var(--rodi-graphite);
+  box-shadow: 0 0 0 3px rgba(248, 207, 7, 0.55);
+}
+.pill-input.has-error {
+  border-color: var(--danger);
+}
+.pill-input input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-lg);
+  color: var(--rodi-ink);
+}
+.pill-input input::placeholder {
+  color: #727579;
+}
+.pill-icon {
+  width: 18px;
+  height: 18px;
+  margin-right: 12px;
+  color: #727579;
+  flex-shrink: 0;
+}
+.pill-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--rodi-muted);
+  transition: background 0.15s var(--ease), color 0.15s var(--ease);
+}
+.pill-toggle:hover {
+  background: #eeeff1;
+  color: var(--rodi-ink);
+}
+.pill-toggle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(248, 207, 7, 0.55);
+}
+.pill-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+.field-error {
+  margin-top: 6px;
+  padding-left: 22px;
+  font-size: var(--fs-sm);
+  color: var(--danger);
+}
+.form-error {
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #fff7d6;
+  border: 1px solid #f1dc7a;
+  font-size: var(--fs-sm);
+  color: #4d3f00;
+}
+
+/* Botones: píldora, suben al pasar y se hunden al pulsar */
+.login .btn-lg {
+  --btn-h: 52px;
+  border-radius: var(--radius-full);
+  font-size: var(--fs-lg);
+}
+.login .btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.login .btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.login .btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(248, 207, 7, 0.55);
+}
+.login .login-submit {
+  margin-top: 8px;
+  background: var(--rodi-yellow);
+  color: var(--rodi-ink);
+}
+.login .login-submit:hover:not(:disabled) {
+  background: var(--rodi-yellow-hover);
+}
+.login .login-submit:focus-visible {
+  box-shadow: 0 0 0 3px var(--rodi-graphite);
+}
+.login .btn-secondary {
+  background: var(--white);
+  border-color: var(--rodi-line);
+  color: var(--rodi-ink);
+}
+.login .btn-secondary:hover:not(:disabled) {
+  background: var(--white);
+  border-color: var(--rodi-graphite);
+}
+
+.login-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: var(--fs-sm);
+  color: #727579;
+}
+.login-divider::before,
+.login-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--rodi-line);
+}
+
+/* Panel lateral: grafito de marca, una frase y un trazo amarillo */
+.login-side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 28px;
+  border-radius: 28px;
+  background: var(--rodi-graphite);
+  color: var(--white);
+  padding: 64px;
+  overflow: hidden;
+}
+.login-side-mark {
+  width: 56px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--rodi-yellow);
+}
+.login-side-statement {
+  max-width: 14ch;
+  font-size: clamp(34px, 3.1vw, 52px);
+  overflow-wrap: break-word;
+  font-weight: 640;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+}
+.login-side-foot {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #c9cacd;
+}
+
+.login .login-demo-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.login .login-demo-row .btn {
+  height: auto;
+  min-height: 52px;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.2;
+  white-space: normal;
+}
+@media (max-width: 1150px) and (min-width: 861px) {
+  .login .login-demo-row { grid-template-columns: 1fr; }
+}
+
+/* Comprovació de sessió */
+.session-loading {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--gray-500);
+}
+.session-loading svg {
+  width: 18px;
+  height: 18px;
+}
+
+@keyframes login-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (max-width: 1100px) {
+  .login {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .login-panel {
+    padding: 40px;
+  }
+  .login-side {
+    padding: 48px;
+  }
+}
+
+/* Móvil y tableta vertical: solo el formulario, centrado */
+@media (max-width: 860px) {
+  .login {
+    --login-pad: 0px;
+    grid-template-columns: 1fr;
+    background: var(--rodi-paper);
+  }
+  .login-side {
+    display: none;
+  }
+  .login-panel {
+    min-height: 100dvh;
+    border-radius: 0;
+    padding: 24px;
+  }
+  .login-body {
+    gap: 24px;
+  }
+  .login-logo {
+    width: 96px;
+  }
+  .login-intro h1 {
+    font-size: 28px;
+  }
+  .login-intro p {
+    font-size: var(--fs-md);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-body {
+    animation: none;
+  }
+  .login .btn,
+  .pill-input {
+    transition: none;
+  }
+  .login .btn:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* Demo: taller a ancho completo, dos clients amb nom i cotxe */
+.login .login-demo-row .login-demo-wide { grid-column: 1 / -1; }
+.login-demo-client {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  text-align: left;
+}
+.login-demo-client small {
+  font-size: 12px;
+  font-weight: 500;
+  color: #727579;
+}

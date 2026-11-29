@@ -1,0 +1,34 @@
+{
+  "steps": 2000,
+  "init": "models/sidewall_crnn_synth.pt",
+  "train_real": 39,
+  "val_real": 6,
+  "best_val_exact_match": 0.6666666666666666,
+  "selected_on": "real_val",
+  "history": [
+    {
+      "step": 500,
+      "loss": 0.1374785453081131,
+      "synth_val": 0.684,
+      "real_val": 0.6666666666666666
+    },
+    {
+      "step": 1000,
+      "loss": 0.22861695289611816,
+      "synth_val": 0.694,
+      "real_val": 0.5
+    },
+    {
+      "step": 1500,
+      "loss": 0.18661664426326752,
+      "synth_val": 0.694,
+      "real_val": 0.5
+    },
+    {
+      "step": 2000,
+      "loss": 0.11720111966133118,
+      "synth_val": 0.698,
+      "real_val": 0.5
+    }
+  ]
+}

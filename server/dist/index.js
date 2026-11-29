@@ -1,0 +1,40 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import { config, isAuth0Configured } from './config.js';
+import { checkTigerDataHealth } from './db/tigerdata.js';
+import { authRouter } from './routes/auth.js';
+import { portalRouter } from './routes/portal.js';
+import { videos360Router } from './routes/videos360.js';
+import { inspectionsRouter } from './routes/inspections.js';
+import { tirePhotosRouter } from './routes/tirePhotos.js';
+import { clientRouter } from './routes/client.js';
+const app = express();
+app.use(helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+}));
+app.use(cors({
+    origin: config.corsOrigin.split(',').map((s) => s.trim()),
+    credentials: true,
+}));
+app.use(express.json());
+app.get('/health', async (_req, res) => {
+    const db = await checkTigerDataHealth();
+    res.json({
+        service: 'rodi-view-eps-api',
+        status: 'ok',
+        auth0Configured: isAuth0Configured(),
+        demoAuthEnabled: config.allowDemoAuth,
+        tigerData: db,
+    });
+});
+app.use('/api/auth', authRouter);
+app.use('/api/videos-360', videos360Router);
+app.use('/api/inspections', inspectionsRouter);
+app.use('/api/tire-photos', tirePhotosRouter);
+app.use('/api/client', clientRouter);
+app.use('/api', portalRouter);
+app.listen(config.port, () => {
+    console.log(`🚀 Rodi View EPS API listening on http://localhost:${config.port}`);
+    console.log(`   Auth0 configured: ${isAuth0Configured()} | Demo fallback: ${config.allowDemoAuth}`);
+});

@@ -1,0 +1,534 @@
+/* ---------- TIMAMFAYA: página de inspección 3D ---------- */
+.tmf {
+  --tmf-leve: var(--yellow);
+  --tmf-moderada: #f08c00;
+  --tmf-grave: var(--danger);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+.tmf .page-header {
+  margin-bottom: 0;
+}
+.tmf-loading {
+  display: grid;
+  gap: var(--s-4);
+}
+
+/* Barra de estado */
+.tmf-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-3) var(--s-4);
+  padding: var(--s-3) var(--s-4);
+}
+.tmf-vehicle {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.tmf-sub {
+  font-size: var(--fs-xs);
+}
+.tmf-kpis {
+  display: flex;
+  gap: var(--s-2);
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+.tmf-kpi {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background: var(--gray-50);
+  border: 1px solid var(--border);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+.tmf-kpi b {
+  font-size: 18px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.tmf-kpi.is-alert {
+  background: var(--black);
+  border-color: var(--black);
+  color: var(--gray-300);
+}
+.tmf-kpi.is-alert b {
+  color: var(--yellow);
+}
+.tmf-kpi.is-danger b {
+  color: var(--danger);
+}
+
+/* Distribución: lista · visor · detalle */
+.tmf-layout {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 340px;
+  grid-template-areas: 'list viewer detail';
+  gap: var(--s-4);
+  height: clamp(560px, calc(100dvh - var(--header-h) - 250px), 900px);
+}
+.tmf-list {
+  grid-area: list;
+}
+.tmf-viewer {
+  grid-area: viewer;
+}
+.tmf-detail {
+  grid-area: detail;
+}
+.tmf-list,
+.tmf-detail {
+  padding: var(--s-4);
+  overflow-y: auto;
+  min-height: 0;
+}
+.tmf-list h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tmf-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: var(--radius-full);
+  background: var(--black);
+  color: var(--yellow);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+}
+.tmf-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin: var(--s-3) 0 var(--s-4);
+}
+.tmf-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tmf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: var(--white);
+  font-size: var(--fs-xs);
+  font-weight: 560;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.tmf-chip.is-on {
+  background: var(--black);
+  border-color: var(--black);
+  color: var(--white);
+}
+.tmf-selects {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.tmf-selects .select {
+  height: 34px;
+  font-size: var(--fs-xs);
+}
+.tmf-part-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 6px 4px 10px;
+  border-radius: var(--radius-full);
+  background: var(--yellow-soft);
+  color: var(--yellow-ink);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.tmf-part-filter button,
+.viewer3d-part button {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.tmf-items {
+  gap: 10px;
+}
+
+.tmf-viewer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  min-width: 0;
+  min-height: 0;
+}
+.tmf-viewer .viewer {
+  flex: 1;
+  min-height: 0;
+}
+.tmf-tabs {
+  display: none;
+}
+.tmf-legend-hint {
+  margin-left: auto;
+}
+
+/* Gravedad: amarillo · naranja · rojo */
+.tmf .lg-dot.sev-leve,
+.marker3d.sev-leve {
+  --sev: var(--tmf-leve, var(--yellow));
+}
+.tmf .lg-dot.sev-moderada,
+.marker3d.sev-moderada {
+  --sev: var(--tmf-moderada, #f08c00);
+}
+.tmf .lg-dot.sev-grave,
+.marker3d.sev-grave {
+  --sev: var(--tmf-grave, var(--danger));
+}
+.tmf .lg-dot {
+  background: var(--sev, var(--yellow));
+  border: 1.5px solid var(--black);
+  opacity: 1;
+}
+
+/* Resumen inferior */
+.tmf-summary {
+  padding: var(--s-4);
+}
+.tmf-summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-bottom: var(--s-3);
+}
+.tmf-sev-totals {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  font-size: var(--fs-xs);
+}
+.tmf-sev-totals span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tmf-parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+.tmf-part {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--white);
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.tmf-part:hover {
+  border-color: var(--gray-400);
+}
+.tmf-part.is-on {
+  border-color: var(--black);
+  box-shadow: inset 0 0 0 1px var(--black);
+}
+.tmf-part b {
+  font-variant-numeric: tabular-nums;
+}
+.tmf-credit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: var(--fs-xs);
+  color: var(--text-subtle);
+}
+.tmf-credit a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* Visor maximizado: sin paneles */
+.tmf.is-maximized .tmf-list,
+.tmf.is-maximized .tmf-detail,
+.tmf.is-maximized .tmf-summary {
+  display: none;
+}
+.tmf.is-maximized .tmf-layout {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'viewer';
+  height: calc(100dvh - var(--header-h) - 230px);
+  min-height: 520px;
+}
+
+/* ---------- Visor 3D ---------- */
+.viewer-3d {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 60%, #ffffff 0%, rgba(255, 255, 255, 0) 75%),
+    linear-gradient(180deg, #f7f8f9 0%, #e9ebee 100%);
+}
+.viewer-3d::after {
+  display: none;
+}
+.viewer3d-stage {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.viewer3d-stage canvas {
+  cursor: grab;
+  outline: none;
+}
+.viewer3d-stage canvas:active {
+  cursor: grabbing;
+}
+.viewer3d-toolbar {
+  position: absolute;
+  z-index: 3;
+  top: var(--s-3);
+  left: var(--s-3);
+  right: var(--s-3);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.viewer3d-views {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+  scrollbar-width: none;
+}
+.viewer3d-views button {
+  flex: none;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 560;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.viewer3d-views button:hover {
+  color: var(--text);
+}
+.viewer3d-views button.is-active {
+  background: var(--black);
+  color: var(--white);
+}
+.viewer3d-status {
+  position: absolute;
+  z-index: 3;
+  left: var(--s-4);
+  bottom: var(--s-4);
+  right: 260px;
+  pointer-events: none;
+}
+.viewer3d-status .viewer-hint {
+  display: block;
+}
+.viewer3d-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 8px 6px 14px;
+  border-radius: var(--radius-full);
+  background: var(--black);
+  color: var(--white);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  pointer-events: auto;
+}
+.viewer3d-part em {
+  font-style: normal;
+  font-weight: 450;
+  color: var(--gray-300);
+}
+.viewer3d-part.is-hover {
+  padding-right: 14px;
+  background: rgba(23, 25, 28, 0.78);
+}
+.viewer3d-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.viewer-controls .icon-btn.is-active {
+  background: var(--yellow-soft);
+  color: var(--yellow-ink);
+}
+
+/* Marcadores de daños (HTML anclado a la escena) */
+.marker3d {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: opacity 0.2s var(--ease);
+}
+.marker3d-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--black) 0 2.4px, var(--sev, var(--yellow)) 3px);
+  border: 2px solid var(--white);
+  box-shadow:
+    0 0 0 1.5px var(--black),
+    0 3px 8px rgba(23, 25, 28, 0.35);
+  transition: transform 0.15s var(--ease);
+}
+.marker3d:hover .marker3d-dot,
+.marker3d:focus-visible .marker3d-dot,
+.marker3d.is-selected .marker3d-dot {
+  transform: scale(1.25);
+}
+.marker3d:focus-visible {
+  outline: 2px solid var(--black);
+  outline-offset: 1px;
+  border-radius: 50%;
+}
+.marker3d-halo {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--sev, var(--yellow)) 30%, transparent);
+  border: 1px solid var(--sev, var(--yellow));
+  animation: pulse 1.6s ease-out infinite;
+}
+.marker3d.is-dimmed {
+  opacity: 0.45;
+}
+.marker3d.is-occluded {
+  opacity: 0.2;
+  pointer-events: none;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1440px) {
+  .tmf-layout {
+    grid-template-columns: 280px minmax(0, 1fr) 320px;
+  }
+}
+@media (max-width: 1280px) {
+  /* Visor y detalle arriba; la lista pasa debajo en columnas */
+  .tmf-layout {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-areas:
+      'viewer detail'
+      'list list';
+    grid-template-rows: clamp(520px, calc(100dvh - var(--header-h) - 250px), 760px) auto;
+    height: auto;
+  }
+  .tmf-list {
+    overflow: visible;
+  }
+  .tmf-items {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+}
+@media (max-width: 1024px) {
+  /* Móvil y tableta: visor, pestañas Daños / Detalle y resumen */
+  .tmf-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'viewer' 'list' 'detail';
+    grid-template-rows: auto;
+  }
+  .tmf-viewer .viewer {
+    flex: none;
+    height: min(62vh, 460px);
+    min-height: 340px;
+  }
+  .tmf.is-maximized .tmf-layout {
+    height: auto;
+  }
+  .tmf.is-maximized .tmf-viewer .viewer {
+    height: calc(100dvh - var(--header-h) - var(--mobile-nav-h) - 160px);
+  }
+  .tmf-tabs {
+    display: inline-flex;
+    width: 100%;
+  }
+  .tmf-tabs button {
+    flex: 1;
+    justify-content: center;
+  }
+  .tmf.is-maximized .tmf-tabs {
+    display: none;
+  }
+  .tmf[data-tab='danos'] .tmf-detail,
+  .tmf[data-tab='detalle'] .tmf-list {
+    display: none;
+  }
+  .tmf-detail {
+    overflow: visible;
+  }
+  .tmf-kpis {
+    margin-left: 0;
+  }
+  .tmf-legend-hint,
+  .viewer3d-status .viewer-hint {
+    display: none;
+  }
+  .viewer3d-status {
+    right: var(--s-4);
+    bottom: 64px;
+  }
+  .viewer3d-toolbar {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 480px) {
+  .tmf-selects {
+    grid-template-columns: 1fr;
+  }
+  .tmf-status .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

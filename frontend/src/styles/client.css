@@ -1,0 +1,781 @@
+/* Portal del cliente: Mis vehículos y ficha del vehículo (360° y fotos de las ruedas). */
+
+.login-demo-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.cl-app {
+  min-height: 100dvh;
+}
+.cl-logo-link {
+  display: inline-flex;
+  border-radius: 6px;
+}
+.cl-page {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 48px var(--page-pad) 64px;
+}
+
+/* ---------- Matrícula ---------- */
+.cl-plate {
+  display: inline-flex;
+  align-items: stretch;
+  height: 40px;
+  border: 2px solid var(--carbon);
+  border-radius: 6px;
+  background: var(--white);
+  color: var(--carbon);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.cl-plate .plate-eu {
+  width: 24px;
+  font-size: 13px;
+}
+.cl-plate .plate-stars {
+  width: 12px;
+  height: 12px;
+  margin-bottom: 4px;
+}
+.cl-plate-text {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 24px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.cl-plate-lg {
+  height: 56px;
+  border-color: var(--white);
+}
+.cl-plate-lg .plate-eu {
+  width: 30px;
+  font-size: 16px;
+}
+.cl-plate-lg .cl-plate-text {
+  padding: 0 16px;
+  font-size: 34px;
+}
+
+/* ---------- Tarjetas ---------- */
+.cl-card {
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.cl-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cl-vcard {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  height: 100%;
+  padding: 24px;
+  color: inherit;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease), border-color 0.18s var(--ease);
+}
+.cl-vcard:hover {
+  transform: translateY(-2px);
+  border-color: var(--line-strong);
+  box-shadow: 0 1px 2px rgba(31, 32, 35, 0.05), 0 16px 32px -18px rgba(31, 32, 35, 0.3);
+}
+.cl-vcard:active {
+  transform: scale(0.99);
+}
+.cl-vcard:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 3px;
+  box-shadow: var(--shadow);
+}
+.cl-vcard-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cl-vcard-chev {
+  width: 22px;
+  height: 22px;
+  color: var(--subtle);
+  transition: transform 0.18s var(--ease), color 0.18s var(--ease);
+}
+.cl-vcard:hover .cl-vcard-chev {
+  transform: translateX(3px);
+  color: var(--ink);
+}
+.cl-vcard-name {
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  margin: 0;
+}
+.cl-vcard-meta {
+  margin-top: 4px;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.cl-vcard-status {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: auto 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.cl-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-sm);
+  font-weight: 550;
+  color: var(--muted);
+}
+.cl-status svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.cl-status.is-ok svg {
+  color: var(--ok);
+}
+.cl-status.is-wait svg {
+  color: var(--warn);
+}
+.cl-status.is-bad svg {
+  color: var(--danger);
+}
+.cl-status.is-none svg {
+  color: var(--subtle);
+}
+.cl-status.is-ok,
+.cl-status.is-bad,
+.cl-status.is-wait {
+  color: var(--ink);
+}
+
+/* Entrada: las tarjetas suben en cascada al cargar (una vez). */
+[data-enter='card'] {
+  animation: cl-rise 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 60ms + 80ms);
+}
+[data-enter='bar'] {
+  animation: cl-rise 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+[data-enter='viewer'] {
+  animation: cl-slide 0.48s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+}
+@keyframes cl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes cl-slide {
+  from {
+    opacity: 0;
+    transform: translateX(16px) scale(0.985);
+  }
+}
+
+/* ---------- Estados: carga, vacío, error ---------- */
+.cl-skeleton {
+  min-height: 236px;
+  background: linear-gradient(100deg, var(--white) 30%, var(--paper) 50%, var(--white) 70%) 0 0 / 300% 100%;
+  animation: cl-shimmer 1.4s linear infinite;
+}
+.cl-skeleton-tall {
+  min-height: 420px;
+}
+.cl-skeleton-dark {
+  background: var(--carbon);
+}
+@keyframes cl-shimmer {
+  to {
+    background-position: -150% 0;
+  }
+}
+.cl-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 560px;
+  padding: 32px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.cl-state h2,
+.cl-section-head h2 {
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.cl-state p {
+  color: var(--muted);
+}
+.cl-empty {
+  flex-direction: row;
+  align-items: center;
+  gap: 40px;
+  max-width: none;
+  padding: 48px;
+}
+.cl-empty-tire {
+  width: 200px;
+  height: auto;
+  flex-shrink: 0;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .cl-empty-tire {
+    transition: transform 0.4s var(--ease);
+  }
+  .cl-empty:hover .cl-empty-tire {
+    transform: rotate(-6deg);
+  }
+}
+.cl-empty-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  max-width: 520px;
+}
+.cl-empty-text p {
+  font-size: var(--fs-lg);
+  margin-bottom: 8px;
+}
+
+/* ---------- Ficha del vehículo ---------- */
+.cl-vehicle-id {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.cl-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  min-height: 32px;
+  padding-right: 4px;
+  border-radius: 6px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: #c9cbcf;
+  text-decoration: none;
+  transition: color 0.15s var(--ease);
+}
+.cl-back svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.15s var(--ease);
+}
+.cl-back:hover {
+  color: var(--yellow);
+}
+.cl-back:hover svg {
+  transform: translateX(-3px);
+}
+.cl-title-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
+.cl-title-row h1 {
+  overflow-wrap: anywhere;
+}
+.cl-flash {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 0 var(--page-pad) 20px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--st-ok);
+}
+.cl-detail {
+  padding-top: 40px;
+}
+.cl-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px;
+}
+.cl-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cl-count {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--muted);
+}
+.cl-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+.cl-pill svg {
+  width: 14px;
+  height: 14px;
+}
+.cl-pill.is-completed {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.cl-pill.is-failed {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.cl-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.cl-steps li {
+  counter-increment: step;
+  padding: 16px;
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.cl-steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-bottom: 10px;
+  border-radius: 50%;
+  background: var(--carbon);
+  color: var(--yellow);
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 16px;
+}
+.cl-steps strong {
+  display: block;
+  color: var(--ink);
+}
+.cl-video video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  background: var(--carbon);
+  object-fit: contain;
+}
+.cl-video-meta {
+  margin-top: 8px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.cl-damage {
+  margin-top: 16px;
+}
+.cl-damage h3,
+.cl-gallery h3 {
+  margin: 0 0 10px;
+  font-size: var(--fs-md);
+  font-weight: 650;
+}
+.cl-damage ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.cl-damage li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-sm);
+}
+.cl-damage-text {
+  flex: 1;
+  min-width: 0;
+}
+.cl-damage-sev {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--muted);
+}
+.cl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.cl-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.cl-progress-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.cl-progress-bar span {
+  display: block;
+  height: 100%;
+  background: var(--yellow);
+  transition: width 0.2s linear;
+}
+
+/* Selector de rueda */
+.cl-field {
+  display: block;
+}
+.cl-tires {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.cl-tire-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  text-align: left;
+  transition: border-color 0.15s var(--ease), background 0.15s var(--ease), transform 0.12s var(--ease);
+}
+.cl-tire-btn:hover {
+  border-color: var(--graphite);
+}
+.cl-tire-btn:active {
+  transform: scale(0.98);
+}
+.cl-tire-btn[aria-pressed='true'] {
+  border-color: var(--carbon);
+  background: var(--carbon);
+  color: var(--white);
+}
+.cl-tire-n {
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--muted);
+}
+.cl-tire-btn.has-photo .cl-tire-n {
+  color: var(--ok);
+  font-weight: 650;
+}
+.cl-tire-btn[aria-pressed='true'] .cl-tire-n {
+  color: #c9cbcf;
+}
+.cl-tire-btn[aria-pressed='true'].has-photo .cl-tire-n {
+  color: var(--yellow);
+}
+.seg.seg-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cl-seg-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.cl-hint {
+  margin-top: 8px;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.cl-muted {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.cl-gallery {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.cl-thumbs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cl-thumb {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--bg);
+}
+.cl-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s var(--ease);
+}
+.cl-thumb:hover img {
+  transform: scale(1.03);
+}
+.cl-thumb-tag {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: rgba(17, 18, 20, 0.82);
+  color: var(--white);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Formulario de registro */
+.cl-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.cl-input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  /* tokens del tema: en oscuro el texto es claro, el fondo no puede ser blanco */
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-md);
+  transition: border-color 0.15s var(--ease);
+}
+.cl-input:hover {
+  border-color: var(--muted);
+}
+.cl-input:focus {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: var(--focus);
+}
+.cl-field.has-error .cl-input {
+  border-color: var(--danger);
+}
+.cl-input-plate {
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 24px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.cl-input-plate::placeholder {
+  color: var(--subtle);
+  opacity: 0.6;
+}
+.cl-input::placeholder {
+  color: var(--subtle);
+  opacity: 0.7;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1080px) {
+  .cl-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1240px) {
+  .cl-steps {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 720px) {
+  .cl-page {
+    padding-top: 24px;
+    padding-bottom: 40px;
+  }
+  .cl-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .cl-vcard {
+    padding: 20px;
+  }
+  .cl-empty {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 24px;
+  }
+  .cl-empty-tire {
+    width: 120px;
+  }
+  .cl-empty-text .btn {
+    width: 100%;
+  }
+  .cl-detail {
+    padding-top: 20px;
+  }
+  .cl-section {
+    padding: 20px;
+  }
+  .cl-title-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .cl-plate-lg {
+    height: 48px;
+  }
+  .cl-plate-lg .cl-plate-text {
+    font-size: 28px;
+  }
+  .cl-tires {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cl-tires .cl-tire-btn:last-child {
+    grid-column: 1 / -1;
+  }
+  .cl-actions .btn {
+    flex: 1 1 100%;
+  }
+  .cl-thumbs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .cl-seg-5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-radius: var(--radius);
+  }
+  .cl-seg-5 button {
+    border-radius: 12px;
+  }
+  .cl-app .app-user {
+    margin-left: auto;
+  }
+  .cl-form .modal-head {
+    padding-left: 18px;
+  }
+  .cl-app .vehicle-actions {
+    width: 100%;
+  }
+  .cl-app .vehicle-actions .btn {
+    width: 100%;
+  }
+}
+
+/* En la ficha del cliente el esquema sirve para elegir rueda: sin % de vida (no se mide) ni zonas clicables. */
+.cl-detail .diagram .tire-pct {
+  display: none;
+}
+.cl-detail .diagram .zone {
+  pointer-events: none;
+}
+
+/* ---------- Informe del taller (solo con el OK del mecánico) ---------- */
+.cl-report { display: grid; gap: 12px; }
+.cl-report h2 { margin: 0; font-size: 20px; }
+.cl-report h3 { margin: 6px 0 0; font-size: var(--fs-md); color: var(--muted); }
+.cl-report-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.cl-report-ok { display: inline-flex; align-items: center; gap: 6px; color: var(--ok); font-size: var(--fs-sm); font-weight: 600; }
+.cl-report-ok svg { width: 16px; height: 16px; }
+.cl-report-empty { display: flex; gap: 8px; align-items: center; margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+.cl-report-empty svg { width: 16px; height: 16px; flex: none; }
+.cl-report-tires, .cl-report-danos { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cl-report-tires li {
+  display: grid; grid-template-columns: 1.2fr 1fr 2fr auto; gap: 10px; align-items: center;
+  padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); font-size: var(--fs-sm);
+}
+.cl-report-pos { font-weight: 700; }
+.cl-report-danos li { display: flex; gap: 10px; align-items: baseline; font-size: var(--fs-sm); }
+.cl-report-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cl-report-actions .tag-sample { color: var(--ink); }
+.cl-report-actions .tag-solana.ok { color: var(--ok); }
+.cl-report-actions .tag-solana.warn, .cl-report-actions .tag-solana-error { color: var(--warn-ink); }
+@media (max-width: 640px) {
+  .cl-report-tires li { grid-template-columns: 1fr auto; }
+  .cl-report-tires li > :nth-child(2), .cl-report-tires li > :nth-child(3) { grid-column: 1 / -1; }
+}
+
+/* Borrar una foto de rueda */
+.cl-thumbs li { position: relative; }
+.cl-thumb-del {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(17, 18, 20, 0.75);
+  color: #fff;
+  cursor: pointer;
+}
+.cl-thumb-del:hover:not(:disabled) { background: var(--danger); }
+.cl-thumb-del:focus-visible { outline: none; box-shadow: var(--focus); }
+.cl-thumb-del:disabled { opacity: 0.6; cursor: progress; }
+.cl-thumb-del svg { width: 16px; height: 16px; }
+
+.cl-thumb-confirm {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: inherit;
+  background: rgba(17, 18, 20, 0.85);
+  color: #fff;
+  font-weight: 700;
+  font-size: var(--fs-sm);
+}
+.cl-thumb-confirm .btn { width: 100%; }
+.cl-del-yes { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+/* ---------- Enviar el vehicle a revisió ---------- */
+.cl-review { display: grid; gap: 10px; }
+.cl-review h2 { margin: 0; font-size: 20px; }
+.cl-review .btn { justify-self: start; }
+.cl-review-state { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-weight: 600; }
+.cl-review-state svg { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--ok); }
+.cl-review-order { font-weight: 400; color: var(--muted); }

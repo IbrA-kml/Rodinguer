@@ -1,0 +1,237 @@
+[
+ {
+  "id": "berlina-grab3d",
+  "label": "Berlina (clàssica)",
+  "kind": "berlina",
+  "url": "models/vehicle.glb",
+  "partsZones": true,
+  "attribution": {
+   "text": "Modelo «Sedan» de Grab3D (CC0), adaptado.",
+   "url": "https://grab3d.com/models/vehicles/sedan/"
+  }
+ },
+ {
+  "id": "toyota-verso",
+  "label": "Toyota Verso",
+  "kind": "monovolum",
+  "url": "models/templates/toyota-verso.glb",
+  "attribution": {
+   "text": "\"Toyota Verso\" by iori308408 (CC-BY-4.0)",
+   "url": "https://sketchfab.com/3d-models/toyota-verso-717752a19f954e3284081f1d114260d3"
+  },
+  "partsZones": false,
+  "size_m": [
+   2.056,
+   1.9,
+   4.496
+  ]
+ },
+ {
+  "id": "cupra-leon",
+  "label": "Cupra Leon",
+  "kind": "compacte",
+  "url": "models/templates/cupra-leon.glb",
+  "attribution": {
+   "text": "\"Cupra Leon 2025\" by MattDoesBlender (CC-BY-NC-SA-4.0, només ús no comercial)",
+   "url": "https://sketchfab.com/3d-models/cupra-leon-2025-8c532258633a4236ac37eb8737205c65"
+  },
+  "partsZones": false,
+  "size_m": [
+   2.12,
+   1.502,
+   4.498
+  ]
+ },
+ {
+  "id": "quat-car1",
+  "label": "Berlina",
+  "kind": "berlina",
+  "url": "models/templates/quat-car1.glb",
+  "attribution": {
+   "text": "Realistic Car Pack by Quaternius (CC0)",
+   "url": "https://quaternius.com/packs/cars.html"
+  },
+  "partsZones": false,
+  "size_m": [
+   1.927,
+   1.254,
+   4.5
+  ]
+ },
+ {
+  "id": "quat-car2",
+  "label": "Compacte (tipus Leon, Golf)",
+  "kind": "compacte",
+  "url": "models/templates/quat-car2.glb",
+  "attribution": {
+   "text": "Realistic Car Pack by Quaternius (CC0)",
+   "url": "https://quaternius.com/packs/cars.html"
+  },
+  "partsZones": false,
+  "size_m": [
+   2.228,
+   1.558,
+   4.5
+  ]
+ },
+ {
+  "id": "quat-suv",
+  "label": "SUV / crossover (tipus Formentor)",
+  "kind": "suv",
+  "url": "models/templates/quat-suv.glb",
+  "attribution": {
+   "text": "Realistic Car Pack by Quaternius (CC0)",
+   "url": "https://quaternius.com/packs/cars.html"
+  },
+  "partsZones": false,
+  "size_m": [
+   2.257,
+   1.633,
+   4.5
+  ]
+ },
+ {
+  "id": "quat-sports1",
+  "label": "Coupé esportiu",
+  "kind": "esportiu",
+  "url": "models/templates/quat-sports1.glb",
+  "attribution": {
+   "text": "Realistic Car Pack by Quaternius (CC0)",
+   "url": "https://quaternius.com/packs/cars.html"
+  },
+  "partsZones": false,
+  "size_m": [
+   2.046,
+   1.31,
+   4.5
+  ]
+ },
+ {
+  "id": "quat-sports2",
+  "label": "Esportiu 2 portes",
+  "kind": "esportiu",
+  "url": "models/templates/quat-sports2.glb",
+  "attribution": {
+   "text": "Realistic Car Pack by Quaternius (CC0)",
+   "url": "https://quaternius.com/packs/cars.html"
+  },
+  "partsZones": false,
+  "size_m": [
+   2.145,
+   1.379,
+   4.5
+  ]
+ },
+ {
+  "id": "kenney-van",
+  "label": "Furgoneta",
+  "kind": "furgoneta",
+  "url": "models/templates/kenney-van.glb",
+  "attribution": {
+   "text": "Car Kit by Kenney (CC0)",
+   "url": "https://kenney.nl/assets/car-kit"
+  },
+  "partsZones": false,
+  "size_m": [
+   2.455,
+   2.209,
+   4.5
+  ]
+ },
+ {
+  "id": "kenney-pickup",
+  "label": "Pick-up",
+  "kind": "pickup",
+  "url": "models/templates/kenney-pickup.glb",
+  "attribution": {
+   "text": "Car Kit by Kenney (CC0)",
+   "url": "https://kenney.nl/assets/car-kit"
+  },
+  "partsZones": false,
+  "size_m": [
+   2.288,
+   1.983,
+   4.5
+  ]
+ },
+ {
+  "id": "kenney-hatchback",
+  "label": "Compacte (estil joc)",
+  "kind": "compacte",
+  "url": "models/templates/kenney-hatchback.glb",
+  "attribution": {
+   "text": "Car Kit by Kenney (CC0)",
+   "url": "https://kenney.nl/assets/car-kit"
+  },
+  "partsZones": false,
+  "size_m": [
+   2.053,
+   1.737,
+   4.5
+  ]
+ },
+ {
+  "id": "kenney-sedan",
+  "label": "Berlina (estil joc)",
+  "kind": "berlina",
+  "url": "models/templates/kenney-sedan.glb",
+  "attribution": {
+   "text": "Car Kit by Kenney (CC0)",
+   "url": "https://kenney.nl/assets/car-kit"
+  },
+  "partsZones": false,
+  "size_m": [
+   2.647,
+   2.294,
+   4.5
+  ]
+ },
+ {
+  "id": "kenney-suv",
+  "label": "Tot terreny (estil joc)",
+  "kind": "suv",
+  "url": "models/templates/kenney-suv.glb",
+  "attribution": {
+   "text": "Car Kit by Kenney (CC0)",
+   "url": "https://kenney.nl/assets/car-kit"
+  },
+  "partsZones": false,
+  "size_m": [
+   2.5,
+   2.167,
+   4.5
+  ]
+ },
+ {
+  "id": "kenney-suv-luxury",
+  "label": "SUV gran (estil joc)",
+  "kind": "suv",
+  "url": "models/templates/kenney-suv-luxury.glb",
+  "attribution": {
+   "text": "Car Kit by Kenney (CC0)",
+   "url": "https://kenney.nl/assets/car-kit"
+  },
+  "partsZones": false,
+  "size_m": [
+   2.368,
+   2.053,
+   4.5
+  ]
+ },
+ {
+  "id": "kenney-sports",
+  "label": "Esportiu (estil joc)",
+  "kind": "esportiu",
+  "url": "models/templates/kenney-sports.glb",
+  "attribution": {
+   "text": "Car Kit by Kenney (CC0)",
+   "url": "https://kenney.nl/assets/car-kit"
+  },
+  "partsZones": false,
+  "size_m": [
+   2.294,
+   1.941,
+   4.5
+  ]
+ }
+]

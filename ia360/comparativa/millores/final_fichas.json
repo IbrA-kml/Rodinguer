@@ -1,0 +1,1246 @@
+{
+ "angel": [
+  {
+   "id": 1,
+   "zona": "paragolpes_delantero_dch",
+   "u": 0.72,
+   "v": 0.68,
+   "tipo": "rayada",
+   "otros_tipos": [
+    "abolladura"
+   ],
+   "descripcion": "Rayada",
+   "severidad": "alta",
+   "confianza": 0.47,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    15.2,
+    17.3
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.363,
+    0.54,
+    0.329,
+    0.231
+   ],
+   "grupo": null,
+   "vista": "frontal_dch",
+   "metodo_zona": "pieza",
+   "n_frames": 4
+  },
+  {
+   "id": 2,
+   "zona": "capo",
+   "u": 0.64,
+   "v": 0.5,
+   "tipo": "rayada",
+   "otros_tipos": [
+    "abolladura"
+   ],
+   "descripcion": "Rayada",
+   "severidad": "alta",
+   "confianza": 0.34,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    8.5,
+    18.3
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.417,
+    0.495,
+    0.206,
+    0.092
+   ],
+   "grupo": null,
+   "vista": "frontal",
+   "metodo_zona": "pieza",
+   "n_frames": 4
+  },
+  {
+   "id": 3,
+   "zona": "luna_delantera",
+   "u": 0.53,
+   "v": 0.51,
+   "tipo": "abolladura",
+   "otros_tipos": [],
+   "descripcion": "Abolladura",
+   "severidad": "alta",
+   "confianza": 0.19,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    8.9,
+    8.9
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.392,
+    0.254,
+    0.571,
+    0.185
+   ],
+   "grupo": null,
+   "vista": "frontal_izq",
+   "metodo_zona": "pieza",
+   "n_frames": 1
+  },
+  {
+   "id": 4,
+   "zona": "paragolpes_trasero_dch",
+   "u": 0.15,
+   "v": 0.61,
+   "tipo": "rayada",
+   "otros_tipos": [],
+   "descripcion": "Rayada",
+   "severidad": "media",
+   "confianza": 0.25,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    27.0,
+    27.0
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.119,
+    0.538,
+    0.162,
+    0.127
+   ],
+   "grupo": null,
+   "vista": "trasera_dch",
+   "metodo_zona": "pieza",
+   "n_frames": 1
+  },
+  {
+   "id": 5,
+   "zona": "puerta_trasera_izq",
+   "u": 0.89,
+   "v": 0.15,
+   "tipo": "rayada",
+   "otros_tipos": [],
+   "descripcion": "Rayada",
+   "severidad": "media",
+   "confianza": 0.18,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    4.0,
+    4.0
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.514,
+    0.592,
+    0.218,
+    0.099
+   ],
+   "grupo": null,
+   "vista": "lateral_izq",
+   "metodo_zona": "pieza",
+   "n_frames": 1
+  }
+ ],
+ "bea": [
+  {
+   "id": 1,
+   "zona": "aleta_trasera_izq",
+   "u": 0.09,
+   "v": 0.81,
+   "tipo": "abolladura",
+   "otros_tipos": [],
+   "descripcion": "Abolladura",
+   "severidad": "alta",
+   "confianza": 0.33,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    21.0,
+    21.5
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.0,
+    0.001,
+    0.176,
+    0.37
+   ],
+   "grupo": null,
+   "vista": "trasera_izq",
+   "metodo_zona": "geometria",
+   "n_frames": 3
+  },
+  {
+   "id": 2,
+   "zona": "puerta_trasera_dch",
+   "u": 0.49,
+   "v": 0.26,
+   "tipo": "abolladura",
+   "otros_tipos": [],
+   "descripcion": "Abolladura",
+   "severidad": "alta",
+   "confianza": 0.19,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    11.4,
+    11.4
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.015,
+    0.472,
+    0.952,
+    0.528
+   ],
+   "grupo": null,
+   "vista": "lateral_dch",
+   "metodo_zona": "geometria",
+   "n_frames": 1
+  },
+  {
+   "id": 3,
+   "zona": "puerta_trasera_izq",
+   "u": 0.11,
+   "v": 0.5,
+   "tipo": "abolladura",
+   "otros_tipos": [],
+   "descripcion": "Abolladura",
+   "severidad": "alta",
+   "confianza": 0.17,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    20.4,
+    20.4
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.0,
+    0.0,
+    0.26,
+    0.25
+   ],
+   "grupo": null,
+   "vista": "trasera_izq",
+   "metodo_zona": "pieza",
+   "n_frames": 1
+  }
+ ],
+ "elisenda": [
+  {
+   "id": 1,
+   "zona": "capo",
+   "u": 0.31,
+   "v": 0.65,
+   "tipo": "rayada",
+   "otros_tipos": [
+    "abolladura"
+   ],
+   "descripcion": "Rayada",
+   "severidad": "alta",
+   "confianza": 0.78,
+   "estado": "confirmado",
+   "t_video": [
+    2.3,
+    52.4
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.0,
+    0.21,
+    0.622,
+    0.285
+   ],
+   "grupo": null,
+   "vista": "frontal",
+   "metodo_zona": "pieza",
+   "n_frames": 14
+  },
+  {
+   "id": 2,
+   "zona": "paragolpes_trasero_izq",
+   "u": 0.3,
+   "v": 0.54,
+   "tipo": "rayada",
+   "otros_tipos": [
+    "abolladura",
+    "grieta"
+   ],
+   "descripcion": "Rayada",
+   "severidad": "alta",
+   "confianza": 0.6,
+   "estado": "confirmado",
+   "t_video": [
+    16.2,
+    19.3
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.232,
+    0.64,
+    0.14,
+    0.115
+   ],
+   "grupo": null,
+   "vista": "trasera_izq",
+   "metodo_zona": "pieza",
+   "n_frames": 9
+  },
+  {
+   "id": 3,
+   "zona": "aleta_trasera_izq",
+   "u": 0.85,
+   "v": 0.66,
+   "tipo": "rayada",
+   "otros_tipos": [
+    "abolladura"
+   ],
+   "descripcion": "Rayada",
+   "severidad": "alta",
+   "confianza": 0.57,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    14.7,
+    18.4
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.712,
+    0.264,
+    0.284,
+    0.155
+   ],
+   "grupo": null,
+   "vista": "trasera_izq",
+   "metodo_zona": "geometria",
+   "n_frames": 8
+  },
+  {
+   "id": 4,
+   "zona": "puerta_trasera_dch",
+   "u": 0.3,
+   "v": 0.34,
+   "tipo": "rayada",
+   "otros_tipos": [
+    "abolladura"
+   ],
+   "descripcion": "Rayada",
+   "severidad": "alta",
+   "confianza": 0.53,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    28.1,
+    33.6
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.137,
+    0.632,
+    0.32,
+    0.056
+   ],
+   "grupo": null,
+   "vista": "lateral_dch",
+   "metodo_zona": "geometria",
+   "n_frames": 5
+  },
+  {
+   "id": 5,
+   "zona": "paragolpes_trasero_dch",
+   "u": 0.71,
+   "v": 0.66,
+   "tipo": "rayada",
+   "otros_tipos": [
+    "grieta"
+   ],
+   "descripcion": "Rayada",
+   "severidad": "alta",
+   "confianza": 0.53,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    25.9,
+    27.1
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.341,
+    0.661,
+    0.305,
+    0.169
+   ],
+   "grupo": null,
+   "vista": "trasera_dch",
+   "metodo_zona": "pieza",
+   "n_frames": 6
+  },
+  {
+   "id": 6,
+   "zona": "puerta_delantera_izq",
+   "u": 0.21,
+   "v": 0.34,
+   "tipo": "abolladura",
+   "otros_tipos": [
+    "rayada"
+   ],
+   "descripcion": "Abolladura",
+   "severidad": "alta",
+   "confianza": 0.35,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    5.9,
+    10.5
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.003,
+    0.184,
+    0.43,
+    0.256
+   ],
+   "grupo": null,
+   "vista": "lateral_izq",
+   "metodo_zona": "geometria_vista",
+   "n_frames": 4
+  },
+  {
+   "id": 7,
+   "zona": "aleta_delantera_dch",
+   "u": 0.9,
+   "v": 0.65,
+   "tipo": "rayada",
+   "otros_tipos": [
+    "abolladura",
+    "grieta"
+   ],
+   "descripcion": "Rayada",
+   "severidad": "alta",
+   "confianza": 0.26,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    32.0,
+    54.4
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.809,
+    0.295,
+    0.173,
+    0.103
+   ],
+   "grupo": null,
+   "vista": "lateral_dch",
+   "metodo_zona": "geometria",
+   "n_frames": 9
+  },
+  {
+   "id": 8,
+   "zona": "estribo_dch",
+   "u": 0.49,
+   "v": 0.11,
+   "tipo": "abolladura",
+   "otros_tipos": [],
+   "descripcion": "Abolladura",
+   "severidad": "alta",
+   "confianza": 0.18,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    28.8,
+    28.8
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.397,
+    0.852,
+    0.184,
+    0.084
+   ],
+   "grupo": null,
+   "vista": "lateral_dch",
+   "metodo_zona": "geometria",
+   "n_frames": 1
+  },
+  {
+   "id": 9,
+   "zona": "aleta_trasera_dch",
+   "u": 0.4,
+   "v": 0.22,
+   "tipo": "rayada",
+   "otros_tipos": [],
+   "descripcion": "Rayada",
+   "severidad": "media",
+   "confianza": 0.76,
+   "estado": "confirmado",
+   "t_video": [
+    26.3,
+    32.9
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.312,
+    0.735,
+    0.177,
+    0.098
+   ],
+   "grupo": null,
+   "vista": "trasera_dch",
+   "metodo_zona": "geometria",
+   "n_frames": 7
+  },
+  {
+   "id": 10,
+   "zona": "luna_delantera",
+   "u": 0.52,
+   "v": 0.39,
+   "tipo": "rayada",
+   "otros_tipos": [],
+   "descripcion": "Rayada",
+   "severidad": "media",
+   "confianza": 0.74,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    48.0,
+    48.0
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.0,
+    0.253,
+    0.62,
+    0.271
+   ],
+   "grupo": null,
+   "vista": "frontal_dch",
+   "metodo_zona": "pieza",
+   "n_frames": 1
+  },
+  {
+   "id": 11,
+   "zona": "aleta_delantera_izq",
+   "u": 0.54,
+   "v": 0.42,
+   "tipo": "rayada",
+   "otros_tipos": [],
+   "descripcion": "Rayada",
+   "severidad": "media",
+   "confianza": 0.7,
+   "estado": "confirmado",
+   "t_video": [
+    4.4,
+    44.8
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.188,
+    0.508,
+    0.705,
+    0.15
+   ],
+   "grupo": null,
+   "vista": "frontal_izq",
+   "metodo_zona": "geometria",
+   "n_frames": 6
+  },
+  {
+   "id": 12,
+   "zona": "luna_trasera",
+   "u": 0.78,
+   "v": 0.57,
+   "tipo": "rayada",
+   "otros_tipos": [],
+   "descripcion": "Rayada",
+   "severidad": "media",
+   "confianza": 0.69,
+   "estado": "confirmado",
+   "t_video": [
+    16.9,
+    26.4
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.774,
+    0.21,
+    0.226,
+    0.195
+   ],
+   "grupo": null,
+   "vista": "trasera_izq",
+   "metodo_zona": "pieza",
+   "n_frames": 5
+  },
+  {
+   "id": 13,
+   "zona": "porton",
+   "u": 0.77,
+   "v": 0.57,
+   "tipo": "rayada",
+   "otros_tipos": [],
+   "descripcion": "Rayada",
+   "severidad": "media",
+   "confianza": 0.62,
+   "estado": "confirmado",
+   "t_video": [
+    15.2,
+    25.6
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.751,
+    0.215,
+    0.246,
+    0.194
+   ],
+   "grupo": null,
+   "vista": "trasera_izq",
+   "metodo_zona": "pieza",
+   "n_frames": 6
+  },
+  {
+   "id": 14,
+   "zona": "puerta_delantera_dch",
+   "u": 0.58,
+   "v": 0.33,
+   "tipo": "rayada",
+   "otros_tipos": [],
+   "descripcion": "Rayada",
+   "severidad": "media",
+   "confianza": 0.58,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    30.0,
+    32.9
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.421,
+    0.646,
+    0.322,
+    0.05
+   ],
+   "grupo": null,
+   "vista": "lateral_dch",
+   "metodo_zona": "geometria",
+   "n_frames": 4
+  },
+  {
+   "id": 15,
+   "zona": "paragolpes_delantero_izq",
+   "u": 0.5,
+   "v": 0.28,
+   "tipo": "rayada",
+   "otros_tipos": [],
+   "descripcion": "Rayada",
+   "severidad": "media",
+   "confianza": 0.52,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    0.7,
+    3.8
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.388,
+    0.663,
+    0.217,
+    0.106
+   ],
+   "grupo": null,
+   "vista": "frontal_izq",
+   "metodo_zona": "pieza",
+   "n_frames": 6
+  },
+  {
+   "id": 16,
+   "zona": "paragolpes_delantero_dch",
+   "u": 0.4,
+   "v": 0.11,
+   "tipo": "rayada",
+   "otros_tipos": [],
+   "descripcion": "Rayada",
+   "severidad": "media",
+   "confianza": 0.2,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    41.6,
+    41.6
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.574,
+    0.697,
+    0.173,
+    0.093
+   ],
+   "grupo": null,
+   "vista": "frontal_dch",
+   "metodo_zona": "pieza",
+   "n_frames": 1
+  }
+ ],
+ "jordi": [
+  {
+   "id": 1,
+   "zona": "capo",
+   "u": 0.65,
+   "v": 0.55,
+   "tipo": "abolladura",
+   "otros_tipos": [
+    "rayada"
+   ],
+   "descripcion": "Abolladura",
+   "severidad": "alta",
+   "confianza": 0.59,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    15.4,
+    30.7
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.205,
+    0.278,
+    0.332,
+    0.167
+   ],
+   "grupo": null,
+   "vista": "frontal",
+   "metodo_zona": "pieza",
+   "n_frames": 12
+  },
+  {
+   "id": 2,
+   "zona": "paragolpes_delantero_centro",
+   "u": 0.45,
+   "v": 0.34,
+   "tipo": "rayada",
+   "otros_tipos": [
+    "grieta"
+   ],
+   "descripcion": "Rayada",
+   "severidad": "alta",
+   "confianza": 0.32,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    23.0,
+    31.1
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.344,
+    0.649,
+    0.208,
+    0.023
+   ],
+   "grupo": null,
+   "vista": "frontal",
+   "metodo_zona": "geometria",
+   "n_frames": 8
+  },
+  {
+   "id": 3,
+   "zona": "aleta_trasera_dch",
+   "u": 0.9,
+   "v": 0.68,
+   "tipo": "grieta",
+   "otros_tipos": [
+    "rayada"
+   ],
+   "descripcion": "Grieta o pieza desencajada",
+   "severidad": "alta",
+   "confianza": 0.3,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    69.3,
+    74.7
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.877,
+    0.274,
+    0.038,
+    0.091
+   ],
+   "grupo": null,
+   "vista": "trasera_dch",
+   "metodo_zona": "geometria",
+   "n_frames": 5
+  },
+  {
+   "id": 4,
+   "zona": "luna_delantera",
+   "u": 0.55,
+   "v": 0.21,
+   "tipo": "abolladura",
+   "otros_tipos": [],
+   "descripcion": "Abolladura",
+   "severidad": "alta",
+   "confianza": 0.26,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    20.7,
+    21.3
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.0,
+    0.038,
+    0.752,
+    0.412
+   ],
+   "grupo": null,
+   "vista": "frontal_dch",
+   "metodo_zona": "pieza",
+   "n_frames": 2
+  },
+  {
+   "id": 5,
+   "zona": "aleta_trasera_izq",
+   "u": 0.8,
+   "v": 0.68,
+   "tipo": "abolladura",
+   "otros_tipos": [],
+   "descripcion": "Abolladura",
+   "severidad": "alta",
+   "confianza": 0.23,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    43.1,
+    43.1
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.603,
+    0.19,
+    0.395,
+    0.263
+   ],
+   "grupo": null,
+   "vista": "lateral_izq",
+   "metodo_zona": "geometria",
+   "n_frames": 1
+  },
+  {
+   "id": 6,
+   "zona": "faro_izq",
+   "u": 0.0,
+   "v": 0.51,
+   "tipo": "optica_deteriorada",
+   "otros_tipos": [],
+   "descripcion": "Óptica deteriorada",
+   "severidad": "media",
+   "confianza": 0.91,
+   "estado": "confirmado",
+   "t_video": [
+    32.6,
+    36.7
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.287,
+    0.523,
+    0.487,
+    0.093
+   ],
+   "grupo": null,
+   "vista": "frontal_izq",
+   "metodo_zona": "pieza",
+   "n_frames": 8
+  },
+  {
+   "id": 7,
+   "zona": "llanta_trasera_izq",
+   "u": 0.38,
+   "v": 0.5,
+   "tipo": "rayada",
+   "otros_tipos": [],
+   "descripcion": "Rayada",
+   "severidad": "media",
+   "confianza": 0.78,
+   "estado": "confirmado",
+   "t_video": [
+    57.1,
+    59.3
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.466,
+    0.662,
+    0.224,
+    0.191
+   ],
+   "grupo": null,
+   "vista": "trasera_izq",
+   "metodo_zona": "pieza",
+   "n_frames": 8
+  },
+  {
+   "id": 8,
+   "zona": "aleta_delantera_izq",
+   "u": 0.61,
+   "v": 0.44,
+   "tipo": "rayada",
+   "otros_tipos": [],
+   "descripcion": "Rayada",
+   "severidad": "media",
+   "confianza": 0.43,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    32.6,
+    38.0
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.428,
+    0.527,
+    0.361,
+    0.069
+   ],
+   "grupo": null,
+   "vista": "frontal_izq",
+   "metodo_zona": "geometria",
+   "n_frames": 13
+  },
+  {
+   "id": 9,
+   "zona": "aleta_delantera_dch",
+   "u": 0.45,
+   "v": 0.06,
+   "tipo": "rayada",
+   "otros_tipos": [],
+   "descripcion": "Rayada",
+   "severidad": "media",
+   "confianza": 0.41,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    12.5,
+    13.3
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.36,
+    0.879,
+    0.189,
+    0.12
+   ],
+   "grupo": null,
+   "vista": "frontal_dch",
+   "metodo_zona": "geometria",
+   "n_frames": 4
+  },
+  {
+   "id": 10,
+   "zona": "paragolpes_delantero_izq",
+   "u": 0.37,
+   "v": 0.56,
+   "tipo": "rayada",
+   "otros_tipos": [],
+   "descripcion": "Rayada",
+   "severidad": "media",
+   "confianza": 0.31,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    35.6,
+    35.9
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.455,
+    0.523,
+    0.369,
+    0.068
+   ],
+   "grupo": null,
+   "vista": "frontal_izq",
+   "metodo_zona": "pieza",
+   "n_frames": 2
+  },
+  {
+   "id": 11,
+   "zona": "techo",
+   "u": 0.78,
+   "v": 0.76,
+   "tipo": "rayada",
+   "otros_tipos": [],
+   "descripcion": "Rayada",
+   "severidad": "media",
+   "confianza": 0.24,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    52.7,
+    52.7
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.672,
+    0.201,
+    0.208,
+    0.083
+   ],
+   "grupo": null,
+   "vista": "lateral_izq",
+   "metodo_zona": "geometria",
+   "n_frames": 1
+  },
+  {
+   "id": 12,
+   "zona": "puerta_trasera_izq",
+   "u": 0.57,
+   "v": 0.94,
+   "tipo": "rayada",
+   "otros_tipos": [],
+   "descripcion": "Rayada",
+   "severidad": "media",
+   "confianza": 0.19,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    55.8,
+    57.6
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.303,
+    0.073,
+    0.053,
+    0.013
+   ],
+   "grupo": null,
+   "vista": "trasera_izq",
+   "metodo_zona": "pieza",
+   "n_frames": 2
+  },
+  {
+   "id": 13,
+   "zona": "porton",
+   "u": 0.42,
+   "v": 0.62,
+   "tipo": "rayada",
+   "otros_tipos": [],
+   "descripcion": "Rayada",
+   "severidad": "media",
+   "confianza": 0.16,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    66.0,
+    66.0
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.202,
+    0.364,
+    0.434,
+    0.035
+   ],
+   "grupo": null,
+   "vista": "trasera",
+   "metodo_zona": "geometria",
+   "n_frames": 1
+  }
+ ],
+ "sergi": [
+  {
+   "id": 1,
+   "zona": "puerta_delantera_dch",
+   "u": 0.26,
+   "v": 0.47,
+   "tipo": "rayada",
+   "otros_tipos": [
+    "abolladura"
+   ],
+   "descripcion": "Rayada",
+   "severidad": "alta",
+   "confianza": 0.48,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    23.6,
+    25.6
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.315,
+    0.438,
+    0.266,
+    0.056
+   ],
+   "grupo": null,
+   "vista": "frontal_dch",
+   "metodo_zona": "pieza",
+   "n_frames": 5
+  },
+  {
+   "id": 2,
+   "zona": "porton",
+   "u": 0.55,
+   "v": 0.29,
+   "tipo": "rayada",
+   "otros_tipos": [
+    "abolladura"
+   ],
+   "descripcion": "Rayada",
+   "severidad": "alta",
+   "confianza": 0.32,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    1.8,
+    5.1
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.737,
+    0.647,
+    0.126,
+    0.042
+   ],
+   "grupo": null,
+   "vista": "trasera_izq",
+   "metodo_zona": "pieza",
+   "n_frames": 3
+  },
+  {
+   "id": 3,
+   "zona": "paragolpes_delantero_izq",
+   "u": 0.81,
+   "v": 0.43,
+   "tipo": "grieta",
+   "otros_tipos": [],
+   "descripcion": "Grieta o pieza desencajada",
+   "severidad": "alta",
+   "confianza": 0.16,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    14.8,
+    14.8
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.085,
+    0.485,
+    0.254,
+    0.194
+   ],
+   "grupo": null,
+   "vista": "frontal_izq",
+   "metodo_zona": "pieza",
+   "n_frames": 1
+  },
+  {
+   "id": 4,
+   "zona": "aleta_delantera_dch",
+   "u": 0.81,
+   "v": 0.46,
+   "tipo": "rayada",
+   "otros_tipos": [],
+   "descripcion": "Rayada",
+   "severidad": "media",
+   "confianza": 0.35,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    22.3,
+    26.1
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.655,
+    0.498,
+    0.308,
+    0.082
+   ],
+   "grupo": null,
+   "vista": "frontal_dch",
+   "metodo_zona": "geometria",
+   "n_frames": 6
+  },
+  {
+   "id": 5,
+   "zona": "paragolpes_trasero_dch",
+   "u": 0.71,
+   "v": 0.15,
+   "tipo": "rayada",
+   "otros_tipos": [],
+   "descripcion": "Rayada",
+   "severidad": "media",
+   "confianza": 0.21,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    30.7,
+    30.7
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.578,
+    0.775,
+    0.079,
+    0.016
+   ],
+   "grupo": null,
+   "vista": "trasera_dch",
+   "metodo_zona": "pieza",
+   "n_frames": 1
+  },
+  {
+   "id": 6,
+   "zona": "aleta_delantera_izq",
+   "u": 0.31,
+   "v": 0.51,
+   "tipo": "rayada",
+   "otros_tipos": [],
+   "descripcion": "Rayada",
+   "severidad": "media",
+   "confianza": 0.16,
+   "estado": "pendiente_verificar",
+   "t_video": [
+    14.3,
+    14.3
+   ],
+   "frame": null,
+   "recorte": null,
+   "bbox": [
+    0.265,
+    0.452,
+    0.1,
+    0.073
+   ],
+   "grupo": null,
+   "vista": "frontal_izq",
+   "metodo_zona": "geometria",
+   "n_frames": 1
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+# Model C - tread groove instance segmentation (Dataset D, 103 photos)
+name: tread_segmentation
+base_model: yolo11n-seg.pt      # yolo11s-seg.pt on GPU
+data: data/processed/tread_segmentation/data.yaml
+export_as: tread_segmentation.pt
+device: auto
+imgsz: 640
+epochs: 80
+patience: 20
+batch: 4                        # 16 on GPU
+optimizer: AdamW
+lr0: 0.002
+cos_lr: true
+fliplr: 0.5                     # grooves are left/right symmetric
+degrees: 10
+seed: 42
+plots: true

@@ -10,6 +10,56 @@ Sistema d'inspecció digital assistida per IA per al repte **Rodi Motor Services
 - [mtorregrosadev](https://github.com/mtorregrosadev)
 - [jportabellag](https://github.com/jportabellag)
 
+## Rodi Vision unificat (branca `rodi-vision-unificat`)
+
+Tot junt en una sola branca: la web del taller i del client, la IA de pneumàtics i de danys 360°, el visor 3D, Auth0, Tiger Data i Solana.
+
+| Peça | Carpeta | Port | Què fa |
+|---|---|---|---|
+| IA (FastAPI) | `backend/` | 8000 | Nivells 1–3 i 5: flanc, profunditat, danys 360°, PDF, demo del mòbil (`/demo`), visor 3D (`/demo/3d/`) |
+| API (Express) | `server/` | 4000 | Auth0 (rols), inspeccions des de Tiger Data, certificats a Solana |
+| Web (React + Vite) | `frontend/` | 5173 | Panell del mecànic i portal del client. Envia `/rodi-api` i `/demo` a la IA, i `/api` a l'API |
+| Base de dades | `database/` | núvol | Migracions de Tiger Data (001–008) |
+| Visor 3D (font) | `timamfaya/` | — | Codi del visor; el compilat és a `backend/app/demo/3d/` |
+| App mòbil | `mobile/` | — | Expo / React Native (opcional) |
+
+### Com s'executa
+
+```bash
+# 1) IA
+cd backend && python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+
+# 2) API i web (en dues terminals)
+npm install --prefix server && npm --prefix server run dev
+npm install --prefix frontend && npm --prefix frontend run dev   # http://localhost:5173
+```
+
+Calen `server/.env`, `database/.env`, `frontend/.env` i `backend/.env` (exemples a cada `.env.example`; els valors reals es passen per privat). Sense `TIGERDATA_DATABASE_URL` la IA funciona igual, però no desa res al núvol.
+
+### Script de correcció (nivells 1–3, sense la demo)
+
+```bash
+cd backend
+.venv/bin/python scripts/grade_cli.py parse "205/55 R16 91V DOT 4B2X 3423"   # nivell 1
+.venv/bin/python scripts/grade_cli.py sidewall foto_flanc.jpg                  # nivell 2
+.venv/bin/python scripts/grade_cli.py tread --image banda_guiada.jpg           # nivell 3 (experimental)
+.venv/bin/python scripts/grade_cli.py report rodes.json --out informe.pdf   # nivell 4
+```
+
+### Serveis i models que fem servir
+
+| Servei / model | Per a què |
+|---|---|
+| RapidOCR · PP-OCRv6 small + medium (ONNX, local) | Lectura del flanc; el medium rellegeix les línies amb xifres |
+| PaddleOCR (local) | Camí antic del flanc (`RODI_READER=paddle`) |
+| YOLO11 (Ultralytics, local) | Danys del vídeo 360° (`ia360/`) i detector de regions del flanc |
+| Auth0 | Login (email o Google) i rols client / mecànic / admin |
+| Tiger Data (TimescaleDB al núvol) | Cada resultat de la IA i la inspecció sencera en JSON (`rodi.inspection/v1`) |
+| Solana devnet (programa Memo) | Certificat de cada inspecció: el hash del seu JSON a la cadena |
+| ElevenLabs | Veu i agent conversacional de l'Assistent Rodi |
+| Entire | Repositori, checkpoints de les sessions d'IA i memòria compartida |
+
 ## Memòria compartida i context mestre (lectura obligatòria)
 
 Tots els desenvolupadors i agents IA (Claude Code, Codex, Antigravity, Cursor, Copilot) parteixen dels mateixos fitxers de memòria compartida:
