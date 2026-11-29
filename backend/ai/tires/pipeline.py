@@ -8,7 +8,9 @@
 from __future__ import annotations
 
 import logging
+import os
 import time
+from datetime import date
 from dataclasses import dataclass
 
 import numpy as np
@@ -61,8 +63,10 @@ class RegionRead:
 
 class SidewallPipeline:
     def __init__(self, reader: PaddleReader, detector: SidewallDetector | None = None,
-                 full_image_fallback: bool = True, line_reader=None):
+                 full_image_fallback: bool = True, line_reader=None, fast=None):
         self.reader = reader
+        # fast sidewall reader (RapidOCR + tyre grammar): when present it answers first
+        self.fast = fast
         self.detector = detector
         self.full_image_fallback = full_image_fallback
         # specialised recognizer for Size/DOT strips (CRNN); PaddleOCR for the rest
@@ -70,6 +74,14 @@ class SidewallPipeline:
 
     @classmethod
     def default(cls, weights=DEFAULT_WEIGHTS, device: str = "cpu") -> "SidewallPipeline":
+        # RODI_READER=paddle forces the old YOLO + CRNN + PaddleOCR path
+        if os.environ.get("RODI_READER", "fast") != "paddle":
+            try:
+                from .ocr_reader.sidewall_fast import FastLineReader, SidewallReader
+                fast = SidewallReader()
+                return cls(FastLineReader(fast), None, full_image_fallback=False, fast=fast)
+            except ImportError as e:
+                log.warning("%s - fast reader not available, using PaddleOCR", e)
         detector = None
         try:
             detector = SidewallDetector(weights, device=device)
@@ -109,7 +121,41 @@ class SidewallPipeline:
             return "", 0.0
         return " ".join(l.text for l in lines), float(np.mean([l.score for l in lines]))
 
+    def _analyze_fast(self, img: np.ndarray) -> SidewallResult:
+        o = self.fast.read(img)
+        text = " ".join(x for x in (o["size"], o["service"]) if x)
+        parsed = parse_tire_text(text) if text else None
+        warnings = ["fast reader: sidewall detector not used (RapidOCR full photo + tyre grammar)"]
+        if not o["size"]:
+            warnings.append("tire size not read")
+        dot = None
+        if o["dot"]:
+            week, year = int(o["dot"][:2]), 2000 + int(o["dot"][2:])
+            today = date.today()
+            age = round((today - date.fromisocalendar(year, min(week, 52), 1)).days / 365.25, 1)
+            dot = DotInfo(raw=f"DOT {o['dot']}", date_code=o["dot"], week=week, year=year,
+                          age_years=age)
+        h, w = img.shape[:2]
+        raw = " | ".join(t for t in o["raw"] if len(t) > 1)[:2000] or None
+        regions = [DetectedRegion(label="full_image", confidence=1.0,
+                                  bbox=BBox(x1=0, y1=0, x2=w, y2=h), text=raw, variant="fast")]
+        if parsed is None or not parsed.has_size:
+            return SidewallResult(raw_text=raw, dot=dot, confidence=0.0,
+                                  warnings=warnings, regions=regions)
+        # grammar-checked and voted, but still OCR: never above 0.85 (review threshold 0.7)
+        conf = 0.85 if o["service"] else 0.75
+        return SidewallResult(
+            raw_text=raw, size_text=parsed.size_text, width_mm=parsed.width_mm,
+            aspect_ratio=parsed.aspect_ratio, construction=parsed.construction,
+            rim_inches=parsed.rim_inches, load_index=parsed.load_index,
+            load_index_dual=parsed.load_index_dual, load_kg=parsed.load_kg,
+            speed_rating=parsed.speed_rating, speed_kmh=parsed.speed_kmh,
+            brand=parsed.brand, model=parsed.model, dot=dot, flags=parsed.flags,
+            confidence=conf, warnings=warnings + parsed.warnings, regions=regions)
+
     def analyze_sidewall(self, img: np.ndarray) -> SidewallResult:
+        if self.fast is not None:
+            return self._analyze_fast(img)
         reads: list[RegionRead] = []
         warnings: list[str] = []
         if self.detector is not None:
