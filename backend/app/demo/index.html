@@ -124,9 +124,10 @@ details[open] summary{margin-bottom:4px}
 #groove-camera::backdrop { background: #000b; }
 .groove-frame { position: relative; width: min(76vw, 43dvh); aspect-ratio: 3 / 4; margin: auto; background: #111; }
 .groove-frame video { width: 100%; height: 100%; object-fit: cover; display: block; }
-.groove-frame i { position: absolute; pointer-events: none; }
-.groove-frame .measure { top: 50%; left: 8%; width: 84%; border-top: 1px dashed white; }
-.groove-frame .groove-mark { top: 42%; height: 16%; border-left: 2px solid #ffe053; filter: drop-shadow(0 0 2px #111); }
+.groove-arc { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.groove-arc path { fill: none; stroke: #ffe053; stroke-width: 3; stroke-linecap: round;
+  vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 2px #111); }
+.groove-instruction { margin: 0; text-align: center; }
 #groove-preview { width: min(100%, 180px); border-radius: 8px; }
 .groove-diagram { max-width: 240px; width: 100%; }
 </style>
@@ -241,14 +242,19 @@ details[open] summary{margin-bottom:4px}
         <path d="M154 66l-55-24" stroke="currentColor" stroke-dasharray="5 4"/>
         <rect x="147" y="55" width="27" height="13" rx="3" transform="rotate(-66 160 62)" fill="currentColor"/>
       </svg>
-      <p class="muted small">Mòbil vertical, una mica de costat i a mitja alçada de la roda. Deixa el flanc a l'esquerra. Fes coincidir cada solc amb una marca groga on talla la línia blanca. Mantén la mateixa distància i llum.</p>
+      <svg class="groove-diagram" viewBox="0 0 240 85" role="img" aria-label="Enquadrament: vora dreta de la goma sobre l’arc groc">
+        <rect x="92" y="3" width="56" height="79" rx="5" fill="currentColor" opacity=".15"/>
+        <path d="M93 14 Q124 16 133 40 Q143 65 107 80 H93Z" fill="currentColor" opacity=".45"/>
+        <path d="M112 15 Q135 25 136 48 Q138 66 115 78" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <p class="muted small">Mòbil vertical, una mica de costat i a mitja alçada de la roda. Deixa el flanc a l'esquerra i encaixa la vora dreta de la goma dins l'arc groc. Acosta't o allunya't fins que coincideixin.</p>
     </details>
     <button id="groove-open" class="secondary">Obrir càmera amb guia</button>
     <div class="small" id="groove-camera-msg" role="status"></div>
     <img id="groove-preview" hidden alt="Foto capturada dels tres solcs">
     <form class="stack" id="groove-form" hidden>
       <label>Pneumàtic físic <input id="groove-id" required maxlength="64" pattern="[A-Za-z0-9_\-]+" title="Lletres, números, guionets i guions baixos" placeholder="roda-001"></label>
-      <p class="muted small">Fes servir el mateix identificador per a totes les fotos d'aquesta roda. Per afegir un exemple, mesura els tres punts de la línia blanca amb profundímetre.</p>
+      <p class="muted small">Fes servir el mateix identificador per a totes les fotos d'aquesta roda. Per afegir un exemple, mesura els tres solcs a mitja alçada de la foto amb profundímetre.</p>
       <div class="gauge">
         <label>Solc esquerre (mm)<input type="number" min="0" max="25" step="any" inputmode="decimal"></label>
         <label>Solc central (mm)<input type="number" min="0" max="25" step="any" inputmode="decimal"></label>
@@ -314,14 +320,14 @@ details[open] summary{margin-bottom:4px}
 
 <dialog id="groove-camera" aria-labelledby="groove-title">
   <div class="stack">
-    <h3 id="groove-title">Alinea els tres solcs</h3>
+    <h3 id="groove-title">Encaixa la roda a l’arc</h3>
     <div class="groove-frame">
       <video id="groove-video" playsinline muted autoplay></video>
-      <i class="measure" aria-hidden="true"></i>
-      <i class="groove-mark" style="left:56.5%" aria-hidden="true"></i>
-      <i class="groove-mark" style="left:63.8%" aria-hidden="true"></i>
-      <i class="groove-mark" style="left:69.7%" aria-hidden="true"></i>
+      <svg class="groove-arc" viewBox="0 0 300 400" aria-hidden="true">
+        <path d="M 105 19 C 181 38 222 131 224 205 C 228 286 190 348 121 382"/>
+      </svg>
     </div>
+    <p class="groove-instruction small">Flanc a l’esquerra · vora dreta de la goma sobre l’arc</p>
     <div class="row"><button id="groove-shot" disabled>Capturar</button><button id="groove-close" class="secondary">Cancel·lar</button></div>
   </div>
 </dialog>

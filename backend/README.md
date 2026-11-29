@@ -146,8 +146,8 @@ Ultralytics YOLO és AGPL-3.0; PaddleOCR és Apache-2.0.
 
 A `/demo`, obre una roda i tria **Tres solcs en una foto**. La càmera del
 mòbil necessita HTTPS. Mantén el mòbil vertical amb el flanc a l'esquerra.
-El visor marca tres punts a la línia horitzontal. Mesura aquests punts amb
-un profundímetre i desa les tres lectures per separat. Reutilitza el mateix
+Encaixa la vora dreta de la goma sobre l’arc del visor. Mesura els tres
+solcs a mitja alçada de la foto amb un profundímetre i desa les lectures per separat. Reutilitza el mateix
 identificador per a totes les fotos d'un pneumàtic físic.
 
 També pots importar un lot amb `python -m scripts.import_groove_examples /ruta/manifest.json`
