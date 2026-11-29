@@ -8,7 +8,8 @@ export const SIGN_CONFIDENCE_OK = 0.6;
 
 /** "Real" (raw reconstruction only) is still a code path in the viewer but not offered here. */
 const MODES: Array<{ id: RealCarMode; label: string; title: string }> = [
-  { id: 'combinat', label: 'Combinat', title: 'La reconstrucció del teu vídeo sobre el model 3D, que omple els forats' },
+  { id: 'combinat', label: 'Combinat', title: 'La reconstrucció del teu vídeo, lleugerament corregida amb el model 3D' },
+  { id: 'real', label: 'Només real', title: 'La reconstrucció del teu vídeo tal qual (sense terra ni fulles)' },
   { id: 'model', label: 'Només model', title: 'Només el model 3D, pintat amb els colors del teu vídeo' },
 ];
 
@@ -31,7 +32,7 @@ interface Props {
   liveHref: string;
 }
 
-/** "El teu cotxe" with the fitted car: Combinat · Només model + honest badges. */
+/** "El teu cotxe" with the fitted car: Combinat · Només real · Només model + honest badges. */
 export function RealCarBar({ mode, onMode, status, state, liveHref }: Props) {
   const conf = status.align?.sign_confidence ?? 0;
   const baked = state.bake === 'ready';

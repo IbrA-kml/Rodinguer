@@ -13,7 +13,7 @@ import { ensureBvh } from './useTemplateCar';
  *  2. snap its centre onto the surface (closest point + normal × NORMAL_OFFSET, keeping only a
  *     small share of its original normal offset), so it sits just above the opaque object
  *     and never z-fights with it;
- *  3. de-spike + flatten: the gaussian's covariance is projected onto the surface tangent
+ *  3. light correction: pulled 30 % towards the surface, own rotation kept, needles tamed
  *     plane; the two in-plane axes are clamped to [MIN_SCALE, MAX_SCALE] with anisotropy
  *     ≤ MAX_ANISO and the axis along the normal becomes thin (a disc lying on the paint).
  * Output: a new antimatter15 .splat IN THE VIEWER FRAME (identity transform), ≤ MAX_KEEP
@@ -27,25 +27,18 @@ const MIN_ALPHA = 30;
 /** Below this height (metres) a gaussian is ground under the car. */
 const GROUND_Y = 0.03;
 /** Farther than this from the object's surface (metres): not the car. */
-const MAX_DIST = 0.12;
+const MAX_DIST = 0.22; // only far floaters / background go: keep the real skin
 /** Any axis larger than this (metres) in the raw splat: a smear, not worth fixing. */
 const DROP_SCALE = 0.3;
-/** Snapped centres sit this far outside the surface (metres): above the opaque object. */
+/** Snap target sits this far outside the surface (metres). */
 const NORMAL_OFFSET = 0.003;
-/** Share of the original offset (from the offset surface) kept after snapping (85 % snap). */
-const KEEP_OFFSET = 0.15;
-/** …but never more than this (metres) above the snapped position. */
-const MAX_RESIDUAL = 0.01;
-/** In-plane axis range after de-spiking (metres). */
-const MIN_SCALE = 0.004;
-const MAX_SCALE = 0.035;
-/** Longest / shortest in-plane axis. */
-const MAX_ANISO = 4;
-/** Thickness along the normal: ≤ FLAT × the minor in-plane axis, ≥ MIN_THICK (metres). */
-const FLAT = 0.35;
-const MIN_THICK = 0.0015;
 /** Budget of the cleaned splat (phones). Above it, the least important gaussians go. */
-const MAX_KEEP = 30_000;
+const MAX_KEEP = 60_000;
+/** Share of the way each gaussian is pulled towards the object surface (light correction). */
+const SNAP_SHARE = 0.3;
+/** Needle taming: longest axis ≤ NEEDLE_RATIO × middle axis and ≤ NEEDLE_MAX (m). */
+const NEEDLE_RATIO = 5;
+const NEEDLE_MAX = 0.1;
 /** Time slice before yielding back to the browser (ms). */
 const SLICE_MS = 8;
 
@@ -186,13 +179,7 @@ export async function cleanSplat(
   const tmpA = new THREE.Vector3();
   const tmpB = new THREE.Vector3();
   const tmpC = new THREE.Vector3();
-  const u = new THREE.Vector3();
-  const v = new THREE.Vector3();
-  const t1 = new THREE.Vector3();
-  const t2 = new THREE.Vector3();
   const q = new THREE.Quaternion();
-  const basis = new THREE.Matrix4();
-  const qOut = new THREE.Quaternion();
 
   let sliceStart = performance.now();
   for (let i = 0; i < total; i++) {
@@ -254,64 +241,28 @@ export async function cleanSplat(
     if (n.lengthSq() < 1e-12) n.set(0, 1, 0);
     n.normalize();
 
-    // ---- snap: closest + n·(offset + small share of the original normal offset) + share of the tangential residual ----
-    tmpA.subVectors(p, best); // original offset from the surface
-    const dn = tmpA.dot(n);
-    tmpA.addScaledVector(n, -dn); // tangential part (≈ 0 inside faces, non-zero at edges)
-    const lift = NORMAL_OFFSET + clamp(KEEP_OFFSET * (dn - NORMAL_OFFSET), 0, MAX_RESIDUAL);
+    // ---- LIGHT correction (the reconstruction is the texture; the object only corrects) ----
+    // Pull SNAP_SHARE of the way towards the surface (+ a tiny lift) — never flatten or reorient.
     const o3 = kept * 3;
-    outPos[o3] = best.x + n.x * lift + KEEP_OFFSET * tmpA.x;
-    outPos[o3 + 1] = best.y + n.y * lift + KEEP_OFFSET * tmpA.y;
-    outPos[o3 + 2] = best.z + n.z * lift + KEEP_OFFSET * tmpA.z;
-
-    // ---- covariance in the tangent frame: Σ = Σ_k s_k² r_k r_kᵀ (r_k = world axes of the gaussian) ----
+    tmpA.copy(best).addScaledVector(n, NORMAL_OFFSET); // target on the surface
+    outPos[o3] = p.x + SNAP_SHARE * (tmpA.x - p.x);
+    outPos[o3 + 1] = p.y + SNAP_SHARE * (tmpA.y - p.y);
+    outPos[o3 + 2] = p.z + SNAP_SHARE * (tmpA.z - p.z);
+    // Keep the gaussian's own rotation (into the viewer frame) and size; only tame needles:
+    // the longest axis may not exceed NEEDLE_RATIO × the middle one, nor NEEDLE_MAX.
     q.set((u8[row + 29] - 128) / 128, (u8[row + 30] - 128) / 128, (u8[row + 31] - 128) / 128, (u8[row + 28] - 128) / 128);
     if (q.lengthSq() < 1e-8) q.identity();
     q.normalize().premultiply(tq);
-    const { x: qx, y: qy, z: qz, w: qw } = q;
-    // Rotation matrix columns (local axes in world space).
-    const r0x = 1 - 2 * (qy * qy + qz * qz), r0y = 2 * (qx * qy + qw * qz), r0z = 2 * (qx * qz - qw * qy);
-    const r1x = 2 * (qx * qy - qw * qz), r1y = 1 - 2 * (qx * qx + qz * qz), r1z = 2 * (qy * qz + qw * qx);
-    const r2x = 2 * (qx * qz + qw * qy), r2y = 2 * (qy * qz - qw * qx), r2z = 1 - 2 * (qx * qx + qy * qy);
-    // Tangent basis (u, v) ⟂ n.
-    if (Math.abs(n.y) < 0.9) u.set(0, 1, 0); else u.set(1, 0, 0);
-    u.addScaledVector(n, -u.dot(n)).normalize();
-    v.crossVectors(n, u);
-    const v0 = s0 * s0, v1 = s1 * s1, v2 = s2 * s2;
-    const au0 = u.x * r0x + u.y * r0y + u.z * r0z, au1 = u.x * r1x + u.y * r1y + u.z * r1z, au2 = u.x * r2x + u.y * r2y + u.z * r2z;
-    const av0 = v.x * r0x + v.y * r0y + v.z * r0z, av1 = v.x * r1x + v.y * r1y + v.z * r1z, av2 = v.x * r2x + v.y * r2y + v.z * r2z;
-    const an0 = n.x * r0x + n.y * r0y + n.z * r0z, an1 = n.x * r1x + n.y * r1y + n.z * r1z, an2 = n.x * r2x + n.y * r2y + n.z * r2z;
-    const cuu = v0 * au0 * au0 + v1 * au1 * au1 + v2 * au2 * au2;
-    const cvv = v0 * av0 * av0 + v1 * av1 * av1 + v2 * av2 * av2;
-    const cuv = v0 * au0 * av0 + v1 * au1 * av1 + v2 * au2 * av2;
-    const cnn = v0 * an0 * an0 + v1 * an1 * an1 + v2 * an2 * an2;
-    // 2×2 eigen-decomposition: major axis angle θ in (u, v).
-    const mid = 0.5 * (cuu + cvv);
-    const rad = Math.sqrt(0.25 * (cuu - cvv) * (cuu - cvv) + cuv * cuv);
-    const theta = 0.5 * Math.atan2(2 * cuv, cuu - cvv);
-    let e1 = Math.sqrt(Math.max(mid + rad, 0));
-    let e2 = Math.sqrt(Math.max(mid - rad, 0));
-    // De-spike: clamp, then cap the anisotropy keeping the area (√(e1·e2) constant).
-    e1 = clamp(e1, MIN_SCALE, MAX_SCALE);
-    e2 = clamp(e2, MIN_SCALE, MAX_SCALE);
-    if (e1 > MAX_ANISO * e2) {
-      const g = Math.sqrt(e1 * e2);
-      e1 = clamp(g * Math.sqrt(MAX_ANISO), MIN_SCALE, MAX_SCALE);
-      e2 = clamp(e1 / MAX_ANISO, MIN_SCALE, MAX_SCALE);
-      e1 = Math.min(e1, MAX_ANISO * e2);
-    }
-    const en = Math.min(Math.max(Math.sqrt(Math.max(cnn, 0)), MIN_THICK), Math.max(MIN_THICK, FLAT * e2));
-    outScale[o3] = e1;
-    outScale[o3 + 1] = e2;
-    outScale[o3 + 2] = en;
-    // New orientation: local x = major tangent axis, y = minor tangent axis, z = normal.
-    const c = Math.cos(theta), s = Math.sin(theta);
-    t1.set(c * u.x + s * v.x, c * u.y + s * v.y, c * u.z + s * v.z);
-    t2.crossVectors(n, t1);
-    basis.makeBasis(t1, t2, n);
-    qOut.setFromRotationMatrix(basis).normalize();
+    const sc = [s0, s1, s2];
+    const order3 = [0, 1, 2].sort((a, b) => sc[b] - sc[a]);
+    const big = order3[0], mid = order3[1];
+    sc[big] = Math.min(sc[big], NEEDLE_RATIO * sc[mid], NEEDLE_MAX);
+    const e1 = sc[big], e2 = sc[mid];
+    outScale[o3] = sc[0];
+    outScale[o3 + 1] = sc[1];
+    outScale[o3 + 2] = sc[2];
     const o4 = kept * 4;
-    outRot[o4] = qOut.x; outRot[o4 + 1] = qOut.y; outRot[o4 + 2] = qOut.z; outRot[o4 + 3] = qOut.w;
+    outRot[o4] = q.x; outRot[o4 + 1] = q.y; outRot[o4 + 2] = q.z; outRot[o4 + 3] = q.w;
     outRgba[o4] = u8[row + 24]; outRgba[o4 + 1] = u8[row + 25]; outRgba[o4 + 2] = u8[row + 26]; outRgba[o4 + 3] = alpha;
     importance[kept] = (alpha / 255) * e1 * e2;
     kept++;

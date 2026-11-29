@@ -134,7 +134,8 @@ function SceneBody(props: SceneProps & { templateUrl: string | null }) {
   const cleanUrl = useCleanSplat(cleanMeshes, targetKey, realCar, !!realCar && mode !== 'real');
   const combined = mode === 'combinat' && !!cleanUrl;
   // Opaque car under the cleaned splat (holes show the car); raw splat only → invisible occluder.
-  const look: CarLook = mode === 'real' ? 'occluder' : combined ? 'opaque' : 'solid';
+  // Combinat: the reconstruction is the texture, the object only a faint corrector behind it.
+  const look: CarLook = mode === 'real' ? 'occluder' : combined ? 'ghost' : 'solid';
   const onSedan = usePlacements(car, boxes, props.markers);
   const placements = useProjectedPlacements(onSedan, tpl, tplScale?.join(',') ?? '');
   const selected = (props.selectedId && placements.get(props.selectedId)) || null;
