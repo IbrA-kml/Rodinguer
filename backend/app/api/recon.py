@@ -39,6 +39,9 @@ OPENSPLAT_BIN = Path(os.environ.get("OPENSPLAT_BIN", _HOME / "rodi/splat-spike/s
 RECON_CACHE = Path(os.environ.get("RECON_CACHE", _HOME / "rodi/recon-cache"))
 RECON_ITERS = int(os.environ.get("RECON_ITERS", "4000"))
 SCRIPT = Path(__file__).resolve().parents[2] / "recon" / "reconstruct.py"
+# Precomputed high-quality demo reconstructions committed to the repo (by example name or
+# by `sha256-<hash>` of the exact video file); then the Mac's RECON_CACHE.
+REPO_MODELS = SCRIPT.parent / "models"
 FILES = ("model.splat", "full.splat", "car.splat")
 
 _queue: "queue.Queue[tuple[Path, Path, Path, bool]]" = queue.Queue()
@@ -120,18 +123,45 @@ def _reference_name(video: Path) -> str | None:
         return None
 
 
-def _use_cache(name: str, out: Path) -> bool:
-    src = RECON_CACHE / name
+def _video_sha(video: Path) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    with open(video, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _cache_candidates(video: Path, name: str | None) -> list[Path]:
+    sha = _video_sha(video)
+    c = []
+    if name:
+        c += [REPO_MODELS / name, RECON_CACHE / name]
+    c += [REPO_MODELS / f"sha256-{sha}", RECON_CACHE / "hash" / sha]
+    return c
+
+
+def _use_cache(src: Path, out: Path, name: str | None) -> bool:
     st = _read_json(src / "status.json")
     if not st or st.get("status") != "done" or not (src / "model.splat").exists():
         return False
     if "align" not in st and "align_raw" in st:  # precomputed by the CLI: decide the front once
         st["align"] = _orient(src, st)
-        _write_json(src / "status.json", st)
+        try:
+            _write_json(src / "status.json", st)
+        except OSError:
+            pass
     for f in FILES:
         if (src / f).exists():
             shutil.copyfile(src / f, out / f)
-    _write_json(out / "status.json", {**st, "source": "precalculada", "reference": name})
+    # preview: sfm.json + texture frames (colour the 3D model from the video)
+    if (src / "preview" / "sfm.json").exists():
+        (out / "preview").mkdir(exist_ok=True)
+        shutil.copyfile(src / "preview" / "sfm.json", out / "preview" / "sfm.json")
+        if (src / "preview" / "tex").is_dir():
+            shutil.copytree(src / "preview" / "tex", out / "preview" / "tex", dirs_exist_ok=True)
+    _write_json(out / "status.json", {**st, "source": "precalculada", **({"reference": name} if name else {}),
+                                      "cache": src.name})
     return True
 
 
@@ -205,7 +235,7 @@ def _work() -> None:
         video, meta_path, out, use_cache = _queue.get()
         try:
             name = _reference_name(video)
-            if use_cache and name and _use_cache(name, out):
+            if use_cache and any(_use_cache(c, out, name) for c in _cache_candidates(video, name)):
                 continue
             # Runs alongside the damage AI (MPS) on CPU at nice 15: the damage results are never delayed much.
             cmd = ["nice", "-n", "15", str(RECON_PYTHON), str(SCRIPT), str(video), str(out),

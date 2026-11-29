@@ -22,7 +22,7 @@ const TIPS = [
 /** Upload a 360° walk-around video and jump to the live reconstruction. */
 export default function UploadPage() {
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
-  const [fresh, setFresh] = useState(true);
+  const [fresh, setFresh] = useState(false) // default: use the high-quality precomputed model when the video is known;
   const templates = useTemplateIndex();
   const [carModel, setCarModel] = useState(DEFAULT_TEMPLATE_ID);
   const [drag, setDrag] = useState(false);
@@ -163,7 +163,7 @@ export default function UploadPage() {
 
         <label className="up-check">
           <input type="checkbox" checked={fresh} disabled={busy} onChange={e => setFresh(e.target.checked)} />
-          <span>Reconstrueix en directe encara que sigui un vídeo d’exemple</span>
+          <span>Reconstrueix de nou encara que ja n’hi hagi una de precalculada</span>
         </label>
 
         <ul className="up-tips" aria-label="Consells per gravar">

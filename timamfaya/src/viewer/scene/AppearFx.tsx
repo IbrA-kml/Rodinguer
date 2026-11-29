@@ -7,22 +7,23 @@ import * as THREE from 'three';
  * the ground and gather into the car, bottom-up behind a scanning plane; then the real splat
  * takes over (points fade out). Purely visual, ~3 s, skipped with prefers-reduced-motion.
  */
-const GATHER_S = 2.4;   // points flying in
-const SETTLE_S = 0.5;   // hold, then hand over to the splat
-const FADE_S = 0.8;     // points fade while the splat is already visible
-const MAX_POINTS = 40_000;
+const FAST = { gather: 2.4, settle: 0.5, fade: 0.8, arrive: 0.9 };
+/** Precomputed demo cars: ~12 s, the car composes slowly point by point. */
+const SLOW = { gather: 9.5, settle: 0.8, fade: 1.6, arrive: 2.2 };
+const MAX_POINTS = 60_000;
 
 const vertex = /* glsl */ `
   attribute vec3 color;
   attribute float delay;
   attribute vec3 scatter;
   uniform float uTime;
+  uniform float uArrive;
   uniform float uFade;
   uniform float uSize;
   varying vec3 vColor;
   varying float vAlpha;
   void main() {
-    float t = clamp((uTime - delay) / 0.9, 0.0, 1.0);
+    float t = clamp((uTime - delay) / uArrive, 0.0, 1.0);
     float e = 1.0 - pow(1.0 - t, 3.0);               // ease-out cubic
     vec3 p = position + scatter * (1.0 - e);          // fly in from a scattered start
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -52,9 +53,13 @@ export interface AppearFxProps {
   onReveal: () => void;
   /** Called when the effect is completely over. */
   onDone: () => void;
+  /** Long, slow composition (precomputed reconstructions). */
+  slow?: boolean;
 }
 
-export function AppearFx({ centers, colors, onReveal, onDone }: AppearFxProps) {
+export function AppearFx({ centers, colors, onReveal, onDone, slow = false }: AppearFxProps) {
+  const T = slow ? SLOW : FAST;
+  const GATHER_S = T.gather, SETTLE_S = T.settle, FADE_S = T.fade;
   const reduced = useMemo(() => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, []);
   const { geometry, material, top, bottom } = useMemo(() => {
     const n = Math.min(centers.length / 3, MAX_POINTS);
@@ -68,7 +73,7 @@ export function AppearFx({ centers, colors, onReveal, onDone }: AppearFxProps) {
       pos[j * 3] = centers[k * 3]; pos[j * 3 + 1] = centers[k * 3 + 1]; pos[j * 3 + 2] = centers[k * 3 + 2];
       for (let c = 0; c < 3; c++) col[j * 3 + c] = Math.pow(colors[k * 3 + c] / 255, 2.2); // sRGB -> linear
       const h = (pos[j * 3 + 1] - lo) / span;
-      delay[j] = h * (GATHER_S - 0.9) + Math.random() * 0.25;  // bottom-up scan + jitter
+      delay[j] = h * (GATHER_S - T.arrive) + Math.random() * (slow ? 1.2 : 0.25);  // bottom-up scan + jitter
       // start scattered outward and below, like dust being pulled in
       const a = Math.random() * Math.PI * 2, r = 0.25 + Math.random() * 0.6;
       scatter[j * 3] = Math.cos(a) * r; scatter[j * 3 + 1] = -0.4 - Math.random() * 0.5; scatter[j * 3 + 2] = Math.sin(a) * r;
@@ -81,10 +86,10 @@ export function AppearFx({ centers, colors, onReveal, onDone }: AppearFxProps) {
     const m = new THREE.ShaderMaterial({
       vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false,
       blending: THREE.AdditiveBlending,
-      uniforms: { uTime: { value: 0 }, uFade: { value: 1 }, uSize: { value: 26 * Math.min(window.devicePixelRatio || 1, 2) } },
+      uniforms: { uTime: { value: 0 }, uFade: { value: 1 }, uArrive: { value: T.arrive }, uSize: { value: (slow ? 20 : 26) * Math.min(window.devicePixelRatio || 1, 2) } },
     });
     return { geometry: g, material: m, top: hi, bottom: lo };
-  }, [centers, colors]);
+  }, [centers, colors, slow]);
 
   const t0 = useRef<number | null>(null);
   const revealed = useRef(false);

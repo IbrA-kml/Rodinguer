@@ -37,6 +37,10 @@ const DROP_SCALE = 0.3;
 const NORMAL_OFFSET = 0.003;
 /** Budget of the cleaned splat (phones). Above it, the least important gaussians go. */
 const MAX_KEEP = 60_000;
+/** Above this many gaussians the splat is shown untouched (high-quality precomputed). */
+const LARGE_SPLAT = 80_000;
+/** Gaussians sampled for the hole mask / appear animation in that mode. */
+const SAMPLE_POINTS = 60_000;
 /** Share of the way each gaussian is pulled towards the object surface (light correction). */
 const SNAP_SHARE = 0.3;
 /** Needle taming: longest axis ≤ NEEDLE_RATIO × middle axis and ≤ NEEDLE_MAX (m). */
@@ -216,6 +220,55 @@ export async function cleanSplat(
       throwIfAborted(signal);
     }
     offset.clampLength(0, ICP_MAX_SHIFT);
+  }
+
+  // ---- LARGE splats (high-quality precomputed reconstructions): keep every gaussian ----
+  // The backend's car.splat is already cut to the car (camera consensus, no ground); per-gaussian
+  // snapping would cost seconds and only blur detail. Transform + ICP shift into the viewer
+  // frame, untouched otherwise; a sample feeds the hole mask and the appear animation.
+  if (total > LARGE_SPLAT) {
+    const out = new ArrayBuffer(total * ROW_BYTES);
+    const of32 = new Float32Array(out);
+    const ou8 = new Uint8Array(out);
+    const enc = (x: number) => clamp(Math.round(x * 128 + 128), 0, 255);
+    const sampleStep = Math.max(1, Math.floor(total / SAMPLE_POINTS));
+    const nS = Math.ceil(total / sampleStep);
+    const centers = new Float32Array(nS * 3), alphas = new Float32Array(nS), colors = new Uint8Array(nS * 3);
+    let m = 0, kept = 0;
+    const q = new THREE.Quaternion();
+    let slice = performance.now();
+    for (let i = 0; i < total; i++) {
+      if ((i & 4095) === 0 && performance.now() - slice > SLICE_MS) {
+        onProgress?.(i / total);
+        await yieldToBrowser();
+        throwIfAborted(signal);
+        slice = performance.now();
+      }
+      const f = i * 8, row = i * ROW_BYTES;
+      const x0 = f32[f], y0 = f32[f + 1], z0 = f32[f + 2];
+      if (!(Number.isFinite(x0) && Number.isFinite(y0) && Number.isFinite(z0))) continue;
+      const px = e[0] * x0 + e[4] * y0 + e[8] * z0 + e[12] + offset.x;
+      const py = e[1] * x0 + e[5] * y0 + e[9] * z0 + e[13] + offset.y;
+      const pz = e[2] * x0 + e[6] * y0 + e[10] * z0 + e[14] + offset.z;
+      if (py < GROUND_Y) continue;
+      const o = kept * 8, ob = kept * ROW_BYTES;
+      of32[o] = px; of32[o + 1] = py; of32[o + 2] = pz;
+      of32[o + 3] = f32[f + 3] * ts; of32[o + 4] = f32[f + 4] * ts; of32[o + 5] = f32[f + 5] * ts;
+      ou8[ob + 24] = u8[row + 24]; ou8[ob + 25] = u8[row + 25]; ou8[ob + 26] = u8[row + 26]; ou8[ob + 27] = u8[row + 27];
+      q.set((u8[row + 29] - 128) / 128, (u8[row + 30] - 128) / 128, (u8[row + 31] - 128) / 128, (u8[row + 28] - 128) / 128);
+      if (q.lengthSq() < 1e-8) q.identity();
+      q.normalize().premultiply(tq);
+      ou8[ob + 28] = enc(q.w); ou8[ob + 29] = enc(q.x); ou8[ob + 30] = enc(q.y); ou8[ob + 31] = enc(q.z);
+      if (i % sampleStep === 0 && m < nS && u8[row + 27] >= MIN_ALPHA) {
+        centers[m * 3] = px; centers[m * 3 + 1] = py; centers[m * 3 + 2] = pz;
+        alphas[m] = u8[row + 27] / 255;
+        colors[m * 3] = u8[row + 24]; colors[m * 3 + 1] = u8[row + 25]; colors[m * 3 + 2] = u8[row + 26];
+        m++;
+      }
+      kept++;
+    }
+    onProgress?.(1);
+    return { buffer: out.slice(0, kept * ROW_BYTES), total, kept, centers: centers.subarray(0, m * 3), alphas: alphas.subarray(0, m), colors: colors.subarray(0, m * 3), offset: [offset.x, offset.y, offset.z] };
   }
 
   // Kept gaussians (worst case: all of them).

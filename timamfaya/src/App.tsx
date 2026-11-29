@@ -195,7 +195,8 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
           transform: fit.splat_transform,
           mode: carMode,
           overlay: modelOverlay,
-          bakeColors: true,
+          bakeColors: carMode === 'model' || modelOverlay > 0, // paint the model only once it is shown
+          slowReveal: recon.status?.source === 'precalculada',
           sfmUrl: previewUrl(session, videoId, 'sfm.json'),
           texBase: `/demo/recon/${encodeURIComponent(session)}/${encodeURIComponent(videoId)}/preview`,
           onStatus: onRealStatus,
@@ -203,7 +204,7 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
           onCleanProgress,
         }
       : undefined),
-    [fitted, fit, session, videoId, carMode, modelOverlay, onRealStatus, onBakeProgress, onCleanProgress],
+    [fitted, fit, session, videoId, carMode, modelOverlay, recon.status?.source, onRealStatus, onBakeProgress, onCleanProgress],
   );
   const fitBox = fitted && fit ? fit.box_m : undefined;
   const liveHref = session && videoId ? `?s=${encodeURIComponent(session)}&v=${encodeURIComponent(videoId)}&live=1` : '';

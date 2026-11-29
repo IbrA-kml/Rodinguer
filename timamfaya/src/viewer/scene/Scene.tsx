@@ -208,7 +208,7 @@ function SceneBody(props: SceneProps & { templateUrl: string | null }) {
         </Suspense>
       )}
       {combined && cleaned && fxStage !== 'done' && (
-        <AppearFx key={cleanUrl} centers={cleaned.centers} colors={cleaned.colors} onReveal={onReveal} onDone={onFxDone} />
+        <AppearFx key={cleanUrl} centers={cleaned.centers} colors={cleaned.colors} onReveal={onReveal} onDone={onFxDone} slow={!!realCar?.slowReveal} />
       )}
       <Markers
         markers={props.markers}
