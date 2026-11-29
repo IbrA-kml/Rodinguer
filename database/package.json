@@ -1,0 +1,16 @@
+{
+  "name": "@rodi-view/database",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "TigerData (PostgreSQL + TimescaleDB + Toolkit) schema, migrations, seeds, and verification scripts for Rodi View EPS.",
+  "scripts": {
+    "migrate": "node scripts/migrate.mjs",
+    "seed": "node scripts/migrate.mjs --seed",
+    "verify": "node scripts/verify_tigerdata.mjs"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "pg": "^8.13.1"
+  }
+}

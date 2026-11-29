@@ -1,7 +1,7 @@
 import { Loader2, Mic, MicOff, SendHorizontal, Volume2, VolumeX, X } from 'lucide-react';
 import { Suspense, lazy, useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { VehicleRecord } from '@/data/types';
-import { QUICK_QUESTIONS, answer, forSpeech, needsAttention, vehicleContext } from '@/lib/assistant';
+import { QUICK_QUESTIONS, answer, forSpeech, needsAttention, vehicleContext, vehicleName } from '@/lib/assistant';
 import { cx } from '@/lib/format';
 import { getElevenConfig, speak, type ElevenConfig } from '@/services/eleven';
 import type { AgentHandle } from './AgentBridge';
@@ -255,7 +255,7 @@ export function AssistantDock({ record }: { record: VehicleRecord }) {
               <RodiDoodle state={mascot} size={msgs.length ? 92 : 136} full />
               {msgs.length === 0 && (
                 <p className="assist-hello">
-                  Soy Rodi. Pregúntame por el {record.vehicle.make} {record.vehicle.model}: ruedas, profundidad del dibujo o daños del
+                  Soy Rodi. Pregúntame por el {vehicleName(record.vehicle)}: ruedas, profundidad del dibujo o daños del
                   vídeo 360°.
                 </p>
               )}

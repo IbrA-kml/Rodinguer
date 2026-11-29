@@ -22,6 +22,9 @@ import { zoneName } from '@/components/panel/VehicleDiagram';
 
 export const QUICK_QUESTIONS = ['Resumen del diagnóstico', '¿Qué rueda urge cambiar?'] as const;
 
+/** «Marca Modelo» sin huecos si falta alguno (datos reales de Tiger Data). */
+export const vehicleName = (v: VehicleRecord['vehicle']) => [v.make, v.model].map((x) => x?.trim()).filter(Boolean).join(' ') || 'vehículo';
+
 const SEV_WORD = { alta: 'alta', media: 'media', baja: 'baja' } as const;
 
 /** Nombre completo de una zona para leerlo en voz alta (sin abreviaturas). */
@@ -91,7 +94,7 @@ function summary(r: VehicleRecord): string {
   const crit = facts.filter((f) => f.health === 'critical');
   const warn = facts.filter((f) => f.health === 'warn');
   const measured = facts.filter((f) => f.min != null);
-  const parts = [`${v.make} ${v.model}, matrícula ${v.plate}.`];
+  const parts = [`${vehicleName(v)}, matrícula ${v.plate}.`];
 
   if (!measured.length) parts.push('Aún no hay ninguna rueda medida.');
   else if (crit.length) {
@@ -189,7 +192,7 @@ export function forSpeech(text: string): string {
 export function vehicleContext(r: VehicleRecord): string {
   const v = r.vehicle;
   const lines = [
-    `Vehículo abierto en el panel: ${v.make} ${v.model}${v.year ? ` (${v.year})` : ''}, matrícula ${v.plate}.`,
+    `Vehículo abierto en el panel: ${vehicleName(v)}${v.year ? ` (${v.year})` : ''}, matrícula ${v.plate}.`,
     `Umbrales: < ${formatMm(LEGAL_MIN_MM)} cambio urgente (mínimo legal), < ${formatMm(PREVENTIVE_MM)} preventivo; vida útil medida entre el mínimo legal y 8 mm.`,
     'Neumáticos:',
     ...tireFacts(r).map((f) => `- ${tireLine(f)}`),
