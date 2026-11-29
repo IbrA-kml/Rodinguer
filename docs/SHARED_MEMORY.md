@@ -163,6 +163,8 @@ Atenció:
 
 ## 7. Registre de Sessions / Handoff Log (afegir noves entrades a dalt)
 
+- **2026-11-29 · Panell amb vehicles reals:** la targeta del box i l’adhesiu de servei es mostren encara que la resposta de l’API no inclogui l’estat del box o l’historial. En aquest cas indiquen que el registre falta.
+
 - **2026-11-29 · Panell del taller:** restaurats la targeta d’estat del box i l’adhesiu de l’últim servei, amb els textos en català. La llista de treballs continua retirada.
 
 - **2026-11-29 · Panell i portal web en català:** el panell espera les dades inicials abans de mostrar un vehicle, obre primer l’esquema 2D i carrega el 3D quan es tria. Retirats la llista de treballs, la targeta de box i l’adhesiu de l’últim servei. Historial disponible al menú. El pneumàtic decoratiu es mou al passar-hi el cursor quan el sistema permet animacions. Accions de vídeo, pneumàtics i aprovació verificades en navegador a 320 i 1440 px amb respostes d’API simulades.

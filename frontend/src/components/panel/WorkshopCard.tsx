@@ -17,7 +17,7 @@ export function WorkshopCard({ job, onStatus }: { job: WorkshopJob | null; onSta
   if (!job) {
     return (
       <section className="work work-empty" aria-label="Feina del taller">
-        Fora de la cua de treball d’avui
+        Box · estat sense registrar
       </section>
     );
   }

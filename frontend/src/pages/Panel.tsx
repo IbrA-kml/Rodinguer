@@ -339,7 +339,7 @@ export default function Panel() {
         current={plate}
         onSelect={(p) => setParams({ m: p })}
         history={record.history}
-        workshop={record.job && <WorkshopCard job={record.job} onStatus={setWorkStatus} />}
+        workshop={<WorkshopCard job={record.job} onStatus={setWorkStatus} />}
         reviewStatus={record.approval ? 'Informe aprovat' : pending ? 'Pendent de verificar' : record.session ? 'Pendent d’aprovació' : 'Sense revisió'}
       >
 
