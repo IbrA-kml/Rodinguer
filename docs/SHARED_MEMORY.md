@@ -150,11 +150,11 @@ cd ~/rodi/rodi-view-eps                     # clon del repo, branca `demo`
 | Resum ràpid de totes les sessions | `cd backend && .venv/bin/python scripts/demo_captures.py --last 3` (o amb un codi de sessió) |
 | Log del servidor | `backend/logs/demo_server.log` |
 | Models | `backend/models/*.pt` (pneumàtics, també a git) · `~/rodi/wt-ia360/ia360/modelos/` (danys, worktree de `ia-360`) |
-| Reiniciar la demo | **Des del 2026-11-28 20:35 la demo corre des del worktree `~/rodi/wt-ia360-ref` (branca `ia360-referencia`: IA 360° millorada + mode de referència).** Reiniciar-la: `bash ~/rodi/deploy_ref.sh`. Les captures són compartides (enllaç a `~/rodi/rodi-view-eps/backend/data/rodi`). `~/rodi/restart.sh` és l'antic: torna a la branca `demo` del clon principal (sense aquestes millores fins que es fusionin les PR #3 i #4) |
-| URL pública dins Tailscale | `https://mac-mini-de-marc.tail29a4b0.ts.net:8444/demo` (proxy de `tailscale serve` cap al 18800) |
+| Reiniciar la demo | Hi ha **dues demos separades**: (1) **principal**, branca `demo` del clon `~/rodi/rodi-view-eps`, port 18800 → `https://mac-mini-de-marc.tail29a4b0.ts.net:8444/demo`, reinici `bash ~/rodi/restart.sh`; (2) **IA 360° millorada + mode de referència**, worktree `~/rodi/wt-ia360-ref` (branca `ia360-referencia`, PRs #3/#4), port 18801 → `https://mac-mini-de-marc.tail29a4b0.ts.net:8445/demo`, reinici `bash ~/rodi/deploy_ref.sh`. Comparteixen les captures. Quan es fusionin les PR #3 i #4, la principal ja ho tindrà tot |
+| URL pública dins Tailscale | `:8444/demo` (principal, 18800) i `:8445/demo` (IA millorada + referència, 18801) |
 
 Atenció:
-- No tocar `~/.colima` ni els altres serveis de Tailscale (ports 5001, 8081 i 8443 són d'altres coses).
+- No tocar `~/.colima` ni els altres serveis de Tailscale (ports 5001, 8081, 8443 i 9443 són d'altres coses; 8444 i 8445 són les dues demos).
 - El disc del Mac va just: no copiar-hi datasets grans ni deixar-hi vídeos de prova duplicats.
 - No entrenar res mentre la demo s'està fent servir (comparteixen la GPU).
 - Les captures poden contenir matrícules i fotos de cotxes reals: no pujar-les a git ni enviar-les a serveis externs.
