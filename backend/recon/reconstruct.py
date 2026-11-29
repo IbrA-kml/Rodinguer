@@ -340,6 +340,48 @@ def ply_to_splat(ply: Path, frame: "CarFrame", out: Path, crop: float) -> dict:
             "cam_height": float(np.median(cam_h))}
 
 
+# ----------------------------------------------------------------------------- 5. alignment
+GLB_LENGTH_M = 4.5  # the viewer normalises the generic car to this length
+
+
+def _quat_xyzw(R):
+    w, x, y, z = mat2quat(R)
+    return [float(x), float(y), float(z), float(w)]
+
+
+def car_alignment(splat: Path) -> dict:
+    """Measure the car box on the cropped splat and give the transform recon frame -> viewer
+    frame (+X driver's left, +Y up, +Z front, metres, ground y = 0) for both possible fronts.
+    The front sign is decided afterwards by the backend with the view classifier."""
+    d = np.fromfile(splat, dtype=[("p", "<f4", 3), ("s", "<f4", 3), ("c", "u1", 4), ("r", "u1", 4)])
+    P = d["p"][d["c"][:, 3] > 80]
+    if len(P) < 500:
+        return {"ok": False, "reason": "massa pocs punts per mesurar el cotxe"}
+    ground = float(np.percentile(P[:, 2], 2))
+    top = float(np.percentile(P[:, 2], 98))
+    body = P[P[:, 2] > ground + 0.12 * (top - ground)]  # drop the ground around the car
+    x0, x1 = np.percentile(body[:, 0], [3, 97]); y0, y1 = np.percentile(body[:, 1], [3, 97])
+    L, W, H = float(x1 - x0), float(y1 - y0), top - ground
+    if L <= 0 or W <= 0 or H <= 0:
+        return {"ok": False, "reason": "caixa del cotxe no vàlida"}
+    k = GLB_LENGTH_M / L
+    ratio_w, ratio_h = W / L, H / L
+    ok = 0.28 <= ratio_w <= 0.6 and 0.22 <= ratio_h <= 0.55  # a car, not a cloud with background
+    c = np.array([(x0 + x1) / 2, (y0 + y1) / 2, ground])
+    out = {"ok": bool(ok), "scale": float(k),
+           "box_m": {"length": GLB_LENGTH_M, "width": round(W * k, 3), "height": round(H * k, 3)},
+           "ratios": {"width": round(ratio_w, 3), "height": round(ratio_h, 3)}}
+    if not ok:
+        out["reason"] = f"proporcions estranyes (amplada/llargada {ratio_w:.2f}, alçada/llargada {ratio_h:.2f})"
+    for sign in (1, -1):
+        # viewer X (left) = s*y_r, Y (up) = z_r, Z (front) = s*x_r  (det = +1)
+        R = np.array([[0, sign, 0], [0, 0, 1], [sign, 0, 0]], dtype=float)
+        t = -k * (R @ c)
+        out[f"transform_{'pos' if sign > 0 else 'neg'}"] = {
+            "position": [round(float(v), 4) for v in t], "quaternion": _quat_xyzw(R), "scale": round(k, 5)}
+    return out
+
+
 # ----------------------------------------------------------------------------- main
 def quality(sfm: dict) -> tuple[str, list[str]]:
     notes = []
@@ -365,6 +407,8 @@ def main() -> int:
     ap.add_argument("--downscale", type=int, default=0, help="OpenSplat image downscale (0 = auto: 2 if long side > 900 px)")
     ap.add_argument("--opensplat", default=os.environ.get("OPENSPLAT_BIN", "opensplat"))
     ap.add_argument("--keep-work", action="store_true", help="keep frames/database (debug)")
+    ap.add_argument("--defer-done", action="store_true",
+                    help="end in status 'running' (stage 'align'): the backend decides the front and marks it done")
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     work = a.out / "work"
@@ -391,9 +435,15 @@ def main() -> int:
         if info["gaussians"] < 1500:
             raise RuntimeError(f"la reconstrucció només té {info['gaussians']} punts: no hi ha prou cotxe "
                                f"(fotogrames situats: {sfm['registered']}/{sfm['total']}). Torna a gravar més a poc a poc i amb llum")
+        try:
+            align = car_alignment(a.out / "model.splat")
+        except Exception as e:  # noqa: BLE001
+            align = {"ok": False, "reason": f"{type(e).__name__}: {e}"[:200]}
+        st.write(align_raw=align)
         if not a.keep_work:
             shutil.rmtree(work, ignore_errors=True)  # frames hold the customer's car: don't keep them
-        st.write(status="done", stage="done", progress=1.0, model=info,
+        st.write(status="running" if a.defer_done else "done", stage="align" if a.defer_done else "done",
+                 progress=0.99 if a.defer_done else 1.0, model=info,
                  full={"gaussians": info_full["gaussians"], "bytes": info_full["bytes"]},
                  iters=a.iters, axes="x = eix llarg del recorregut (sentit ambigu), z = amunt; escala arbitrària")
         return 0

@@ -124,11 +124,74 @@ def _use_cache(name: str, out: Path) -> bool:
     st = _read_json(src / "status.json")
     if not st or st.get("status") != "done" or not (src / "model.splat").exists():
         return False
+    if "align" not in st and "align_raw" in st:  # precomputed by the CLI: decide the front once
+        st["align"] = _orient(src, st)
+        _write_json(src / "status.json", st)
     for f in FILES:
         if (src / f).exists():
             shutil.copyfile(src / f, out / f)
     _write_json(out / "status.json", {**st, "source": "precalculada", "reference": name})
     return True
+
+
+# ----------------------------------------------------------------------------- orientation
+_vistas_model = None
+_vistas_lock = threading.Lock()
+
+
+def _vistas():
+    """The damage AI's 8-view classifier (ia360/modelos/vistas.pt), loaded once."""
+    global _vistas_model
+    with _vistas_lock:
+        if _vistas_model is None:
+            root = _ia360_dir()
+            path = root / "modelos" / "vistas.pt" if root else None
+            if not path or not path.exists():
+                return None
+            from ultralytics import YOLO
+            _vistas_model = YOLO(str(path))
+        return _vistas_model
+
+
+def _sign(v: float) -> int:
+    return 1 if v > 0 else -1 if v < 0 else 0
+
+
+def _orient(out: Path, st: dict) -> dict:
+    """Decide which end of the loop's long axis is the FRONT by classifying frame thumbnails
+    (frontal / trasera / _izq / _dch) and checking on which side of the car each camera stood.
+    Viewer frame: X (driver's left) = s*y_r, Z (front) = s*x_r."""
+    raw = st.get("align_raw") or {}
+    if not raw.get("ok"):
+        return {"ok": False, "reason": raw.get("reason", "sense mesura del cotxe")}
+    agree = disagree = used = 0
+    try:
+        sfm = _read_json(out / "preview" / "sfm.json") or {}
+        cams = sfm.get("cameras", [])
+        cams = [c for c in cams[:: max(1, len(cams) // 48)] if (out / "preview" / c["img"]).is_file()]
+        model = _vistas() if cams else None
+        if model is not None:
+            res = model.predict([str(out / "preview" / c["img"]) for c in cams], imgsz=224, verbose=False)
+            for c, r in zip(cams, res):
+                if r.probs is None or float(r.probs.top1conf) < 0.5:
+                    continue
+                name = r.names[int(r.probs.top1)]
+                vx = 1 if name.startswith("frontal") else -1 if name.startswith("trasera") else 0
+                vy = 1 if name.endswith("_izq") else -1 if name.endswith("_dch") else 0
+                for v in (vx * _sign(c["p"][0]), vy * _sign(c["p"][1])):
+                    if v:
+                        used += 1
+                        agree += v > 0
+                        disagree += v < 0
+    except Exception as e:  # noqa: BLE001 - orientation is a bonus, never fail the reconstruction
+        raw = {**raw, "orient_error": f"{type(e).__name__}: {e}"[:200]}
+    sign = 1 if agree >= disagree else -1
+    conf = abs(agree - disagree) / used if used else 0.0
+    return {"ok": True, "sign": sign, "sign_confidence": round(conf, 2),
+            "sign_votes": {"used": used, "for": max(agree, disagree), "against": min(agree, disagree)},
+            "scale": raw["scale"], "box_m": raw["box_m"],
+            "splat_transform": raw["transform_pos" if sign > 0 else "transform_neg"],
+            **({"orient_error": raw["orient_error"]} if "orient_error" in raw else {})}
 
 
 def _work() -> None:
@@ -140,14 +203,17 @@ def _work() -> None:
                 continue
             # Runs alongside the damage AI (MPS) on CPU at nice 15: the damage results are never delayed much.
             cmd = ["nice", "-n", "15", str(RECON_PYTHON), str(SCRIPT), str(video), str(out),
-                   "--iters", str(RECON_ITERS), "--opensplat", str(OPENSPLAT_BIN)]
+                   "--iters", str(RECON_ITERS), "--opensplat", str(OPENSPLAT_BIN), "--defer-done"]
             with open(out / "reconstruct.log", "w") as log:
                 rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT).returncode
             st = _read_json(out / "status.json") or {}
             if rc != 0 and st.get("status") != "error":
                 _write_json(out / "status.json", {**st, "status": "error", "error": f"reconstruct.py exit {rc}"})
-            if name and st.get("status") == "done":
-                st["reference"] = name
+            elif rc == 0 and st.get("status") != "error":
+                st["align"] = _orient(out, st)
+                st.update(status="done", stage="done", progress=1.0)
+                if name:
+                    st["reference"] = name
                 _write_json(out / "status.json", st)
         except Exception as e:  # noqa: BLE001
             _write_json(out / "status.json", {"status": "error", "error": f"{type(e).__name__}: {e}"[:300]})
