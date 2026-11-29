@@ -233,7 +233,7 @@ function Workspace({ ficha, video, session, videoId, backHref, initialMode }: Wo
 
   // ---- car template: viewer override > picked on upload > default sedan ----
   const templates = useTemplateIndex();
-  const template = findTemplate(templates, [prefs.model, video?.car_model].find(id => !!id && templates.some(t => t.id === id)));
+  const template = findTemplate(templates, [prefs.model, video?.car_model, recon.status?.car_model].find(id => !!id && templates.some(t => t.id === id)));
   const viewerTemplate = useMemo<ViewerTemplate>(
     () => ({ url: template.url, partsZones: template.partsZones }),
     [template.url, template.partsZones],

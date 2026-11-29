@@ -162,6 +162,14 @@ def _use_cache(src: Path, out: Path, name: str | None) -> bool:
             shutil.copytree(src / "preview" / "tex", out / "preview" / "tex", dirs_exist_ok=True)
     _write_json(out / "status.json", {**st, "source": "precalculada", **({"reference": name} if name else {}),
                                       "cache": src.name})
+    # The precomputed model may say which 3D car template it is (e.g. cupra-leon): use it
+    # unless the mechanic already picked one at upload.
+    if st.get("car_model") and out.name.endswith("_recon"):
+        meta_path = out.with_name(out.name[: -len("_recon")] + ".json")
+        meta = _read_json(meta_path)
+        if meta is not None and not meta.get("car_model"):
+            meta["car_model"] = st["car_model"]
+            _write_json(meta_path, meta)
     return True
 
 
