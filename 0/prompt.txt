@@ -1,0 +1,142 @@
+<pasted_content id="bb6f">
+Enhance the existing Rodi Vision UI with crisp, high-tech automotive diagnostic animations and micro-interactions while preserving the exact layout, carbon black (`#111214`), Rodi yellow (`#FFD100`), and pure white (`#FFFFFF`) palette, and all functional logic:
+
+1. POST-LOGIN & VEHICLE SWITCH ENTRANCE SEQUENCE:
+- Add a fast, choreographed staggered entrance animation (`200ms–350ms` total) right after logging in or switching license plates: the top black header slides down cleanly, the Spanish license plate snaps in, and the yellow tire card, 3D/2D right viewport, and damage rows cascade into place smoothly.
+
+2. FLUORESCENT 2D SCHEMATIC & PULSING DAMAGE PINS:
+- Inside the carbon black (`#111214`) right viewport, give the top-down SVG vehicle schematic subtle fluorescent neon-yellow/ice-white edge glow (`drop-shadow` / SVG filter).
+- Add a continuous radar-style glowing pulse ring (`animate-ping` / custom keyframe) to the damage markers from `ficha.json` (color-coded in fluorescent yellow, amber, or red by severity).
+- Sync hover and click states: hovering or clicking a damage row in the left list highlights and flashes the corresponding pin on the 2D vehicle schematic (and vice versa).
+
+3. TELEMETRY BAR GROWTH:
+- Animate the vertical tread-depth bars (inner, center, outer mm) growing smoothly from 0% to their target height when loading or switching vehicles.
+
+4. TACTILE MECHANICAL MICRO-INTERACTIONS:
+- Add crisp tactile press feedback (`active:scale-[0.98]`) to the primary buttons and smooth sliding pill transition on the `Modelo 3D | Esquema 2D` toggle.
+- Add a subtle hover lift/rotation micro-motion to `public/rodi-assets/neumatico.png` on desktop without overlapping text, and respect `prefers-reduced-motion`.
+
+5. PLAYWRIGHT VERIFICATION:
+- Start the dev server, test the login-to-dashboard transition and interactive states on desktop (1440px) and mobile (390px), verify there is no layout shift or overflow from animations, and fix any issues before finishing.
+</pasted_content id="bb6f">
+
+---
+
+<pasted_content id="bb6f">
+Fix the fluorescent pulsing animations on the 2D vehicle schematic so they are clearly visible and continuously animated:
+
+1. CONTINUOUS FLUORESCENT PULSE ON CAR & CRITICAL TIRES:
+- Add an infinite, smooth fluorescent breathing/pulsing CSS animation (`@keyframes neonPulse`, ~2s ease-in-out infinite) to the yellow outer silhouette of the top-down car SVG (`drop-shadow` intensity and stroke opacity pulsing).
+- Also add a fluorescent glow pulse to critical/warning tires (`0%` red and `12%` amber) so alerts stand out immediately.
+
+2. VISIBLE RADAR-PULSING DAMAGE PINS OVER THE CAR:
+- Ensure the damage markers from `ficha.json` are rendered on top (`z-20`) at their exact coordinates over the 2D car chassis, even when no row is hovered.
+- Give each damage pin a bright fluorescent core dot + an expanding radar ring (`animate-ping` / custom infinite keyframe) in red, amber, or yellow according to severity.
+
+3. ENSURE ANIMATIONS RUN & VERIFY:
+- Do not let `prefers-reduced-motion` disable these core diagnostic indicator pulses in the workshop view.
+- Verify in the browser/Playwright that both the car outline glow and the damage pins visibly pulse on the 2D schematic.
+</pasted_content id="bb6f">
+
+---
+
+<pasted_content id="bb6f">
+Make the post-login entrance transition noticeably richer and more choreographed by overlapping the staggered animations of each UI piece over ~750ms so the dashboard visibly assembles into place:
+
+1. LAYERED & OVERLAPPING ENTRANCE CHOREOGRAPHY (ON LOGIN):
+- Trigger this multi-stage entrance whenever transitioning from the Login screen into the mechanic dashboard (and ensure `prefers-reduced-motion` does not hide or skip the visible entrance):
+  * `0ms` (400ms duration, cubic-bezier(0.16, 1, 0.3, 1)): The carbon black top header slides down from `-translate-y-5` with `opacity-0 -> 100`.
+  * `100ms` (380ms duration): The Spanish license plate and vehicle title snap in with `scale-95 translate-y-2 -> scale-100 translate-y-0`.
+  * `180ms` (450ms duration): The Rodi yellow tire card slides up (`translate-y-8 -> 0`), and at `260ms` `public/rodi-assets/neumatico.png` eases in overlapping its top-right corner with a subtle `-rotate-6 -> 0` motion.
+  * `250ms` (480ms duration): The carbon black right viewport slides in from `translate-x-6 scale-[0.97] -> 0 scale-100`, followed at `400ms` by the fluorescent 2D car outline lighting up.
+  * `340ms+` (60ms stagger per item): The 360° damage rows (`ficha.json`) and the "Bolsa de trabajo · Box activo" card cascade upward one after another (`translate-y-4 -> 0`).
+
+2. VERIFY WITH PLAYWRIGHT:
+- Start the dev server, perform a login click in Playwright on desktop (1440px) and mobile (390px), verify that the overlapping entrance sequence plays smoothly without getting stuck at `opacity-0`, and fix any timing or layout glitches before finishing.
+</pasted_content id="bb6f">
+
+---
+
+Add ElevenLabs to my project: run `npx -y @elevenlabs/cli@latest onboard init` and follow what it prints.
+
+
+<pasted_content id="bb6f">
+Add ElevenLabs to my project: run `npx -y @elevenlabs/cli@latest onboard init` and follow what it prints.
+
+IMPORTANT SECURITY CHECK:
+- Before finishing, inspect `.gitignore` and ensure `.env`, `.env.local`, `.env*.local`, and any generated ElevenLabs credential/key files are strictly listed in `.gitignore` (and not staged in git) so no API keys can ever be pushed to GitHub.
+</pasted_content id="bb6f">
+
+---
+
+<pasted_content id="bb6f">
+Inspect `.env` and `package.json` to see the exact ElevenLabs SDK and environment variables just configured by `@elevenlabs/cli`, and build a sleek, compact floating Workshop Assistant chatbot on the bottom-right corner of Rodi Vision without adding any buttons to the main header or columns:
+
+1. FLOATING TRIGGER & COMPACT SIDE CHAT PANEL:
+- Add a clean floating button in the bottom-right corner (`fixed bottom-5 right-5 z-40`, `bg-[#111214] text-[#FFD100] border border-[#FFD100]/50`) with a microphone/chat icon and label "Asistente Rodi".
+- Clicking it opens a compact, sharp-bordered floating chat panel (`340px` wide on desktop, full-width bottom sheet on mobile) styled in carbon black (`#111214`), Rodi yellow (`#FFD100`), and white (`#FFFFFF`).
+
+2. CONTEXT-AWARE WORKSHOP CHAT & ELEVENLABS VOICE:
+- Feed the currently selected vehicle's license plate, tire wear % / mm tread depths, and `ficha.json` damages into the assistant's context.
+- Include 2 one-tap quick question chips inside the chat ("Resumen del diagnóstico" and "¿Qué rueda urge cambiar?") plus a clean text input so it can be demonstrated smoothly even without typing long prompts.
+- Connect it to the ElevenLabs configuration in `.env`:
+  * If an ElevenLabs Conversational Agent ID is configured, integrate the `@elevenlabs/react` / Conversational AI session (supporting both text messages and live mic/voice).
+  * Always support ElevenLabs Text-to-Speech (`eleven_multilingual_v2`) using the configured API key to speak the assistant's Spanish diagnostic replies aloud, with a clear speaker mute/unmute toggle in the chat header and safe graceful fallback if audio is blocked by the browser.
+
+3. SECURITY & PLAYWRIGHT VERIFICATION:
+- Double-check that `.env` remains in `.gitignore` and no API keys are hardcoded in source files.
+- Start the dev server, verify with Playwright on desktop (1440px) and mobile (390px) that opening/closing the chatbot and clicking a quick question chip works cleanly without overlapping core dashboard controls.
+</pasted_content id="bb6f">
+
+---
+
+<pasted_content id="bb6f">
+Inspect `./referencias/mascota-estados.jpg` and build a crisp, flat 2D vector React component (`<RodiMascot state="idle" | "alert" | "talking" />`) that faithfully recreates this exact cartoon tire character (thick black outlines, angled dark `#111214` tire body, vibrant Rodi yellow `#FFD100` inner face, red-and-yellow mechanic cap, big white cartoon eyes, expressive eyebrows, mouth, and yellow-gloved hands) and integrates it into the floating "Asistente Rodi" ElevenLabs chat widget:
+
+1. EXACT 3-STATE CHARACTER EXPRESSIONS (MATCHING `./referencias/mascota-estados.jpg`):
+- **`idle` (Normal):** Friendly curved smile (or subtle open happy mouth), both eyes open with periodic natural blink keyframes every ~4s, yellow-gloved hands resting at its sides, and a gentle vertical idle float (`@keyframes gentleFloat`, ~3s ease-in-out infinite).
+- **`alert` (Sorprendido — auto-triggered when the active car has a critical tire `<= 15%` or severe damage):** Wide surprised eyes, raised worried eyebrows, downturned worried mouth, and a yellow `#FFD100` warning triangle badge (`!`) popping/pulsing cleanly above its top-right edge.
+- **`talking` (Hablando — synced with ElevenLabs TTS playback):** Playful wink on one eye, animated talking mouth opening/closing smoothly while ElevenLabs audio plays, and the right yellow-gloved hand raised holding the yellow wrench with a gentle rhythmic wave motion.
+
+2. PLACEMENT & INTERACTIVITY:
+- Position `<RodiMascot />` (`64x64px`) perched right on the top-left / side edge of the bottom-right floating "Asistente Rodi" trigger button (Duolingo-style), and render a compact `36x36px` version inside the open chat panel header.
+- Clicking the mascot triggers a playful quick hop (`scale-105 -translate-y-1.5`) and opens/toggles the ElevenLabs assistant chat.
+- Ensure any overhanging part uses clean alignment so it never blocks clicks on underlying dashboard buttons.
+
+3. VERIFY WITH PLAYWRIGHT:
+- Start the dev server, take screenshots on desktop (1440px) and mobile (390px) verifying the mascot renders cleanly in `idle`, `alert`, and `talking` states alongside the floating chat widget, and fix any alignment or clipping issues before finishing.
+</pasted_content id="bb6f">
+
+---
+
+<pasted_content id="bb6f">
+Redesign the `<RodiMascot />` SVG component to match the true borderless flat vector art style of Duolingo characters (`stroke="none"`, zero black outlines):
+
+1. BORDERLESS FLAT DUOLINGO-STYLE DESIGN (`56x56px` on button, `34x34px` in chat header):
+- Use **NO black outlines (`stroke="none"`)** anywhere in the SVG — define shapes purely through clean, flat color fills and subtle tonal layers.
+- Palette: primarily crisp white (`#FFFFFF`), Rodi yellow (`#FFD100`), and soft carbon/slate (`#1E2024` / `#2C3036`) without messy hands, wrenches, or anime sparkles.
+- **Shape & Face:**
+  * A clean, friendly rounded tire-buddy silhouette in soft dark slate (`#1E2024`) with a smooth, bright white (`#FFFFFF`) inner face and a subtle Rodi yellow (`#FFD100`) cap/visor on top made of two simple geometric shapes.
+  * Classic Duolingo eyes: two clean white oval eyes slightly touching in the center, solid dark pupils (`#111214`), and **just ONE crisp white circular catchlight dot** per eye (no multi-star sparkles).
+  * Minimalist expression: simple flat eyebrow pills and a clean, cute curved smile (or tiny rounded "o" when alerted).
+
+2. CLEAN MICRO-ANIMATIONS (3 STATES):
+- **`idle`:** Gentle vertical float (`translateY(-2px)`, ~3s) and a quick natural blink every ~4s.
+- **`alert`:** Eyebrows tilt up in surprise, mouth switches to a tiny rounded "o", and a small borderless yellow `#FFD100` `!` pill pops above its cap when the active vehicle has critical tire wear.
+- **`talking` (ElevenLabs TTS active):** Playful half-lid wink on one eye and smooth rhythmic mouth movement while voice playback is active.
+
+3. VERIFY WITH PLAYWRIGHT:
+- Start the dev server, check desktop (1440px) and mobile (390px) screenshots to verify the borderless Duolingo-style mascot looks crisp, cute, and uncluttered beside the "Asistente Rodi" button.
+</pasted_content id="bb6f">
+
+---
+
+[Image #9] bua es qe he visto esta animacion de chica que tiene unas lineas blancas y que se mueven en verdad yo me imagno si tu serías capazar de hacer algo así como un muñequito animado, ees muy bago lo que te digo pero podriamos hacer un visualizador de como se vería y hacerlo?
+
+---
+
+como lo miro?
+
+---
+
+me encanta, pero quita la gorra y la cara menos infantil pero PERFECTO, me encanta aplicalo

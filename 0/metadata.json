@@ -1,0 +1,93 @@
+{
+  "cli_version": "0.13.5",
+  "checkpoint_id": "01M8JDGABYPHSC3V15219HJH0Z",
+  "session_id": "1a84f760-1ed6-4d56-9895-1f9343620f25",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-29T01:07:59.134870574Z",
+  "branch": "feat/frontend-ui",
+  "checkpoints_count": 5,
+  "save_step_count": 6,
+  "files_touched": [
+    "frontend/src/App.tsx",
+    "frontend/src/components/assistant/AgentBridge.tsx",
+    "frontend/src/components/assistant/AssistantDock.tsx",
+    "frontend/src/components/assistant/RodiDoodle.tsx",
+    "frontend/src/components/assistant/RodiMascot.tsx",
+    "frontend/src/lib/assistant.ts",
+    "frontend/src/main.tsx",
+    "frontend/src/pages/MascotLab.tsx",
+    "frontend/src/services/eleven.ts",
+    "frontend/src/styles/assistant.css",
+    "frontend/src/styles/lab.css",
+    "frontend/src/styles/mascot.css"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "1719ae046558",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 114,
+    "cache_creation_tokens": 93138,
+    "cache_read_tokens": 10422256,
+    "output_tokens": 71920,
+    "api_call_count": 52
+  },
+  "session_token_usage": {
+    "input_tokens": 342,
+    "cache_creation_tokens": 403263,
+    "cache_read_tokens": 23623296,
+    "output_tokens": 189203,
+    "api_call_count": 159
+  },
+  "redaction": {
+    "replacements": 57,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 57,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "claude-skill-toolu_01K6xo6CLWJMhS9rtLSt29Z4",
+      "event_type": "tool_invocation",
+      "skill": {
+        "name": "taste-skill:design-taste-frontend"
+      },
+      "source": {
+        "agent": "claude-code",
+        "signal": "skill_tool_use",
+        "confidence": "explicit"
+      },
+      "turn_id": "de7d092abcaa",
+      "transcript_anchor": {
+        "unit": "line",
+        "start": 249,
+        "end": 250,
+        "entry_ids": [
+          "07e1b2e6-adb7-47f5-b0d1-aa7914f59e1c"
+        ],
+        "tool_use_id": "toolu_01K6xo6CLWJMhS9rtLSt29Z4"
+      },
+      "native": {
+        "tool_name": "Skill",
+        "tool_use_id": "toolu_01K6xo6CLWJMhS9rtLSt29Z4"
+      },
+      "collapse": {
+        "target": "tool_pair",
+        "label": "Skill: taste-skill:design-taste-frontend",
+        "default_collapsed": true
+      }
+    }
+  ],
+  "session_metrics": {
+    "turn_count": 12
+  }
+}
