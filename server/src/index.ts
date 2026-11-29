@@ -12,6 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tirePhotosRouter } from './routes/tirePhotos.js';
 import { clientRouter } from './routes/client.js';
+import { damageFeedbackRouter } from './routes/damageFeedback.js';
 
 const app = express();
 
@@ -44,6 +45,7 @@ app.use('/api/videos-360', videos360Router);
 app.use('/api/inspections', inspectionsRouter);
 app.use('/api/tire-photos', tirePhotosRouter);
 app.use('/api/client', clientRouter);
+app.use('/api/vehicles', damageFeedbackRouter);
 app.use('/api', portalRouter);
 
 app.listen(config.port, () => {

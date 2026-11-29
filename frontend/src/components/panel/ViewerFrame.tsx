@@ -26,6 +26,7 @@ export function ViewerFrame({
   onDano,
   focusDano = null,
   footer,
+  forceMode = null,
   children,
 }: {
   plate: string;
@@ -37,9 +38,14 @@ export function ViewerFrame({
   /** Daño elegido en la lista del panel: el 3D lo enfoca. */
   focusDano?: number | null;
   footer: ReactNode;
+  /** Obliga a mostrar l'esquema 2D (p. ex. mentre el client hi marca un dany). */
+  forceMode?: '2d' | null;
   children: ReactNode;
 }) {
   const [mode, setMode] = useState<Mode>('2d');
+  useEffect(() => {
+    if (forceMode) setMode(forceMode);
+  }, [forceMode]);
   const sep = MARC_3D_URL.includes('?') ? '&' : '?';
   const src =
     session && videoId

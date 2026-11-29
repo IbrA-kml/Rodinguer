@@ -179,6 +179,7 @@ export async function fetchWorkshopRecords(apiFetch: (path: string, init?: Reque
     const record = byPlate.get(plateKey) ?? vehicleOnlyRecord(v);
     byPlate.set(plateKey, {
       ...record,
+      vehicleId: v.id,
       vehicle: { ...record.vehicle, plate: v.license_plate, make: v.make, model: v.model, year: v.year, odometer_km: v.odometer_km },
       job: v.active_work_order ? {
         orderId: v.active_work_order.id,

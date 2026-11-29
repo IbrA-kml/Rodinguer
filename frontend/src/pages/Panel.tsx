@@ -15,7 +15,8 @@ import { ApproveSheet } from '@/components/panel/ApproveSheet';
 import { ServiceSticker } from '@/components/panel/ServiceSticker';
 import type { TireAnalysis, TirePosition, VehicleRecord } from '@/data/types';
 import { formatKm } from '@/lib/format';
-import { SOURCE_META, damageTitle, isReference, isSure, mainSource, viewerId } from '@/lib/damageSources';
+import { IA_ID_OFFSET, SOURCE_META, damageTitle, isReference, isSure, mainSource, viewerId } from '@/lib/damageSources';
+import { EMPTY_FEEDBACK, danoKey, getFeedback, reportKey, setVerdict, verdictMap, type DamageFeedback, type Verdict } from '@/services/damageFeedback';
 import { POSITIONS, isUneven, minDepth, tireHealth, LEGAL_MIN_MM } from '@/lib/tires';
 import * as api from '@/services/rodiApi';
 import { fetchWorkshopRecords } from '@/services/inspections';
@@ -60,15 +61,28 @@ function iaExtra(r: VehicleRecord) {
 /** Bloque plegado de la lista: lo que el modelo detecta con < 50 % (criterio de la demo). */
 const POSSIBLES = 'Possibles';
 
-function buildItems(r: VehicleRecord): ListItem[] {
+const CLIENT_GROUP = 'Afegits pel client';
+
+function buildItems(r: VehicleRecord, fb: DamageFeedback = EMPTY_FEEDBACK): ListItem[] {
   const items: ListItem[] = [];
   const main = mainSource(r.ficha);
   const extra = iaExtra(r);
-  // dos orígens (informe Rodi + IA) o possibles < 50 %: la llista va per blocs
-  const grouped = extra.length > 0 || (r.ficha?.danos ?? []).some((d) => !isSure(d));
+  const votes = verdictMap(fb.verdicts);
+  // dos orígens (informe Rodi + IA), possibles < 50 % o danys del client: la llista va per blocs
+  const grouped = extra.length > 0 || fb.reports.length > 0 || (r.ficha?.danos ?? []).some((d) => !isSure(d));
+  const opinion = (key: string) => {
+    const v = votes.get(key);
+    return {
+      verdictKey: key,
+      myVerdict: v?.taller?.verdict ?? null,
+      otherVerdict: v?.cliente ? { who: 'Client', verdict: v.cliente.verdict } : null,
+    };
+  };
   const danoItem = (d: (typeof extra)[number], source: 'rodi' | 'ia', reviewable: boolean): ListItem => {
     const img = d.frame ?? d.recorte;
+    const origId = reviewable ? d.id : d.id - IA_ID_OFFSET;
     return {
+      ...opinion(danoKey(r.videoId, reviewable ? main : 'ia', origId)),
       key: `d-${d.id}`,
       kind: 'dano',
       danoId: d.id,
@@ -87,6 +101,25 @@ function buildItems(r: VehicleRecord): ListItem[] {
   };
   for (const d of r.ficha?.danos ?? []) items.push(danoItem(d, main, true));
   for (const d of extra) items.push(danoItem(d, 'ia', false));
+  for (const rep of fb.reports) {
+    const key = reportKey(rep.id);
+    items.push({
+      ...opinion(key),
+      // el client és qui l'ha afegit: el seu «hi és» va implícit
+      otherVerdict: null,
+      key: `c-${rep.id}`,
+      hotKey: key,
+      kind: 'dano',
+      zona: rep.zona,
+      title: rep.descripcion,
+      severidad: rep.severidad,
+      estado: 'pendiente_verificar',
+      confianza: null,
+      image: null,
+      group: CLIENT_GROUP,
+      note: `Afegit per ${rep.author_name ?? 'el client'} el ${new Date(rep.created_at).toLocaleDateString('ca-ES')}.`,
+    });
+  }
   const anyMeasured = POSITIONS.some((p) => minDepth(r.tires[p].tread_depth) != null);
   for (const p of POSITIONS) {
     const t = r.tires[p].tread_depth;
@@ -106,7 +139,7 @@ function buildItems(r: VehicleRecord): ListItem[] {
   }
   const order = { alta: 0, media: 1, baja: 2 };
   const groupOrder = (i: ListItem) =>
-    !grouped ? 0 : i.kind === 'neumatico' ? 3 : i.group === POSSIBLES ? 2 : i.source === 'ia' && extra.length ? 1 : 0;
+    !grouped ? 0 : i.kind === 'neumatico' ? 4 : i.group === POSSIBLES ? 3 : i.group === CLIENT_GROUP ? 2 : i.source === 'ia' && extra.length ? 1 : 0;
   return items.sort((a, b) => groupOrder(a) - groupOrder(b) || order[a.severidad] - order[b.severidad]);
 
   function f(v: number | null) {
@@ -295,7 +328,48 @@ export default function Panel() {
 
   const closeSheet = useCallback(() => setTireSheet(false), []);
   const closeApproval = useCallback(() => setApproveSheet(false), []);
-  const items = useMemo(() => buildItems(record), [record]);
+  // opinions (accepta / refuta) i danys que ha afegit el client, del vehicle a Tiger Data
+  const [feedback, setFeedback] = useState<DamageFeedback>(EMPTY_FEEDBACK);
+  const vehicleId = record.vehicleId ?? null;
+  useEffect(() => {
+    setFeedback(EMPTY_FEEDBACK);
+    if (!vehicleId) return;
+    const ctrl = new AbortController();
+    getFeedback(apiFetch, vehicleId, ctrl.signal).then(setFeedback).catch(() => {});
+    return () => ctrl.abort();
+  }, [apiFetch, vehicleId]);
+  // el que el taller ja havia decidit es torna a aplicar a la fitxa (per a l'aprovació)
+  useEffect(() => {
+    const mine = feedback.verdicts.filter((v) => v.side === 'taller');
+    if (!mine.length) return;
+    update(plate, (r) => {
+      if (!r.ficha) return r;
+      const main = mainSource(r.ficha);
+      const of = (id: number) => mine.find((v) => v.dano_key === danoKey(r.videoId, main, id))?.verdict;
+      const drop = r.ficha.danos.filter((d) => of(d.id) === 'refuta');
+      const danos = r.ficha.danos
+        .filter((d) => of(d.id) !== 'refuta')
+        .map((d) => (of(d.id) === 'accepta' ? { ...d, estado: 'confirmado' as const } : d));
+      if (!drop.length && danos.every((d, i) => d === r.ficha!.danos[i])) return r;
+      return { ...r, ficha: { ...r.ficha, danos, descartados: [...(r.ficha.descartados ?? []), ...drop] } };
+    });
+  }, [feedback]); // eslint-disable-line react-hooks/exhaustive-deps
+  const items = useMemo(() => buildItems(record, feedback), [record, feedback]);
+  const clientPins = useMemo(
+    () => feedback.reports.map((p) => ({ key: reportKey(p.id), zona: p.zona, u: p.u, v: p.v, label: p.descripcion })),
+    [feedback.reports],
+  );
+  /** El taller accepta o refuta un problema: es desa i, si és de la fitxa, també la confirma o la descarta. */
+  const onVerdict = (item: ListItem, verdict: Verdict | null) => {
+    if (item.reviewable && item.danoId != null && verdict) reviewDano(item.danoId, verdict === 'accepta' ? 'confirmado' : 'descartado');
+    if (!vehicleId || !item.verdictKey) return;
+    const key = item.verdictKey;
+    setVerdict(apiFetch, vehicleId, key, verdict)
+      .then(({ verdict: row }) =>
+        setFeedback((fb) => ({ ...fb, verdicts: [...fb.verdicts.filter((v) => !(v.dano_key === key && v.side === 'taller')), ...(row ? [row] : [])] })),
+      )
+      .catch(() => {});
+  };
   const allDanos = record.ficha?.danos ?? [];
   // «danys» = lo que la IA ve claro (≥ 50 %) o el informe de Rodi; el resto son posibles plegados
   const danos = allDanos.filter(isSure);
@@ -388,7 +462,17 @@ export default function Panel() {
   const folded: Record<string, FoldedGroup> = {
     [POSSIBLES]: {
       hint: 'Confiança < 50 %: el model en dubta. Revisa-ho a ull.',
-      action: !record.sample && pendingPossibles > 0 ? { label: `Descarta’ls (${pendingPossibles})`, onClick: discardPossibles } : undefined,
+      action:
+        !record.sample && pendingPossibles > 0
+          ? {
+              label: `Refuta’ls (${pendingPossibles})`,
+              onClick: () => {
+                // es desen com a refutats pel taller (també surten així al client)
+                if (vehicleId) items.filter((i) => i.group === POSSIBLES && i.reviewable && i.verdictKey).forEach((i) => onVerdict({ ...i, reviewable: false }, 'refuta'));
+                discardPossibles();
+              },
+            }
+          : undefined,
     },
   };
 
@@ -517,7 +601,7 @@ export default function Panel() {
                 onClearZone={() => setZoneFilter(null)}
                 hot={hot}
                 onHot={setHot}
-                onReview={record.sample ? undefined : reviewDano}
+                onVerdict={record.sample ? undefined : onVerdict}
                 folded={folded}
               />
             )}
@@ -556,6 +640,7 @@ export default function Panel() {
             <VehicleDiagram
               tires={record.tires}
               danos={diagramDanos}
+              clientPins={clientPins}
               selectedTire={selectedTire}
               selectedDano={selectedDano}
               zoneFilter={zoneFilter}

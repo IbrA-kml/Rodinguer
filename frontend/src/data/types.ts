@@ -151,6 +151,8 @@ export interface WorkshopJob {
 
 export interface VehicleRecord {
   vehicle: Vehicle;
+  /** Vehicle registrat a Tiger Data (vehicles.id): per a les opinions i els danys del client. */
+  vehicleId?: string | null;
   history: Intervention[];
   /** Sesión del backend FastAPI (/demo/session). null = aún no se ha enviado nada. */
   session: string | null;

@@ -10,6 +10,8 @@ import { TirePhotosCard } from '@/components/client/TirePhotosCard';
 import { Video360Card, type UploadState } from '@/components/client/Video360Card';
 import { VehicleDiagram } from '@/components/panel/VehicleDiagram';
 import { ViewerFrame } from '@/components/panel/ViewerFrame';
+import { ClientDamagesCard, type DraftPoint } from '@/components/client/ClientDamagesCard';
+import { EMPTY_FEEDBACK, addReport, deleteReport, getFeedback, reportKey, setVerdict, type DamageFeedback } from '@/services/damageFeedback';
 import type { TireAnalysis, TirePosition } from '@/data/types';
 import { formatKm } from '@/lib/format';
 import { POSITIONS } from '@/lib/tires';
@@ -48,6 +50,16 @@ export default function VehicleDetail() {
   const [position, setPosition] = useState<PhotoPosition>('front_left');
   const [kind, setKind] = useState<PhotoKind>('sidewall');
   const [hot, setHot] = useState<string | null>(null);
+  // opinions (accepta / refuta) i danys que afegeix el client
+  const [feedback, setFeedback] = useState<DamageFeedback>(EMPTY_FEEDBACK);
+  const [draft, setDraft] = useState<DraftPoint | null>(null);
+  const [placing, setPlacing] = useState(false);
+  useEffect(() => {
+    if (!id) return;
+    const ctrl = new AbortController();
+    getFeedback(apiFetch, id, ctrl.signal).then(setFeedback).catch(() => {});
+    return () => ctrl.abort();
+  }, [apiFetch, id]);
   const alive = useRef(true);
   const justCreated = Boolean((location.state as { justCreated?: boolean } | null)?.justCreated);
 
@@ -206,6 +218,34 @@ export default function VehicleDetail() {
           <div className="col-left">
             <ReviewRequestCard vehicle={data.vehicle} onSent={() => refresh(true)} />
             <ClientReportCard plate={data.vehicle.license_plate} />
+            <ClientDamagesCard
+              videoId={data.ai?.videoId ?? null}
+              ficha={data.ai?.ficha ?? data.videos[0]?.ai_ficha ?? null}
+              fichaIa={data.ai?.ficha_ia ?? null}
+              feedback={feedback}
+              draft={draft}
+              placing={placing}
+              onStartPlacing={() => {
+                setPlacing(true);
+                document.querySelector('.col-right')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+              onClearDraft={() => {
+                setDraft(null);
+                setPlacing(false);
+              }}
+              onVerdict={async (key, verdict) => {
+                const { verdict: row } = await setVerdict(apiFetch, id, key, verdict);
+                setFeedback((fb) => ({ ...fb, verdicts: [...fb.verdicts.filter((v) => !(v.dano_key === key && v.side === 'cliente')), ...(row ? [row] : [])] }));
+              }}
+              onAdd={async (body) => {
+                const { report } = await addReport(apiFetch, id, body);
+                setFeedback((fb) => ({ ...fb, reports: [...fb.reports, report] }));
+              }}
+              onDelete={async (reportId) => {
+                await deleteReport(apiFetch, id, reportId);
+                setFeedback((fb) => ({ ...fb, reports: fb.reports.filter((x) => x.id !== reportId), verdicts: fb.verdicts.filter((v) => v.dano_key !== reportKey(reportId)) }));
+              }}
+            />
             <Video360Card videos={data.videos} upload={video} onFile={onVideo} />
             <TirePhotosCard
               photos={data.photos}
@@ -223,6 +263,7 @@ export default function VehicleDetail() {
           </div>
           <div className="col-right" data-enter="viewer">
             <ViewerFrame
+              forceMode={placing || draft ? '2d' : null}
               plate={data.vehicle.license_plate}
               session={data.ai?.session ?? null}
               videoId={data.ai?.videoId ?? null}
@@ -254,6 +295,15 @@ export default function VehicleDetail() {
                 }}
                 onSelectDano={() => {}}
                 onSelectZone={() => {}}
+                clientPins={[
+                  ...feedback.reports.map((p) => ({ key: reportKey(p.id), zona: p.zona, u: p.u, v: p.v, label: p.descripcion })),
+                  ...(draft ? [{ key: 'draft', ...draft, label: 'Nou dany', draft: true }] : []),
+                ]}
+                placing={placing}
+                onPlace={(p) => {
+                  setDraft(p);
+                  setPlacing(false);
+                }}
               />
             </ViewerFrame>
           </div>

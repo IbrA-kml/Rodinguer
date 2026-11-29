@@ -25,6 +25,13 @@ export interface ListItem {
   reviewable?: boolean;
   /** Bloque de la lista: «Informe Rodi», «IA 360°», «Possibles», «Pneumàtics». */
   group?: string;
+  /** Clau per a «accepta / refuta» (services/damageFeedback.ts). */
+  verdictKey?: string;
+  /** El que n'ha dit qui mira (taller) i l'altra banda (client). */
+  myVerdict?: 'accepta' | 'refuta' | null;
+  otherVerdict?: { who: string; verdict: 'accepta' | 'refuta' } | null;
+  /** Clau compartida amb l'esquema quan no és `d-<id>` (danys afegits pel client). */
+  hotKey?: string;
 }
 
 /** Bloque plegado al principio (p. ej. los posibles < 50 %), con su explicación y una acción. */
@@ -36,7 +43,7 @@ export interface FoldedGroup {
 const SEV: Record<Severidad, string> = { alta: 'Alta', media: 'Mitjana', baja: 'Baixa' };
 
 /** Clave compartida con el esquema: el pin del daño o la rueda. */
-export const hotKeyOf = (i: ListItem) => (i.kind === 'dano' ? `d-${i.danoId}` : `t-${i.zona}`);
+export const hotKeyOf = (i: ListItem) => i.hotKey ?? (i.kind === 'dano' ? `d-${i.danoId}` : `t-${i.zona}`);
 
 export function DamageList({
   items,
@@ -46,7 +53,7 @@ export function DamageList({
   onClearZone,
   hot,
   onHot,
-  onReview,
+  onVerdict,
   folded = {},
 }: {
   items: ListItem[];
@@ -56,8 +63,8 @@ export function DamageList({
   onClearZone: () => void;
   hot: string | null;
   onHot: (key: string | null) => void;
-  /** Revisión del mecánico de un daño de la IA: confirmarlo o descartarlo. */
-  onReview?: (danoId: number, decision: 'confirmado' | 'descartado') => void;
+  /** Opinió del taller sobre un problema: l'accepta o el refuta (null = treu-la). */
+  onVerdict?: (item: ListItem, verdict: 'accepta' | 'refuta' | null) => void;
   /** Bloques que salen plegados (nombre → explicación y acción opcional). */
   folded?: Record<string, FoldedGroup>;
 }) {
@@ -137,6 +144,11 @@ export function DamageList({
                     <span className="dmg-meta">
                       {i.kind === 'dano' ? <Video aria-hidden /> : <CircleDot aria-hidden />}
                       {zoneName(i.zona)}
+                      {i.otherVerdict && (
+                        <span className={cx('verdict-tag', `is-${i.otherVerdict.verdict}`)}>
+                          {i.otherVerdict.who}: {i.otherVerdict.verdict === 'accepta' ? 'hi és' : 'no hi és'}
+                        </span>
+                      )}
                       {i.kind === 'dano' && i.confianza != null && i.source !== 'rodi' && (
                         <span className="dmg-conf num" title="Confiança de la IA">
                           {pct(i.confianza)}
@@ -187,15 +199,23 @@ export function DamageList({
                     {i.source === 'ia' && i.reviewable === false && (
                       <p className="dmg-note">Detecció de la IA sobre el mateix vídeo, per comparar amb l’informe de Rodi.</p>
                     )}
-                    {onReview && i.kind === 'dano' && i.danoId != null && i.reviewable !== false && (
-                      <div className="dmg-review" role="group" aria-label="Revisió del mecànic">
-                        {i.estado === 'pendiente_verificar' && (
-                          <button type="button" className="btn btn-dark btn-sm" onClick={() => onReview(i.danoId!, 'confirmado')}>
-                            <Check aria-hidden /> Confirma
-                          </button>
-                        )}
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => onReview(i.danoId!, 'descartado')}>
-                          <Trash2 aria-hidden /> Descarta
+                    {onVerdict && i.verdictKey && (
+                      <div className="dmg-review" role="group" aria-label="El taller accepta o refuta el problema">
+                        <button
+                          type="button"
+                          className={cx('btn btn-sm', i.myVerdict === 'accepta' ? 'btn-primary' : 'btn-dark')}
+                          aria-pressed={i.myVerdict === 'accepta'}
+                          onClick={() => onVerdict(i, i.myVerdict === 'accepta' ? null : 'accepta')}
+                        >
+                          <Check aria-hidden /> Accepta
+                        </button>
+                        <button
+                          type="button"
+                          className={cx('btn btn-sm', i.myVerdict === 'refuta' ? 'btn-danger' : 'btn-secondary')}
+                          aria-pressed={i.myVerdict === 'refuta'}
+                          onClick={() => onVerdict(i, i.myVerdict === 'refuta' ? null : 'refuta')}
+                        >
+                          <X aria-hidden /> Refuta
                         </button>
                       </div>
                     )}
