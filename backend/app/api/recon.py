@@ -245,12 +245,75 @@ def _orient(out: Path, st: dict) -> dict:
 
 
 def _cache_only(video: Path, out: Path) -> None:
-    """Precomputed reconstruction for a machine without the reconstruction worker."""
+    """Precomputed reconstruction for a machine without the reconstruction worker; otherwise
+    the team's demo server that has the worker reconstructs it (RECON_REMOTE)."""
     try:
         name = _reference_name(video)
-        any(_use_cache(c, out, name) for c in _cache_candidates(video, name))
-    except Exception as e:  # noqa: BLE001 - optional: the status stays "unavailable"
-        log.warning("recon cache lookup failed for %s: %s", video.name, e)
+        if any(_use_cache(c, out, name) for c in _cache_candidates(video, name)):
+            return
+        # never from the test suite (its fake videos would land on the team's demo server)
+        if RECON_REMOTE and "PYTEST_CURRENT_TEST" not in os.environ:
+            _remote_recon(video, out, name)
+    except Exception as e:  # noqa: BLE001 - optional: the status says what happened
+        log.warning("recon fallback failed for %s: %s", video.name, e)
+        _write_json(out / "status.json", {"status": "error", "error": f"{type(e).__name__}: {e}"[:300]})
+
+
+# Team demo server with the reconstruction worker (pycolmap + OpenSplat): the Mac Mini, reached
+# over Tailscale. Only used when this machine cannot reconstruct by itself; RECON_REMOTE= turns it off.
+RECON_REMOTE = os.environ.get("RECON_REMOTE", "https://mac-mini-de-marc.tail29a4b0.ts.net:8445").rstrip("/")
+REMOTE_TIMEOUT_S = 45 * 60
+
+
+def _remote_recon(video: Path, out: Path, name: str | None) -> None:
+    """Upload the video to RECON_REMOTE, follow its reconstruction and copy the result here
+    (car/model splat, status with the alignment, sfm.json + texture frames)."""
+    import tempfile
+
+    import requests
+
+    R = RECON_REMOTE
+    st = {"status": "running", "stage": "remote", "progress": 0.0, "remote": R}
+    _write_json(out / "status.json", st)
+    s = requests.post(f"{R}/demo/session", data={"vehicle": "rodi-recon"}, timeout=30).json()["session"]
+    with open(video, "rb") as f:
+        up = requests.post(f"{R}/demo/video", data={"session": s, "recon": "auto"},
+                           files={"video": (video.name, f, "video/mp4")}, timeout=600).json()
+    base = f"{R}/demo/recon/{s}/{up['id']}"
+    t0 = time.time()
+    rs: dict = {}
+    while time.time() - t0 < REMOTE_TIMEOUT_S:
+        time.sleep(8)
+        try:
+            rs = requests.get(base, timeout=30).json()
+        except Exception:  # noqa: BLE001 - keep polling through network hiccups
+            continue
+        if rs.get("status") in ("done", "error", "unavailable"):
+            break
+        _write_json(out / "status.json", {**st, "progress": rs.get("progress", 0.0), "remote_stage": rs.get("stage")})
+    if rs.get("status") != "done":
+        raise RuntimeError(f"remote reconstruction {rs.get('status', 'timeout')}: {rs.get('error', '')}")
+    with tempfile.TemporaryDirectory() as tmp:
+        src = Path(tmp)
+        (src / "preview" / "tex").mkdir(parents=True)
+        for fname in FILES:
+            r = requests.get(f"{base}/{fname}", timeout=120)
+            if r.ok:
+                (src / fname).write_bytes(r.content)
+        sfm = requests.get(f"{base}/preview/sfm.json", timeout=60)
+        if sfm.ok:
+            (src / "preview" / "sfm.json").write_bytes(sfm.content)
+            for cam in sfm.json().get("cameras", []):
+                tex = cam.get("tex")
+                if tex and _PREVIEW_RE.fullmatch(tex):
+                    r = requests.get(f"{base}/preview/{tex}", timeout=60)
+                    if r.ok:
+                        (src / "preview" / tex).write_bytes(r.content)
+        _write_json(src / "status.json", {k: v for k, v in rs.items() if k != "preview"})
+        if not _use_cache(src, out, name):
+            raise RuntimeError("remote reconstruction had no usable model")
+    final = _read_json(out / "status.json") or {}
+    _write_json(out / "status.json", {**final, "source": "remota", "remote": R, "cache": None})
 
 
 def _work() -> None:
