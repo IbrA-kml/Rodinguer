@@ -12,7 +12,9 @@ import { VehicleDiagram } from '@/components/panel/VehicleDiagram';
 import { ViewerFrame } from '@/components/panel/ViewerFrame';
 import { ApproveSheet } from '@/components/panel/ApproveSheet';
 import { MOCK_VEHICLES } from '@/data/mock';
-import type { TirePosition, VehicleRecord } from '@/data/types';
+import { ServiceSticker } from '@/components/panel/ServiceSticker';
+import { WorkshopCard } from '@/components/panel/WorkshopCard';
+import type { JobStatus, TirePosition, VehicleRecord } from '@/data/types';
 import { formatKm } from '@/lib/format';
 import { POSITIONS, isUneven, minDepth, tireHealth, LEGAL_MIN_MM } from '@/lib/tires';
 import * as api from '@/services/rodiApi';
@@ -270,6 +272,8 @@ export default function Panel() {
   const busy = videoJob?.phase === 'uploading' || videoJob?.phase === 'analyzing';
   const toggleTire = (p: TirePosition) => setSelectedTire((cur) => (cur === p ? null : p));
 
+  const setWorkStatus = (status: JobStatus) => update(plate, (r) => (r.job ? { ...r, job: { ...r.job, status } } : r));
+
   const videoBtn = (block?: boolean) => (
     <Button block={block} icon={<Video />} onClick={() => videoInput.current?.click()} loading={busy}>
       Grava un vídeo 360°
@@ -335,6 +339,7 @@ export default function Panel() {
         current={plate}
         onSelect={(p) => setParams({ m: p })}
         history={record.history}
+        workshop={record.job && <WorkshopCard job={record.job} onStatus={setWorkStatus} />}
         reviewStatus={record.approval ? 'Informe aprovat' : pending ? 'Pendent de verificar' : record.session ? 'Pendent d’aprovació' : 'Sense revisió'}
       >
 
@@ -354,6 +359,7 @@ export default function Panel() {
                 {record.sample && <span className="tag-sample">Dades de demostració</span>}
               </p>
             </div>
+            <ServiceSticker last={record.history[0]} />
           </div>
           <div className="vehicle-actions">
             <span className="only-desktop">{videoBtn()}</span>

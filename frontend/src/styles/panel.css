@@ -1032,6 +1032,80 @@
 }
 
 
+/* ---------- Bolsa de trabajo (cabecera, junto al historial) ---------- */
+.work {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 4px 0 8px;
+  border: 1px solid var(--carbon-line);
+  border-radius: 6px;
+  min-width: 0;
+}
+.work-empty {
+  padding: 0 14px;
+  font-size: var(--fs-sm);
+  color: #a9abb0;
+}
+.work-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: var(--fs-xs);
+  /* Gris: el amarillo es el usuario conectado, este es el mecánico del coche. */
+  background: var(--carbon-3);
+  color: var(--white);
+}
+.work-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  white-space: nowrap;
+  min-width: 0;
+}
+.work-text strong {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.work-text span {
+  font-size: var(--fs-xs);
+  color: #a9abb0;
+}
+.work-status {
+  display: inline-flex;
+  margin-left: 6px;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 4px;
+  background: var(--carbon-2);
+}
+.work-status-opt {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #c9cbcf;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.15s var(--ease), color 0.15s var(--ease);
+}
+.work-status-opt:hover {
+  background: var(--carbon-3);
+  color: var(--white);
+}
+.work-status-opt[aria-checked='true'] {
+  background: var(--white);
+  color: var(--carbon);
+}
+.work-status-opt.is-listo[aria-checked='true'] {
+  background: var(--yellow);
+  color: var(--carbon);
+}
+
 /* ---------- Marco del visor (modelo 3D de Marc / esquema 2D) ---------- */
 .viewer {
   display: flex;
@@ -1426,6 +1500,13 @@
     padding-top: 14px;
     padding-bottom: 14px;
   }
+  .work {
+    order: 5;
+    flex: 1 1 100%;
+  }
+  .work-status {
+    margin-left: auto;
+  }
 }
 
 /* ---------- Tableta ---------- */
@@ -1472,6 +1553,22 @@
     flex: 1 1 100%;
     width: 100%;
     min-width: 0;
+  }
+  .work {
+    order: 4;
+    flex: 1 1 100%;
+  }
+  .work {
+    height: auto;
+    min-height: 56px;
+    gap: 8px;
+  }
+  .work-in {
+    display: none;
+  }
+  .work-status-opt {
+    min-height: 44px;
+    padding: 0 10px;
   }
   .history-trigger-text {
     position: absolute;
@@ -1763,6 +1860,35 @@
   margin-left: 4px;
 }
 
+/* ---------- Pegatina de servicio (parabrisas) ---------- */
+.sticker {
+  display: grid;
+  gap: 2px;
+  width: 172px;
+  padding: 0 12px 9px;
+  border-radius: 7px;
+  background: #f5efe3;
+  color: var(--carbon);
+  transform: rotate(-2.5deg);
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+.sticker-head {
+  margin: 0 -12px 4px;
+  padding: 4px 12px;
+  background: var(--yellow);
+  font: 700 11px/1.2 var(--font-cond);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.sticker-hand {
+  font: 600 22px/1 'Caveat', cursive;
+}
+.sticker-meta {
+  font-size: 11px;
+  color: #5f6266;
+}
+
 /* ---------- Suelo del box en el esquema 2D ---------- */
 .viewer-stage > .diagram {
   position: relative;
@@ -1800,6 +1926,9 @@
   }
   .floor-line.is-right {
     right: 8px;
+  }
+  .sticker {
+    width: 156px;
   }
 }
 

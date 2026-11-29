@@ -16,6 +16,7 @@ export function AppHeader({
   current,
   onSelect,
   history,
+  workshop,
   reviewStatus,
   children,
 }: {
@@ -23,6 +24,7 @@ export function AppHeader({
   current: string;
   onSelect: (plate: string) => void;
   history: Intervention[];
+  workshop?: ReactNode;
   reviewStatus: string;
   children?: ReactNode;
 }) {
@@ -40,6 +42,7 @@ export function AppHeader({
         <PlateSearch plates={plates} current={current} onSelect={onSelect} />
         <HistoryMenu items={history} plate={current} />
         <span className="tag-sample header-review-status">Revisió · {reviewStatus}</span>
+        {workshop}
         <div className="app-user">
           <span className="avatar" aria-hidden>
             {initials(name)}
