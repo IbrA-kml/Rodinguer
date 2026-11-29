@@ -377,7 +377,32 @@ def _rz(theta: float) -> np.ndarray:
 SPLAT_DT = [("p", "<f4", 3), ("s", "<f4", 3), ("c", "u1", 4), ("r", "u1", 4)]
 
 
-def car_alignment(splat: Path, car_out: Path | None = None) -> dict:
+def _quat_to_mat(q):
+    w, x, y, z = q
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+def camera_consensus(P: np.ndarray, cams: list, half_angle_deg: float = 30.0, max_cams: int = 60) -> np.ndarray:
+    """Fraction of cameras whose optical axis points at each point (within a cone). Every
+    camera of a walk-around aims at the car; walls, kerbs and other cars are only in front of a
+    few of them — so a high score means 'this is the car'."""
+    if not cams:
+        return np.ones(len(P))
+    cams = cams[:: max(1, len(cams) // max_cams)]
+    c = np.cos(np.radians(half_angle_deg))
+    score = np.zeros(len(P))
+    for cam in cams:
+        pos = np.asarray(cam["p"], dtype=float)
+        axis = _quat_to_mat(cam["q"])[:, 2]  # camera +z (forward) in the car frame
+        d = P - pos
+        n = np.linalg.norm(d, axis=1) + 1e-9
+        score += (d @ axis) / n > c
+    return score / len(cams)
+
+
+def car_alignment(splat: Path, car_out: Path | None = None, cams: list | None = None) -> dict:
     """Measure the car on the cropped splat — its own heading (the camera loop's long axis is
     only approximate: a walk-around is never a perfect ellipse), centre and box — and give the
     transform recon frame -> viewer frame (+X driver's left, +Y up, +Z front, metres, ground
@@ -387,6 +412,11 @@ def car_alignment(splat: Path, car_out: Path | None = None) -> dict:
     P0 = d["p"][d["c"][:, 3] > 80]
     if len(P0) < 500:
         return {"ok": False, "reason": "massa pocs punts per mesurar el cotxe"}
+    if cams:
+        sc = camera_consensus(P0, cams)
+        car = P0[sc >= 0.3 * sc.max()]
+        if len(car) >= 300:
+            P0 = car
     ground = float(np.percentile(P0[:, 2], 2))
     top = float(np.percentile(P0[:, 2], 98))
     body0 = P0[P0[:, 2] > ground + 0.12 * (top - ground)]  # drop the ground around the car
@@ -400,16 +430,19 @@ def car_alignment(splat: Path, car_out: Path | None = None) -> dict:
         return x0, x1, y0, y1
 
     # Heading: the rotation whose dense footprint rectangle is smallest (robust to one side of
-    # the car being much better reconstructed than the other, unlike PCA).
-    best = None
-    for deg in np.arange(-12, 12.01, 0.5):
-        th = np.radians(deg)
+    # the car being better reconstructed than the other, unlike PCA). Full 180° search: on a
+    # near-circular walk the camera loop's long axis says nothing about the car's.
+    def footprint(th):
         B = body0 @ _rz(-th).T
-        x0, x1, y0, y1 = extents(B)
-        area = (x1 - x0) * (y1 - y0)
-        if best is None or area < best[0] - 1e-9 or (abs(area - best[0]) < 1e-9 and abs(deg) < abs(best[1])):
-            best = (area, deg)
-    theta = float(np.radians(best[1]))
+        ex = _dense_range(B[:, 0], frac=Y_FRAC); ey = _dense_range(B[:, 1], frac=Y_FRAC)
+        return (ex[1] - ex[0]) * (ey[1] - ey[0]), ex[1] - ex[0], ey[1] - ey[0]
+    coarse = min(np.arange(0, 180, 2.0), key=lambda deg: footprint(np.radians(deg))[0])
+    fine = min(np.arange(coarse - 2, coarse + 2.01, 0.25), key=lambda deg: footprint(np.radians(deg))[0])
+    _, lx, ly = footprint(np.radians(fine))
+    if ly > lx:  # the long side is the car's length: make it the x axis
+        fine += 90
+    deg = (fine + 90) % 180 - 90  # axis heading within ±90° (front/back is decided later)
+    theta = float(np.radians(deg))
     Rz = _rz(-theta)
     x0, x1, y0, y1 = extents(body0 @ Rz.T)
     L, W, H = x1 - x0, y1 - y0, top - ground
@@ -446,7 +479,9 @@ def car_alignment(splat: Path, car_out: Path | None = None) -> dict:
 def realign(out_dir: Path) -> dict:
     """Re-measure an existing reconstruction (seconds): new align_raw + car.splat; the backend
     then decides the front again."""
-    align = car_alignment(out_dir / "model.splat", out_dir / "car.splat")
+    sfm = out_dir / "preview" / "sfm.json"
+    cams = json.loads(sfm.read_text()).get("cameras") if sfm.exists() else None
+    align = car_alignment(out_dir / "model.splat", out_dir / "car.splat", cams)
     p = out_dir / "status.json"
     st = json.loads(p.read_text())
     st["align_raw"] = align
@@ -524,7 +559,9 @@ def main() -> int:
             raise RuntimeError(f"la reconstrucció només té {info['gaussians']} punts: no hi ha prou cotxe "
                                f"(fotogrames situats: {sfm['registered']}/{sfm['total']}). Torna a gravar més a poc a poc i amb llum")
         try:
-            align = car_alignment(a.out / "model.splat", a.out / "car.splat")
+            sfm_json = preview / "sfm.json"
+            cams = json.loads(sfm_json.read_text()).get("cameras") if sfm_json.exists() else None
+            align = car_alignment(a.out / "model.splat", a.out / "car.splat", cams)
         except Exception as e:  # noqa: BLE001
             align = {"ok": False, "reason": f"{type(e).__name__}: {e}"[:200]}
         st.write(align_raw=align)

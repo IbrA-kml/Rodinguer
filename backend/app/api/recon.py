@@ -25,6 +25,7 @@ import threading
 import time
 from pathlib import Path
 
+import numpy as np
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 
@@ -178,7 +179,11 @@ def _orient(out: Path, st: dict) -> dict:
                 name = r.names[int(r.probs.top1)]
                 vx = 1 if name.startswith("frontal") else -1 if name.startswith("trasera") else 0
                 vy = 1 if name.endswith("_izq") else -1 if name.endswith("_dch") else 0
-                for v in (vx * _sign(c["p"][0]), vy * _sign(c["p"][1])):
+                # camera position in the car's own heading (align_raw.yaw_deg about z)
+                yaw = np.radians(raw.get("yaw_deg") or 0.0)
+                px = np.cos(yaw) * c["p"][0] + np.sin(yaw) * c["p"][1]
+                py = -np.sin(yaw) * c["p"][0] + np.cos(yaw) * c["p"][1]
+                for v in (vx * _sign(px), vy * _sign(py)):
                     if v:
                         used += 1
                         agree += v > 0
