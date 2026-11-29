@@ -1,8 +1,8 @@
 <p align="center"><img src="docs/media/rodinguer-thumbnail.png" alt="Rödinguer" width="720"></p>
 
-# Rodi Vision — `rodi-view-eps` (HackEPS 2026)
+# Rödinguer — Rodi Vision (HackEPS 2026)
 
-Sistema d'inspecció digital assistida per IA per al repte **Rodi Motor Services — Rodi Vision (HackEPS 2026)**: lectura de pneumàtics (codi, OCR de flanc, experiment calibrat de dibuix), detecció de danys en vídeo 360°, Digital Twin 3D interactiu (**Timamfaya**), checklist de taller, informe PDF i script autònom de correcció JSON.
+**Rödinguer** és un sistema d'inspecció digital assistida per IA per al repte **Rodi Motor Services — Rodi Vision (HackEPS 2026)**: lectura de pneumàtics (codi, OCR de flanc, experiment calibrat de dibuix), detecció de danys en vídeo 360°, Digital Twin 3D interactiu (**Timamfaya**), checklist de taller, informe PDF i script autònom de correcció JSON.
 
 > **Privacitat obligatòria:** les dades privades facilitades per Rodi (fotos, vídeos 360°, informes de mostra i matrícules) **NO es poden pujar a Git ni enviar a serveis externs**. Comproveu sempre `.gitignore`.
 
